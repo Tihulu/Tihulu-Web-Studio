@@ -237,6 +237,9 @@ function renderTabLink() {
   } else if (state==='lost') {
     hint=txt('Connection lost. Notes and haptics stopped. Connect again to play.',
       'Bağlantı kesildi. Notalar ve titreşim durdu. Çalmak için yeniden bağlan.');
+  } else if (state==='paused') {
+    hint=txt('Trackpad Link stopped when this tab lost focus. Connect again to play.',
+      'Sekme odağını kaybedince Trackpad Link durdu. Çalmak için yeniden bağlan.');
   } else {
     hint=txt('For finger positions and Force Touch haptics, download and open Trackpad Link on your Mac, then connect this tab.',
       'Parmak konumlarını ve Force Touch titreşimini kullanmak için Mac’te Trackpad Link’i indirip aç, ardından bu sekmeye bağla.');
@@ -263,6 +266,7 @@ function renderBridge() {
   $('pointer-lock').disabled=!host||!capture;$('pointer-lock').checked=pointerLocked;
   nativeEditor.hidden=!host||!caps.nativeEditor;nativeEditor.textContent=txt('Open original Mac editor','Özgün Mac editörünü aç');
   $('haptic-test').disabled=!capture||!caps.haptics;
+  $('haptic-link-setup').hidden=Boolean(host)||capture;
 }
 function renderView(){
   const cfg=settings[source()];
@@ -438,13 +442,13 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'){stopFromTransport();i
 function leavePerformancePage() {
   // The browser's local-network permission dialog can temporarily take focus.
   // Raw input is armed only once the tab regains focus after the handshake.
-  if (tabBridge && !['connecting','focus'].includes(tabBridge.state)) tabBridge.disconnect();
+  if (tabBridge && !['connecting','focus'].includes(tabBridge.state)) tabBridge.disconnect('paused');
   if (browserLid && ['waiting','live','stale'].includes(browserLid.state)) void browserLid.disconnect();
   panic();
 }
 window.addEventListener('blur',leavePerformancePage);
-window.addEventListener('pagehide',()=>{tabBridge?.disconnect();void browserLid?.disconnect();panic();if(host&&capture)send({type:'stop'});});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){tabBridge?.disconnect();void browserLid?.disconnect();panic();}});
+window.addEventListener('pagehide',()=>{tabBridge?.disconnect('paused');void browserLid?.disconnect();panic();if(host&&capture)send({type:'stop'});});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){tabBridge?.disconnect('paused');void browserLid?.disconnect();panic();}});
 applyAudioSettings();render();
 if(host)send({type:'status'});
 document.body.dataset.studioReady='true';

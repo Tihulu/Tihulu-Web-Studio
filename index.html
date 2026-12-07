@@ -16,7 +16,7 @@
     "./camera/scale-catalog.e7f90f21d69e4a672673994698177cc4c0c5325c.mjs": "./camera/scale-catalog.e7f90f21d69e4a672673994698177cc4c0c5325c.mjs?v=a02f23f6c684565e",
     "./camera/scale-catalog.mjs": "./camera/scale-catalog.mjs?v=a02f23f6c684565e",
     "./camera/song-repertoire.mjs": "./camera/song-repertoire.mjs?v=e60729aceda7ed35",
-    "./mac-studio/app.js": "./mac-studio/app.js?v=a662473fc6cfc1d7",
+    "./mac-studio/app.js": "./mac-studio/app.js?v=bc6883f8f06e2b91",
     "./mac-studio/core-midi.js": "./mac-studio/core-midi.js?v=f9f5a28cfdfbdf97",
     "./mac-studio/device-controls.js": "./mac-studio/device-controls.js?v=88f546716b3a4883",
     "./mac-studio/editors.js": "./mac-studio/editors.js?v=5b9ebe650ae51a3e",
@@ -26,7 +26,7 @@
     "./mac-studio/performance.js": "./mac-studio/performance.js?v=ea4022da114ee056",
     "./mac-studio/settings.js": "./mac-studio/settings.js?v=9a92f6429f1e0cef",
     "./mac-studio/surface.js": "./mac-studio/surface.js?v=3325edbfb5c83af3",
-    "./mac-studio/tab-bridge.js": "./mac-studio/tab-bridge.js?v=9714e325d5076e1c",
+    "./mac-studio/tab-bridge.js": "./mac-studio/tab-bridge.js?v=533cbae76f052335",
     "./mac-studio/touchbar-studio.js": "./mac-studio/touchbar-studio.js?v=eb116a20ef6dac0d",
     "./mac-studio/web-hid-lid.js": "./mac-studio/web-hid-lid.js?v=71fe128c62c254f6",
     "./mobile-studio/audio.js": "./mobile-studio/audio.js?v=782b376f6addd2c3",
@@ -45,7 +45,7 @@
 }
 </script>
 <!-- End Mac Studio assets -->
-  <script type="module" src="./mac-studio/app.js?v=a662473fc6cfc1d7"></script>
+  <script type="module" src="./mac-studio/app.js?v=bc6883f8f06e2b91"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -194,6 +194,7 @@
           <label class="field"><span data-tr="Dokunuş deseni">Pattern</span><select id="haptic-pattern"><option value="generic" data-tr="Standart">Generic</option><option value="alignment" data-tr="Hizalama">Alignment</option><option value="levelChange" data-tr="Seviye değişimi">Level change</option></select></label>
           <label class="field"><span data-tr="Tetikleme">Trigger</span><select id="haptic-trigger"><option value="attack" data-tr="Nota başlangıcı">Note attack</option><option value="fret" data-tr="Perde geçişi">Fret change</option><option value="drum" data-tr="Davul vuruşu">Drum hit</option><option value="all" data-tr="Tümü">All</option></select></label>
           <button id="haptic-test" type="button" class="secondary" data-tr="Dokunuşu dene">Test haptic</button>
+          <a id="haptic-link-setup" href="#hardware-setup" class="secondary" hidden data-tr="Haptik için Mac’i bağla">Connect your Mac for haptics</a>
         </div>
       </details>
       <details><summary data-tr="Kayıtlı aygıt setleri">Saved setups</summary>

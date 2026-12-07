@@ -104,7 +104,7 @@ export function createTabBridge({onState, onHardware, canStart = () => document.
     get state() { return state; },
     get pendingOrActive() { return Boolean(socket); },
     connect,
-    disconnect() { if (socket) finish('idle'); },
+    disconnect(reason = 'idle') { if (socket) finish(reason); },
     send(message) { return state === 'connected' && motorCommands.has(message.type) && write(message); }
   };
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Exercise the distributed app without arming or pulsing a physical device.
+// Exercise the distributed app and its silent device discovery on the hosted Mac.
 const assert = require('node:assert/strict');
 const {spawn} = require('node:child_process');
 const {join} = require('node:path');
@@ -83,8 +83,28 @@ async function main() {
     await assert.rejects(openSession(url, origin, 'wrong-protocol'), 'Reject other protocols');
     const next = await openSession();
     await ping(next);
-    await closeSession(next);
-    console.log('Packaged agent passed loopback, origin, path, subprotocol, single-owner, ping and reconnect checks.');
+    const discovered = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('No device report from the installed agent')), 2400);
+      next.once('message', data => {
+        clearTimeout(timer);
+        try {
+          const report = JSON.parse(data);
+          assert.equal(report.type, 'devices');
+          for (const key of ['trackpad', 'mouse', 'haptics', 'musicalHaptics']) assert.equal(typeof report[key], 'boolean');
+          resolve();
+        } catch (error) { reject(error); }
+      });
+    });
+    next.send(JSON.stringify({type:'start'}));
+    await discovered;
+    const leaseEnded = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('A silent session kept its device lease')), 5500);
+      next.once('close', () => { clearTimeout(timer); resolve(); });
+    });
+    await leaseEnded;
+    const final = await openSession();
+    await closeSession(final);
+    console.log('Packaged agent passed loopback, origin, path, subprotocol, single-owner, ping, capability discovery, idle release and reconnect checks.');
   } finally {
     for (const socket of sockets) socket.terminate();
     app.kill();

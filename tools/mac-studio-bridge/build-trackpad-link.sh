@@ -28,8 +28,8 @@ for arch in arm64 x86_64; do
 done
 xcrun lipo -create "$work/agent-arm64" "$work/agent-x86_64" -output "$executable"
 xcrun lipo -create "$work/mixer-arm64" "$work/mixer-x86_64" -output "$dylib"
-xcrun lipo -verify_arch arm64 x86_64 "$executable"
-xcrun lipo -verify_arch arm64 x86_64 "$dylib"
+xcrun lipo "$executable" -verify_arch arm64 x86_64
+xcrun lipo "$dylib" -verify_arch arm64 x86_64
 codesign --force --sign "${TIHULU_SIGN_IDENTITY:--}" "$dylib"
 codesign --force --sign "${TIHULU_SIGN_IDENTITY:--}" "$app"
 codesign --verify --deep --strict "$app"
