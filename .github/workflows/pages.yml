@@ -1,4 +1,4 @@
-name: Publish Mac Studio
+name: Retired Mac Studio website
 on:
   push:
     branches: [main]
@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   verify:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +36,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/mac-browser/node_modules" node tests/mac-studio/tab-link-browser.cjs http://127.0.0.1:8899/
 
   companion-navigation:
+    if: github.event_name == 'pull_request'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -69,20 +71,13 @@ jobs:
 
   stage:
     if: github.event_name != 'pull_request'
-    needs: [verify, companion-navigation]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Stage the static site
+      - name: Stage only the not-found page
         run: |
           mkdir -p _site
-          cp -R .nojekyll index.html LICENSE LICENSE-MIT mac-studio mobile-studio camera shared studios _site/
-      - uses: actions/download-artifact@v4
-        with:
-          name: Tihulu-Trackpad-Link
-          path: _site/mac-studio
-      - name: Verify published download
-        run: python3 -m zipfile -t _site/mac-studio/Tihulu-Trackpad-Link.zip
+          cp 404.html _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
