@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {offersForceClick} from '../../mac-studio/force-click.js';
@@ -32,6 +33,7 @@ class InputFixture {
     const e={type,target:this,preventDefault(){},isTrusted:true,...fields};
     for (const fn of this.handlers.get(type) || []) fn(e);
   }
+  setAttribute(key,value) { this[key]=value; }
   setPointerCapture(id) { this.captures.add(id); }
   hasPointerCapture(id) { return this.captures.has(id); }
   releasePointerCapture(id) { this.captures.delete(id); }
@@ -69,7 +71,7 @@ test('physical second pressure stage gates the instrument, releases independentl
   const key='screen:instrument:7';
   ui.syncForceClick();
   assert.equal(control('#force-click-option').hidden,false);
-  assert.equal(toggle.checked,false);
+  assert.equal(toggle.checked,false);assert.equal(play['aria-describedby'],'performance-guide keyboard-guide');
   send('pointerdown');assert.equal(notes.length,1);send('pointerup');
   toggle.checked=true;toggle.send('change');assert.equal(saves,1);
   send('pointerdown');send('pointermove',{clientX:66});
@@ -77,6 +79,9 @@ test('physical second pressure stage gates the instrument, releases independentl
   assert.equal(notes.length,1);assert.equal(performance.contacts.size,0);
   forceDown();forceDown();assert.equal(notes.length,2);
   assert.equal(performance.contacts.get(key).x,.66);
+  assert.equal(play['aria-describedby'],'force-click-guide keyboard-guide');
+  win.send('webkitmouseforcechanged',{webkitForce:1,isTrusted:false});
+  assert.equal(performance.contacts.get(key).pressure,1);
   win.send('webkitmouseforcechanged',{webkitForce:1.75});send('pointermove',{clientX:62});
   assert.equal(performance.contacts.get(key).pressure,.75);
   forceUp();assert.deepEqual(offs,[key,key]);assert.equal(performance.contacts.size,0);

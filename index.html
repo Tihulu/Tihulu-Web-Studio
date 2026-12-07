@@ -21,12 +21,12 @@
     "./mac-studio/device-controls.js": "./mac-studio/device-controls.js?v=88f546716b3a4883",
     "./mac-studio/editors.js": "./mac-studio/editors.js?v=5b9ebe650ae51a3e",
     "./mac-studio/engine.js": "./mac-studio/engine.js?v=cb97366f3b29e322",
-    "./mac-studio/force-click.js": "./mac-studio/force-click.js?v=3a4ebc129480ea42",
+    "./mac-studio/force-click.js": "./mac-studio/force-click.js?v=f0566a190375fe0d",
     "./mac-studio/instrument-editor.js": "./mac-studio/instrument-editor.js?v=fe8cc9e6c781e858",
     "./mac-studio/instrument-modes.js": "./mac-studio/instrument-modes.js?v=56a2adfc2a670d15",
     "./mac-studio/performance.js": "./mac-studio/performance.js?v=2bf6eb3abc28f45b",
     "./mac-studio/settings.js": "./mac-studio/settings.js?v=d9d99ed0c63c7fc1",
-    "./mac-studio/surface.js": "./mac-studio/surface.js?v=db646c34fc099d84",
+    "./mac-studio/surface.js": "./mac-studio/surface.js?v=07819b78a5ca8eeb",
     "./mac-studio/tab-bridge.js": "./mac-studio/tab-bridge.js?v=533cbae76f052335",
     "./mac-studio/touchbar-studio.js": "./mac-studio/touchbar-studio.js?v=0ccbffc500297124",
     "./mac-studio/web-hid-lid.js": "./mac-studio/web-hid-lid.js?v=71fe128c62c254f6",
@@ -98,9 +98,9 @@
         </div>
         <div class="instrument-case">
           <div class="instrument-top"><span class="instrument-label" data-tr="Çalım yüzeyi">Playing surface</span><output id="note-readout" aria-label="Current notes" aria-live="off">—</output></div>
-          <div class="surface-bezel"><div id="surface" tabindex="0" role="group" aria-label="Play the instrument" aria-describedby="performance-guide force-click-guide keyboard-guide" aria-keyshortcuts="Space Enter ArrowLeft ArrowRight ArrowUp ArrowDown"></div></div>
+          <div class="surface-bezel"><div id="surface" tabindex="0" role="group" aria-label="Play the instrument" aria-describedby="performance-guide keyboard-guide" aria-keyshortcuts="Space Enter ArrowLeft ArrowRight ArrowUp ArrowDown"></div></div>
           <div class="scroll-play-option"><label><input id="scroll-play" type="checkbox" aria-describedby="scroll-play-tip scroll-trigger-tip"><span data-tr="Kaydırarak çal">Play by scrolling</span></label><span id="scroll-play-tip" hidden data-tr="İmleci notanın üzerine getir. Trackpad’de iki parmakla, Magic Mouse’ta tek parmakla kaydır.">Point at a note. Scroll with two fingers on a trackpad or one on Magic Mouse.</span><span id="scroll-trigger-tip" hidden data-tr="Kaydırarak çalmak için ses tetikleyicisini Temas olarak seç.">Set Play on to Contact to play by scrolling.</span></div>
-          <div id="force-click-option" class="scroll-play-option" hidden><label><input id="force-click-play" type="checkbox" aria-describedby="force-click-guide"><span data-tr="Derin basarak çal (Force Click)">Play with Force Click</span></label><span id="force-click-trigger-tip" hidden data-tr="Derin basarak çalmak için ses tetikleyicisini temas, fiziksel tıklama veya ölçülen basınç olarak ayarla.">Set Play on to Contact, Physical click or Measured pressure to use Force Click.</span></div>
+          <div id="force-click-option" class="scroll-play-option" hidden><label><input id="force-click-play" type="checkbox" aria-describedby="force-click-guide force-click-trigger-tip"><span data-tr="Derin basarak çal (Force Click)">Play with Force Click</span></label><span id="force-click-trigger-tip" hidden data-tr="Derin basarak çalmak için ses tetikleyicisini temas, fiziksel tıklama veya ölçülen basınç olarak ayarla.">Set Play on to Contact, Physical click or Measured pressure to use Force Click.</span></div>
           <p class="instrument-guide"><span id="force-click-guide" hidden data-tr="Force Touch trackpad’de imleci notaya veya pede getir. İkinci tıkı hissedene kadar bastır, notayı bırakmak için basıncı azalt.">On a Force Touch trackpad, point at a note or pad and press through the second click to play. Ease the pressure to release the note.</span><span id="performance-guide" data-tr="Dokunarak veya tıklayıp sürükleyerek çal. Dokunmatik ekranda birden fazla parmak kullanabilirsin.">Touch or click and drag to play. Use multiple fingers on a touchscreen.</span><span id="keyboard-guide" data-tr="Nota için Boşluk veya Enter tuşunu basılı tut. Konumu ok tuşlarıyla değiştir.">Hold Space or Enter to play. Move with the arrow keys.</span></p>
         </div>
         <div class="pitch-settings">

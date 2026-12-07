@@ -203,6 +203,7 @@ export function mountSurfaces({performance, getDevice, settings, language, suppr
     });
     window.addEventListener('webkitmouseforcechanged',e=>{
       if (mouseId===null) return;
+      if (role==='instrument' && forceClick.tracks(mouseId) && !e.isTrusted) return;
       const key=prefix+mouseId, c=performance.contacts.get(key);
       if (!c) return;
       if (suppressPointer()) { releasePointer(mouseId); return; }

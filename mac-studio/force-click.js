@@ -4,6 +4,7 @@
 export function offersForceClick(nav, mouseEvent) {
   return /^Mac/.test(nav?.platform || '') && !/Mobile\//.test(nav.userAgent || '') &&
     Number.isFinite(mouseEvent?.WEBKIT_FORCE_AT_MOUSE_DOWN) &&
+    Number.isFinite(mouseEvent.WEBKIT_FORCE_AT_FORCE_MOUSE_DOWN) &&
     mouseEvent.WEBKIT_FORCE_AT_FORCE_MOUSE_DOWN > mouseEvent.WEBKIT_FORCE_AT_MOUSE_DOWN;
 }
 
@@ -37,6 +38,7 @@ export function bindForceClick({play, performance, getDevice, settings, isCaptur
     const active=enabled();
     tip.hidden=!active;
     basicGuide.hidden=active;
+    play.setAttribute('aria-describedby',(active?'force-click-guide':'performance-guide')+' keyboard-guide');
     if (!active) stopForceClick();
   }
   toggle.addEventListener('change',()=>{
