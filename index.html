@@ -16,7 +16,7 @@
     "./camera/scale-catalog.e7f90f21d69e4a672673994698177cc4c0c5325c.mjs": "./camera/scale-catalog.e7f90f21d69e4a672673994698177cc4c0c5325c.mjs?v=a02f23f6c684565e",
     "./camera/scale-catalog.mjs": "./camera/scale-catalog.mjs?v=a02f23f6c684565e",
     "./camera/song-repertoire.mjs": "./camera/song-repertoire.mjs?v=e60729aceda7ed35",
-    "./mac-studio/app.js": "./mac-studio/app.js?v=1aa1fa817157e08b",
+    "./mac-studio/app.js": "./mac-studio/app.js?v=120e60ba9bf07d63",
     "./mac-studio/core-midi.js": "./mac-studio/core-midi.js?v=f9f5a28cfdfbdf97",
     "./mac-studio/device-controls.js": "./mac-studio/device-controls.js?v=88f546716b3a4883",
     "./mac-studio/editors.js": "./mac-studio/editors.js?v=5b9ebe650ae51a3e",
@@ -25,8 +25,9 @@
     "./mac-studio/instrument-modes.js": "./mac-studio/instrument-modes.js?v=56a2adfc2a670d15",
     "./mac-studio/performance.js": "./mac-studio/performance.js?v=ea4022da114ee056",
     "./mac-studio/settings.js": "./mac-studio/settings.js?v=9a92f6429f1e0cef",
-    "./mac-studio/surface.js": "./mac-studio/surface.js?v=036fdb53c58ea9d4",
+    "./mac-studio/surface.js": "./mac-studio/surface.js?v=3325edbfb5c83af3",
     "./mac-studio/touchbar-studio.js": "./mac-studio/touchbar-studio.js?v=eb116a20ef6dac0d",
+    "./mac-studio/web-hid-lid.js": "./mac-studio/web-hid-lid.js?v=71fe128c62c254f6",
     "./mobile-studio/audio.js": "./mobile-studio/audio.js?v=782b376f6addd2c3",
     "./mobile-studio/drum-pattern.mjs": "./mobile-studio/drum-pattern.mjs?v=27ba28c335bcb9d4",
     "./mobile-studio/language.js": "./mobile-studio/language.js?v=c412cc0424645a0b",
@@ -43,7 +44,7 @@
 }
 </script>
 <!-- End Mac Studio assets -->
-  <script type="module" src="./mac-studio/app.js?v=1aa1fa817157e08b"></script>
+  <script type="module" src="./mac-studio/app.js?v=120e60ba9bf07d63"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -120,6 +121,10 @@
           <div class="instrument-top"><span class="instrument-label" data-tr="Kapak açısı">Lid angle</span><output id="lid-value" aria-live="off">—</output></div>
           <div class="lid-diagram" aria-hidden="true"><i class="laptop-display"></i><i class="laptop-base"></i></div>
           <label class="preview-range"><span data-tr="Açıyı tarayıcıda dene">Preview angle in browser</span><input id="lid-preview" type="range" min="5" max="175" step="any" value="90" aria-label="Preview lid angle"></label>
+        </div>
+        <div class="command-row" id="browser-lid" hidden>
+          <button type="button" class="secondary" id="browser-lid-connect">Connect lid sensor</button>
+          <span id="browser-lid-status" role="status"></span>
         </div>
         <div class="command-row"><button type="button" class="secondary" id="lid-wah" data-tr="Wah önayarı">Wah preset</button><button type="button" class="secondary" id="lid-neutral" data-tr="Nötre dön">Return to neutral</button></div><div class="calibration"><div class="cal-field"><label><span data-tr="Alt açı (°)">Low angle (°)</span><input id="lid-low" type="number" min="5" max="170" value="50"></label><button type="button" class="secondary" id="lid-learn-low" data-tr="Alt açıyı al">Capture low</button></div><div class="cal-field"><label><span data-tr="Üst açı (°)">High angle (°)</span><input id="lid-high" type="number" min="10" max="175" value="135"></label><button type="button" class="secondary" id="lid-learn-high" data-tr="Üst açıyı al">Capture high</button></div></div>
         <div class="field-grid">
@@ -202,10 +207,10 @@
     </aside>
     <section class="bridge" id="hardware-setup" aria-labelledby="bridge-title">
       <svg aria-hidden="true"><use href="#i-bridge"/></svg>
-      <div class="bridge-copy"><div class="bridge-heading"><h2 id="bridge-title" data-tr="Mac donanımı">Mac hardware</h2><span id="bridge-status" role="status" data-tr="Tarayıcı">Browser</span></div><p id="bridge-hint" data-tr="Yerleşik trackpad temasları, kapak açısı, Touch Bar ve dokunsal geri bildirim için Mac yardımcı uygulamasını aç.">Open the Mac companion for native touch contacts, lid angle, Touch Bar and haptics.</p></div>
+      <div class="bridge-copy"><div class="bridge-heading"><h2 id="bridge-title" data-tr="Mac donanımı">Mac hardware</h2><span id="bridge-status" role="status" data-tr="Tarayıcı">Browser</span></div><p id="bridge-hint" data-tr="Bu sekmede tıklayıp sürükleyerek çal.">Click and drag to play in this tab.</p></div>
       <button id="bridge-connect" type="button" class="secondary" disabled data-tr="Donanımı etkinleştir">Enable hardware</button>
       <label class="check pointer-lock"><input type="checkbox" id="pointer-lock" disabled><span data-tr="Çalarken imleci kilitle (Esc ile bırak)">Lock pointer while playing (Esc to release)</span></label>
-      <a id="bridge-download" class="secondary" href="./mac-studio/Tihulu-Mac-Studio-Companion.zip" data-tr="Mac yardımcısını indir">Download Mac companion</a>
+      <a id="bridge-download" class="secondary" href="./mac-studio/Tihulu-Mac-Studio-Companion.zip" data-tr="İsteğe bağlı Mac uygulaması · kaynak ZIP">Optional Mac app · source ZIP</a>
     </section>
   </div>
   <p class="status-line" id="status" role="status"></p>
