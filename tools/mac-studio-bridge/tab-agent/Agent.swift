@@ -1,57 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import AppKit
+import Darwin
 import Foundation
-import Network
 
-private let protocolName = "tihulu-studio-v1"
-private let studioOrigin = "https://tihulu.github.io"
-private let linkPort: NWEndpoint.Port = 47631
-
-// Network.framework's WebSocket handshake callback exposes headers and subprotocols,
-// but not the request target. Peek at the request line and pass every byte, untouched,
-// up to Apple's WebSocket implementation for the HTTP upgrade and all framing.
-private final class StudioRoute: NWProtocolFramerImplementation {
-    static let label = "Tihulu Studio WebSocket route"
-    static let definition = NWProtocolFramer.Definition(implementation: StudioRoute.self)
-    private static let requestLine = Array("GET /studio HTTP/1.1\r\n".utf8)
-
-    required init(framer: NWProtocolFramer.Instance) {}
-    func start(framer: NWProtocolFramer.Instance) -> NWProtocolFramer.StartResult {
-        framer.passThroughOutput()
-        return .willMarkReady
-    }
-
-    func handleInput(framer: NWProtocolFramer.Instance) -> Int {
-        let length = Self.requestLine.count
-        var matches: Bool?
-        _ = framer.parseInput(minimumIncompleteLength: length, maximumLength: length) { bytes, complete in
-            if let bytes, bytes.count >= length {
-                matches = bytes.prefix(length).elementsEqual(Self.requestLine)
-            } else if complete {
-                matches = false
-            }
-            return 0
-        }
-        guard let matches else { return length }
-        if matches {
-            framer.passThroughInput()
-            framer.markReady()
-        } else {
-            framer.markFailed(error: .posix(.EPROTO))
-        }
-        return 0
-    }
-
-    func handleOutput(framer: NWProtocolFramer.Instance, message: NWProtocolFramer.Message,
-                      messageLength: Int, isComplete: Bool) {}
-    func wakeup(framer: NWProtocolFramer.Instance) {}
-    func stop(framer: NWProtocolFramer.Instance) -> Bool { true }
-    func cleanup(framer: NWProtocolFramer.Instance) {}
-}
-
+// The network process validates the HTTP upgrade, origin and protocol. Hardware
+// lives on the AppKit main thread. Session IDs keep events from a previous tab
+// out of a newly connected instrument, including writes already in the pipe.
 private final class TabServer {
-    private var listener: NWListener?
-    private var connection: NWConnection?
+    private var child: Process?
+    private var writer: FileHandle?
+    private let writes = DispatchQueue(label: "studio.link.write")
+    private var session: UInt64?
     private var hardware: StudioHardware?
     private var leaseTimer: Timer?
     private var deadline: TimeInterval = 0
@@ -62,73 +21,59 @@ private final class TabServer {
     var statusChanged: ((String) -> Void)?
 
     func listen() throws {
-        let tcp = NWProtocolTCP.Options()
-        tcp.noDelay = true
-        let params = NWParameters(tls: nil, tcp: tcp)
-        params.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: linkPort)
-        let webSocket = NWProtocolWebSocket.Options()
-        webSocket.maximumMessageSize = 8192
-        webSocket.autoReplyPing = true
-        webSocket.setClientRequestHandler(.main) { protocols, headers in
-            let origins = headers.filter { $0.name.lowercased() == "origin" }.map { $0.value }
-            let accept = protocols.contains(protocolName) && origins == [studioOrigin]
-            return NWProtocolWebSocket.Response(status: accept ? .accept : .reject,
-                                                subprotocol: accept ? protocolName : nil, additionalHeaders: nil)
-        }
-        params.defaultProtocolStack.applicationProtocols = [
-            webSocket, NWProtocolFramer.Options(definition: StudioRoute.definition)
-        ]
-        let listener = try NWListener(using: params)
-        self.listener = listener
-        listener.newConnectionHandler = { [weak self] client in self?.accept(client) }
-        listener.stateUpdateHandler = { [weak self] state in
-            if case .failed(let error) = state {
-                NSLog("Tihulu Trackpad Link listener: %@", error.localizedDescription)
-                self?.closeSession()
-                self?.statusChanged?("Link unavailable · quit and reopen")
+        let process = Process()
+        process.executableURL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/TihuluTabSocket")
+        let input = Pipe(), output = Pipe()
+        process.standardInput = input
+        process.standardOutput = output
+        process.standardError = FileHandle.standardError
+        try process.run()
+        child = process
+        writer = input.fileHandleForWriting
+        let reader = output.fileHandleForReading
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            var pending = Data()
+            while true {
+                let next = reader.availableData
+                if next.isEmpty { break }
+                pending.append(next)
+                while let newline = pending.firstIndex(of: 10) {
+                    let line = Data(pending[..<newline])
+                    pending.removeSubrange(...newline)
+                    DispatchQueue.main.async { [weak self] in self?.receive(line) }
+                }
+                if pending.count > 65536 { break }
+            }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.child === process else { return }
+                self.shutdown()
+                self.statusChanged?("Link unavailable · quit and reopen")
             }
         }
-        listener.start(queue: .main)
     }
 
-    private func accept(_ client: NWConnection) {
-        guard connection == nil else { client.cancel(); return }
-        connection = client
-        deadline = ProcessInfo.processInfo.systemUptime + 3
-        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
-            if let self, ProcessInfo.processInfo.systemUptime >= self.deadline { self.closeSession() }
-        }
-        leaseTimer = timer
-        RunLoop.main.add(timer, forMode: .common)
-        client.stateUpdateHandler = { [weak self, weak client] state in
-            guard let self, let client, self.connection === client else { return }
-            switch state {
-            case .ready:
-                self.send(["type": "hello", "version": 1])
-                self.receive(from: client)
-            case .failed, .cancelled:
-                self.closeSession()
-            default: break
+    private func receive(_ line: Data) {
+        guard let packet = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+              let id = packet["session"] as? UInt64 else { return }
+        if let link = packet["link"] as? String {
+            if link == "open" {
+                if session != nil { closeSession() }
+                session = id
+                deadline = ProcessInfo.processInfo.systemUptime + 3
+                let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+                    if let self, ProcessInfo.processInfo.systemUptime >= self.deadline { self.closeSession() }
+                }
+                leaseTimer = timer
+                RunLoop.main.add(timer, forMode: .common)
+                send(["type": "hello", "version": 1])
+            } else if link == "closed" && session == id {
+                closeSession(notifySocket: false)
             }
+            return
         }
-        client.start(queue: .main)
-    }
-
-    private func receive(from client: NWConnection) {
-        client.receiveMessage { [weak self, weak client] data, context, complete, error in
-            guard let self, let client, self.connection === client else { return }
-            guard error == nil, complete,
-                  let meta = context?.protocolMetadata(definition: NWProtocolWebSocket.definition)
-                    as? NWProtocolWebSocket.Metadata,
-                  meta.opcode == .text, let data, data.count <= 8192,
-                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let command = object["type"] as? String else {
-                self.closeSession()
-                return
-            }
-            self.handle(command, object)
-            if self.connection === client { self.receive(from: client) }
-        }
+        guard session == id, let command = packet["command"] as? [String: Any],
+              let type = command["type"] as? String else { return }
+        handle(type, command)
     }
 
     private func handle(_ command: String, _ object: [String: Any]) {
@@ -141,9 +86,12 @@ private final class TabServer {
                 playing = true
                 activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep,
                                                                  reason: "Playing the Tihulu instrument")
-                hardware = StudioHardware(events: { [weak self] event in
-                    if let event = event as? [String: Any] { self?.forward(event) }
-                })
+                if hardware == nil {
+                    hardware = StudioHardware(events: { [weak self] event in
+                        if let event = event as? [String: Any] { self?.forward(event) }
+                    })
+                }
+                hardware?.setHapticGain(0.35)
                 hardware?.startSurfacesOnly()
                 statusChanged?("Connected to Tihulu")
             }
@@ -192,41 +140,52 @@ private final class TabServer {
     }
 
     private func send(_ event: [String: Any]) {
-        guard let client = connection else { return }
-        // Stop a stalled consumer rather than replay stale notes, release edges, or motor commands.
+        guard let id = session else { return }
         guard inFlight < 64 else { closeSession(); return }
-        guard let data = try? JSONSerialization.data(withJSONObject: event) else { return }
-        inFlight += 1
-        let meta = NWProtocolWebSocket.Metadata(opcode: .text)
-        let context = NWConnection.ContentContext(identifier: "studio", metadata: [meta])
-        client.send(content: data, contentContext: context, isComplete: true,
-                    completion: .contentProcessed { [weak self, weak client] error in
-            guard let self, let client, self.connection === client else { return }
-            self.inFlight -= 1
-            if error != nil { self.closeSession() }
-        })
+        writePacket(["session": id, "event": event], sessionID: id)
     }
 
-    func closeSession() {
-        let client = connection
-        connection = nil
+    private func writePacket(_ packet: [String: Any], sessionID: UInt64) {
+        guard let sink = writer, var data = try? JSONSerialization.data(withJSONObject: packet) else { return }
+        data.append(10)
+        inFlight += 1
+        let line = data
+        writes.async { [weak self] in
+            do {
+                try sink.write(contentsOf: line)
+                DispatchQueue.main.async { [weak self] in
+                    if self?.session == sessionID { self?.inFlight -= 1 }
+                }
+            } catch {
+                DispatchQueue.main.async { [weak self] in
+                    if self?.session == sessionID { self?.closeSession(notifySocket: false) }
+                }
+            }
+        }
+    }
+
+    func closeSession(notifySocket: Bool = true) {
+        if let id = session, notifySocket { writePacket(["session": id, "link": "close"], sessionID: id) }
+        session = nil
         playing = false
         leaseTimer?.invalidate()
         leaseTimer = nil
         hardware?.mute()
         hardware?.stop()
-        hardware = nil
         if let activity { ProcessInfo.processInfo.endActivity(activity) }
         activity = nil
         inFlight = 0
-        client?.cancel()
         statusChanged?("Waiting for Tihulu")
     }
 
     func shutdown() {
-        listener?.cancel()
-        listener = nil
-        closeSession()
+        closeSession(notifySocket: false)
+        if let writer {
+            writes.async { try? writer.close() }
+        }
+        writer = nil
+        if let child, child.isRunning { child.terminate() }
+        child = nil
     }
 }
 
@@ -237,6 +196,7 @@ private final class TrackpadLink: NSObject, NSApplicationDelegate {
     private var signalSources: [DispatchSourceSignal] = []
 
     static func main() {
+        signal(SIGPIPE, SIG_IGN)
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
         let delegate = TrackpadLink()
