@@ -5,6 +5,7 @@ typedef void (^StudioEvent)(NSDictionary *event);
 @interface StudioHardware : NSObject
 - (instancetype)initWithEvents:(StudioEvent)events;
 - (void)start;
+- (void)startSurfacesOnly;
 - (void)stop;
 - (NSDictionary *)devices;
 - (void)pulse:(NSString *)pattern;

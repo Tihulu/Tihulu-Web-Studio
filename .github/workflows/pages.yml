@@ -24,7 +24,7 @@ jobs:
           python3 -m zipfile -t mac-studio/Tihulu-Mac-Studio-Companion.zip
       - name: Play the instrument and exercise its device editors in Chromium
         run: |
-          npm install --prefix "$RUNNER_TEMP/mac-browser" playwright@1.51.1
+          npm install --prefix "$RUNNER_TEMP/mac-browser" playwright@1.51.1 ws@8.18.3
           export PLAYWRIGHT_MODULE="$RUNNER_TEMP/mac-browser/node_modules/playwright"
           export CHROME_BIN="$(command -v google-chrome)"
           python3 -m http.server 8899 --bind 127.0.0.1 >/dev/null 2>&1 &
@@ -32,15 +32,7 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           node tests/mac-studio/studio-browser.cjs http://127.0.0.1:8899/
           node tests/mac-studio/touchbar-browser.cjs http://127.0.0.1:8899/
-      - name: Stage the static site
-        if: github.event_name != 'pull_request'
-        run: |
-          mkdir -p _site
-          cp -R .nojekyll index.html LICENSE LICENSE-MIT mac-studio mobile-studio camera shared studios _site/
-      - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request'
-        with:
-          path: _site
+          NODE_PATH="$RUNNER_TEMP/mac-browser/node_modules" node tests/mac-studio/tab-link-browser.cjs http://127.0.0.1:8899/
 
   companion-navigation:
     runs-on: macos-latest
@@ -51,9 +43,49 @@ jobs:
           xcrun clang -fobjc-arc -framework Foundation tools/mac-studio-bridge/verify-navigation.m -o "$RUNNER_TEMP/verify-navigation"
           "$RUNNER_TEMP/verify-navigation"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build and exercise the universal Trackpad Link
+        run: |
+          bash tools/mac-studio-bridge/build-trackpad-link.sh "$RUNNER_TEMP/dist"
+          mkdir -p "$RUNNER_TEMP/installed"
+          ditto -x -k "$RUNNER_TEMP/dist/Tihulu-Trackpad-Link.zip" "$RUNNER_TEMP/installed"
+          app="$RUNNER_TEMP/installed/Tihulu Trackpad Link.app"
+          codesign --verify --deep --strict "$app"
+          xcrun clang -fobjc-arc -framework Foundation tests/mac-studio/trackpad-link-mixer.m -o "$RUNNER_TEMP/link-mixer-check"
+          "$RUNNER_TEMP/link-mixer-check" "$app/Contents/Frameworks/TihuluStudioHaptics.dylib"
+          npm install --prefix "$RUNNER_TEMP/link-smoke" --no-audit --no-fund --ignore-scripts ws@8.18.3
+          NODE_PATH="$RUNNER_TEMP/link-smoke/node_modules" node tests/mac-studio/trackpad-link-macos.cjs "$app"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tihulu-Trackpad-Link
+          path: ${{ runner.temp }}/dist/Tihulu-Trackpad-Link.zip
+          if-no-files-found: error
+
+  stage:
+    if: github.event_name != 'pull_request'
+    needs: [verify, companion-navigation]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage the static site
+        run: |
+          mkdir -p _site
+          cp -R .nojekyll index.html LICENSE LICENSE-MIT mac-studio mobile-studio camera shared studios _site/
+      - uses: actions/download-artifact@v4
+        with:
+          name: Tihulu-Trackpad-Link
+          path: _site/mac-studio
+      - name: Verify published download
+        run: python3 -m zipfile -t _site/mac-studio/Tihulu-Trackpad-Link.zip
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: verify
+    needs: stage
     runs-on: ubuntu-latest
     permissions:
       pages: write

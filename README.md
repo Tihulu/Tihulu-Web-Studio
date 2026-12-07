@@ -4,6 +4,8 @@
 
 Play the trackpad or Magic Mouse, assign gestures to MIDI, and edit the lid pedal and Touch Bar. Select **Start audio**, then press and drag on the playing surface. Built-in sound, MIDI output, and both together are available. The interface and [device guide](https://tihulu.github.io/Tihulu-Web-Studio/mac-studio/guide.html) support English and Turkish.
 
+For click-free touch and musical haptics in a normal Chrome tab, open [Tihulu Trackpad Link for Mac](https://tihulu.github.io/Tihulu-Web-Studio/mac-studio/Tihulu-Trackpad-Link.zip), then connect from the site’s **Mac hardware** panel. The menu-bar application connects only to the local computer. It uses the existing Mac hardware and haptic renderer while the tab plays audio and handles Web MIDI. [Trackpad Link guide](https://tihulu.github.io/Tihulu-Web-Studio/mac-studio/guide.html#trackpad-link)
+
 The [Mac companion source ZIP](https://tihulu.github.io/Tihulu-Web-Studio/mac-studio/Tihulu-Mac-Studio-Companion.zip) adds access to physical Mac hardware. Its build instructions and editable sources are in [tools/mac-studio-bridge](tools/mac-studio-bridge). The full Swift editor uses the upstream revision pinned in the companion build script.
 
 ## Local development

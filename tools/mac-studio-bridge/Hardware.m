@@ -268,10 +268,12 @@ static int touches(void *device,const void *data,int count,double timestamp,int 
         });
     });
 }
-- (void)start {
+- (void)start { [self startReadingLid:YES]; }
+- (void)startSurfacesOnly { [self startReadingLid:NO]; }
+- (void)startReadingLid:(BOOL)readLid {
     if (_active) return;
     _active=YES; _epoch++; _ticks=0; _lastDegrees=-1; _rendererFailed=NO; _lidBusy=NO; listener=self;
-    [self refresh]; _lid=findLid();
+    [self refresh]; _lid=readLid?findLid():NULL;
     if (_lid && IOHIDDeviceOpen(_lid,kIOHIDOptionsTypeNone)!=kIOReturnSuccess) { CFRelease(_lid); _lid=NULL; }
     [self pollLid]; _emit(self.devices);
     __weak StudioHardware *weak=self;

@@ -16,7 +16,7 @@
     "./camera/scale-catalog.e7f90f21d69e4a672673994698177cc4c0c5325c.mjs": "./camera/scale-catalog.e7f90f21d69e4a672673994698177cc4c0c5325c.mjs?v=a02f23f6c684565e",
     "./camera/scale-catalog.mjs": "./camera/scale-catalog.mjs?v=a02f23f6c684565e",
     "./camera/song-repertoire.mjs": "./camera/song-repertoire.mjs?v=e60729aceda7ed35",
-    "./mac-studio/app.js": "./mac-studio/app.js?v=120e60ba9bf07d63",
+    "./mac-studio/app.js": "./mac-studio/app.js?v=a662473fc6cfc1d7",
     "./mac-studio/core-midi.js": "./mac-studio/core-midi.js?v=f9f5a28cfdfbdf97",
     "./mac-studio/device-controls.js": "./mac-studio/device-controls.js?v=88f546716b3a4883",
     "./mac-studio/editors.js": "./mac-studio/editors.js?v=5b9ebe650ae51a3e",
@@ -26,6 +26,7 @@
     "./mac-studio/performance.js": "./mac-studio/performance.js?v=ea4022da114ee056",
     "./mac-studio/settings.js": "./mac-studio/settings.js?v=9a92f6429f1e0cef",
     "./mac-studio/surface.js": "./mac-studio/surface.js?v=3325edbfb5c83af3",
+    "./mac-studio/tab-bridge.js": "./mac-studio/tab-bridge.js?v=9714e325d5076e1c",
     "./mac-studio/touchbar-studio.js": "./mac-studio/touchbar-studio.js?v=eb116a20ef6dac0d",
     "./mac-studio/web-hid-lid.js": "./mac-studio/web-hid-lid.js?v=71fe128c62c254f6",
     "./mobile-studio/audio.js": "./mobile-studio/audio.js?v=782b376f6addd2c3",
@@ -44,7 +45,7 @@
 }
 </script>
 <!-- End Mac Studio assets -->
-  <script type="module" src="./mac-studio/app.js?v=120e60ba9bf07d63"></script>
+  <script type="module" src="./mac-studio/app.js?v=a662473fc6cfc1d7"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -209,6 +210,8 @@
       <svg aria-hidden="true"><use href="#i-bridge"/></svg>
       <div class="bridge-copy"><div class="bridge-heading"><h2 id="bridge-title" data-tr="Mac donanımı">Mac hardware</h2><span id="bridge-status" role="status" data-tr="Tarayıcı">Browser</span></div><p id="bridge-hint" data-tr="Bu sekmede tıklayıp sürükleyerek çal.">Click and drag to play in this tab.</p></div>
       <button id="bridge-connect" type="button" class="secondary" disabled data-tr="Donanımı etkinleştir">Enable hardware</button>
+      <button id="tab-connect" type="button" class="primary" hidden data-tr="Trackpad’i bu sekmeye bağla">Connect trackpad to this tab</button>
+      <a id="tab-download" class="secondary" hidden data-tr="Mac için Trackpad Link’i indir">Download Trackpad Link for Mac</a>
       <label class="check pointer-lock"><input type="checkbox" id="pointer-lock" disabled><span data-tr="Çalarken imleci kilitle (Esc ile bırak)">Lock pointer while playing (Esc to release)</span></label>
       <a id="bridge-download" class="secondary" href="./mac-studio/Tihulu-Mac-Studio-Companion.zip" data-tr="İsteğe bağlı Mac uygulaması · kaynak ZIP">Optional Mac app · source ZIP</a>
     </section>
