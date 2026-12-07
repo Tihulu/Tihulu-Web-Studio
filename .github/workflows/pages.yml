@@ -1,4 +1,4 @@
-name: Retired Mac Studio website
+name: Publish Tihulu Studios catalogue
 on:
   push:
     branches: [main]
@@ -70,15 +70,17 @@ jobs:
           if-no-files-found: error
 
   stage:
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Stage only the not-found page
+      - name: Stage the public studio catalogue
         run: |
           mkdir -p _site
-          cp 404.html _site/
+          cp -R site/. _site/
+          cp 404.html LICENSE LICENSE-MIT _site/
+          python3 tools/check-catalog.py _site
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: _site
 

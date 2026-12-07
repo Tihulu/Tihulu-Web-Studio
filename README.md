@@ -1,10 +1,14 @@
 # Tihulu Web Studio
 
-Mac Studio for the web has been retired. The source can be run locally. Other instruments are available in the [Tihulu Studios directory](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/studios/).
+[Open the Tihulu Studios catalogue](https://tihulu.github.io/Tihulu-Web-Studio/). Browse Air Drums, Hand Studio, Gamepad Studio, Scale Piano, Pocket Studio and Performance Studio. Each card opens the instrument at its existing address.
 
-## Local development
+## Catalogue development
 
-From the repository root, run:
+Edit the catalogue in `site/`. Preview it with `python3 -m http.server 8000 --directory site`. Run `python3 tools/check-catalog.py site` to check the six routes and local page assets. GitHub Pages publishes this directory on pushes to `main`.
+
+## Archived Mac Studio
+
+The retired Mac Studio web prototype can still be run locally from the repository root.
 
 ```sh
 python3 -m http.server 8000
