@@ -1,0 +1,70 @@
+name: Publish Mac Studio
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify application and versioned assets
+        run: |
+          python3 tools/refresh-assets.py --check
+          node --test tests/mac-studio/*.test.mjs
+          python3 tools/mac-studio-bridge/package.py --check
+          python3 -m zipfile -t mac-studio/Tihulu-Mac-Studio-Companion.zip
+      - name: Play the instrument and exercise its device editors in Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/mac-browser" playwright@1.51.1
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/mac-browser/node_modules/playwright"
+          export CHROME_BIN="$(command -v google-chrome)"
+          python3 -m http.server 8899 --bind 127.0.0.1 >/dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          node tests/mac-studio/studio-browser.cjs http://127.0.0.1:8899/
+          node tests/mac-studio/touchbar-browser.cjs http://127.0.0.1:8899/
+      - name: Stage the static site
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p _site
+          cp -R .nojekyll index.html LICENSE LICENSE-MIT mac-studio mobile-studio camera shared studios _site/
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  companion-navigation:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify native companion navigation
+        run: |
+          xcrun clang -fobjc-arc -framework Foundation tools/mac-studio-bridge/verify-navigation.m -o "$RUNNER_TEMP/verify-navigation"
+          "$RUNNER_TEMP/verify-navigation"
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: publish
+        uses: actions/deploy-pages@v4
