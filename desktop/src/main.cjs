@@ -7,6 +7,7 @@ const {createMacHost}=require('./mac.cjs');
 const {registerDictation}=require('../dictation/main.cjs');
 const {deviceChooser,pairing}=require('./bluetooth.cjs');
 const {origin,install}=require('./protocol.cjs');
+const {allowInstrumentMidi}=require('./midi-permissions.cjs');
 const {paths,ids,names,normalizePrefs,fit,tileRects}=require('./workspace.cjs');
 
 const root=path.join(__dirname,'..');
@@ -58,9 +59,9 @@ function protect(w,id) {
   }
   w.webContents.on('will-navigate',navigation);
   w.webContents.on('will-redirect',navigation);
-  w.webContents.on('will-frame-navigate',(e,detail)=>{
-    if(detail.isMainFrame || detail.url==='about:blank')return;
-    if(files[id] || !studioURL(detail.url))e.preventDefault();
+  w.webContents.on('will-frame-navigate',event=>{
+    if(event.isMainFrame || event.url==='about:blank')return;
+    if(files[id] || !studioURL(event.url))event.preventDefault();
   });
   w.webContents.setWindowOpenHandler(({url})=>{
     if(!files[id] && (id==='gamepad'||id==='stage') && url==='about:blank')
@@ -170,7 +171,8 @@ function setPermissions(s,instruments) {
         return (pathname.startsWith('/camera/') || pathname.startsWith('/mobile-studio/') || pathname==='/') &&
           !(detail.mediaTypes||[]).includes('audio') && detail.mediaType!=='audio';
       }
-      return ['midi','clipboard-sanitized-write','fullscreen','sensors','bluetooth'].includes(perm);
+      if(perm==='midi' || perm==='midiSysex') return allowInstrumentMidi(url,w.getURL(),detail.embeddingOrigin);
+      return ['clipboard-sanitized-write','fullscreen','sensors','bluetooth'].includes(perm);
     }
     if(perm==='clipboard-sanitized-write' && wins.get('connect')?.webContents===w && correctFile('connect',url))return true;
     const dict=wins.get('dictation');

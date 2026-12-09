@@ -42,8 +42,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {runner: macos-15, label: macOS-arm64, arch: arm64}
-          - {runner: macos-15-intel, label: macOS-Intel, arch: x64}
+          - {runner: macos-26, label: macOS-arm64, arch: arm64}
+          - {runner: macos-26-intel, label: macOS-Intel, arch: x64}
           - {runner: windows-2025, label: Windows-x64, arch: x64}
           - {runner: ubuntu-24.04, label: Linux-x64, arch: x64}
     runs-on: ${{ matrix.runner }}
@@ -74,9 +74,18 @@ jobs:
       - name: Check platform tools and prepare Mac hardware
         if: runner.os == 'macOS'
         run: |
+          export DEVELOPER_DIR="$(python3 - <<'PYXCODE'
+          from pathlib import Path
+          import re
+          installed = [(tuple(map(int, m.group(1).split('.'))), p) for p in Path('/Applications').glob('Xcode_26*.app') if (m := re.fullmatch(r'Xcode_(26[.0-9]*)\.app', p.name))]
+          print(max(installed)[1] / 'Contents' / 'Developer')
+          PYXCODE
+          )"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
           xcodebuild -version
           xcrun swift --version
           xcrun swift --version | grep -Eq 'Swift version (6|[7-9])\.'
+          node scripts/smoke-midi-mac.cjs
           npm run prepare:mac
       - name: Package Mac preview
         if: runner.os == 'macOS'
