@@ -100,12 +100,43 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
             case .success(let value):
                 if let message = value as? String, message == "gamepad-ready" {
                     FileHandle.standardOutput.write(Data("gamepad-ready\n".utf8))
+                    Self.open(.camera)
                 } else {
                     FileHandle.standardOutput.write(Data(("gamepad-error: Gamepad window readiness: " + String(describing: value) + "\n").utf8))
                 }
             case .failure(let error):
                 FileHandle.standardOutput.write(Data(("gamepad-error: Gamepad window evaluation failed: " + error.localizedDescription + "\n").utf8))
             }
+        }
+    }
+
+    private func verifyHandTempo(_ web: WKWebView) {
+        let probe = #"""
+        const get = id => document.getElementById(id);
+        const choose = (id, value) => {
+          const el = get(id); el.value = value; el.dispatchEvent(new Event('change'));
+        };
+        get('openPresets').click();
+        choose('presetGroup', 'popular');
+        choose('presetChoice', 'cranberries-zombie');
+        get('songWorkspace').click();
+        const deadline = performance.now() + 8000;
+        do {
+          if (!get('songPanel').hidden && get('songTempo').value === '83' &&
+              get('accompanimentBpm').value === '83' && window.TihuluStudioMIDI) return 'hand-ready';
+          await new Promise(resolve => setTimeout(resolve, 100));
+        } while (performance.now() < deadline);
+        return get('presetNotice').textContent || 'Zombie did not set both native Hand clocks to 83 BPM';
+        """#
+        web.callAsyncJavaScript(probe, arguments: [:], in: nil, in: .page) { response in
+            let result: String
+            switch response {
+            case .success(let value):
+                result = (value as? String) == "hand-ready" ? "hand-ready" : "hand-error: " + String(describing: value)
+            case .failure(let error):
+                result = "hand-error: " + error.localizedDescription
+            }
+            FileHandle.standardOutput.write(Data((result + "\n").utf8))
         }
     }
 
@@ -136,6 +167,10 @@ text = replace(text, '    private func setNotice(_ message: String, retry: Bool)
             let prefix = retry ? "gamepad-error: " : "Gamepad window: "
             output.write(Data((prefix + message + "\n").utf8))
         }''')
+text = replace(text, '        guard webView === view, activeDocument, studio == .gamepad else { return }',
+               '''        guard webView === view, activeDocument else { return }
+        if Self.verifyingGamepad && studio == .camera { verifyHandTempo(webView) }
+        guard studio == .gamepad else { return }''')
 text = replace(text, '        input.start()', '''        input.start()
         Self.syncGamepadLanguage()
         if Self.verifyingGamepad { verifyGamepadWindow(webView) }''')

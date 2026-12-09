@@ -13,7 +13,7 @@ async function verifyGamepad(parent) {
   const executable = path.join(parent,'Tihulu Mac Studio.app','Contents','MacOS','TihuluMacStudio');
   const child = spawn(executable,['--verify-gamepad-window'],{stdio:['pipe','pipe','inherit']});
   const lines = createInterface({input:child.stdout});
-  let launcherReady = false, gamepadReady = false, error, deadline, killTimer;
+  let launcherReady = false, gamepadReady = false, handReady = false, error, deadline, killTimer;
   let stage = 'starting the native hardware launcher';
   await new Promise((resolve,reject) => {
     const fail = reason => {
@@ -25,7 +25,7 @@ async function verifyGamepad(parent) {
     };
     const armTimeout = ms => {
       clearTimeout(deadline);
-      deadline = setTimeout(()=>fail('Timed out waiting for the packaged native Gamepad window'),ms);
+      deadline = setTimeout(()=>fail('Timed out waiting for the packaged native studio'),ms);
     };
     armTimeout(30000);
     lines.on('line', line=>{
@@ -35,12 +35,17 @@ async function verifyGamepad(parent) {
       } else if (line.startsWith('gamepad-stage')) {
         stage = line;
         console.log(line);
-      } else if (line.startsWith('gamepad-error')) {
+      } else if (line.startsWith('gamepad-error') || line.startsWith('hand-error')) {
         fail(line);
       } else if (line === 'gamepad-ready' && !gamepadReady) {
         if (!launcherReady) { fail('Gamepad readiness arrived before the hardware launcher'); return; }
         gamepadReady = true;
-        stage = 'native Gamepad checks passed; closing via stdin EOF';
+        stage = 'native Gamepad checks passed; opening Hand Studio';
+        console.log(stage);
+        armTimeout(30000);
+      } else if (line === 'hand-ready' && gamepadReady && !handReady) {
+        handReady = true;
+        stage = 'Zombie set both native Hand Studio clocks to 83 BPM; closing via stdin EOF';
         console.log(stage);
         armTimeout(8000);
         child.stdin.end();
@@ -51,7 +56,7 @@ async function verifyGamepad(parent) {
     child.once('close',(code,signal)=>{
       clearTimeout(deadline); clearTimeout(killTimer); lines.close();
       if (error) reject(error);
-      else if (gamepadReady && code === 0) resolve();
+      else if (handReady && code === 0) resolve();
       else reject(new Error('Native Gamepad child exited (' + (signal || code) + '), last stage: ' + stage));
     });
   });
@@ -67,5 +72,5 @@ async function verifyGamepad(parent) {
   } finally { await host.close(); }
   assert.ok(!host.isOpen());
   await verifyGamepad(resources ? path.join(resources,'native') : path.join(desktop,'native','build'));
-  console.log('The hardware window and original native Gamepad window opened from the application bundle and closed cleanly.');
+  console.log('Packaged native Gamepad and Hand Studio windows opened, verified and closed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

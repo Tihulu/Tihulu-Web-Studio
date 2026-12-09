@@ -1,0 +1,27 @@
+#!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+set -euo pipefail
+manifest=$1
+output=$2
+revision=$(node -e '
+  const {sourceRevision} = JSON.parse(require("node:fs").readFileSync(process.argv[1]));
+  if (!/^[0-9a-f]{40}$/.test(sourceRevision)) throw Error("Invalid Hand Studio source revision");
+  process.stdout.write(sourceRevision);
+' "$manifest")
+
+# The native HTTP server serves unversioned gesture modules and native navigation
+# links. Recover those exact inputs from the revision that produced the Pages copy.
+repository=${TIHULU_MAC_EDITOR_SOURCE:-${TIHULU_STUDIOS_CHECKOUT:-}}
+if [[ -z "$repository" ]] || ! git -C "$repository" cat-file -e "$revision^{commit}" 2>/dev/null; then
+  scratch=$(mktemp -d)
+  trap 'rm -rf "$scratch"' EXIT
+  repository="$scratch"
+  git -C "$repository" init --quiet --bare
+  git -C "$repository" fetch --quiet --depth=1 --no-tags https://github.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument.git "$revision"
+fi
+mkdir -p "$output"
+git -C "$repository" archive "$revision:studio/Resources/gesture-player" | tar -xf - -C "$output"
+# The loopback server requires the offline model and WASM before it serves the
+# entry page. They are distributed alongside the same manifest in the desktop app.
+mkdir -p "$output/vendor"
+cp -R "$(dirname "$manifest")/vendor/." "$output/vendor/"

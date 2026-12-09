@@ -37,6 +37,21 @@ app.whenReady().then(async()=>{
   assert.equal(await stage.executeJavaScript("document.querySelector('#studio-count')?.textContent"),'4 / 4 loaded');
   const instruments=stage.mainFrame.framesInSubtree.filter(frame=>frame!==stage.mainFrame);
   assert.deepEqual(instruments.map(frame=>new URL(frame.url).pathname).sort(),['/camera/','/gamepad-studio/','/mobile-studio/','/scale-piano/']);
+  const loadZombie = `(() => {
+    document.getElementById('song-presets').click();
+    for (const [id, value] of [['song-collection', 'popular'], ['song-choice', 'cranberries-zombie']]) {
+      const field = document.getElementById(id);
+      field.value = value;
+      field.dispatchEvent(new Event('change', {bubbles:true}));
+    }
+    document.getElementById('song-load').click();
+    return Number(document.getElementById('bpm').value);
+  })()`;
+  const gamepad = (await find('/gamepad-studio/')).webContents;
+  assert.equal(await gamepad.executeJavaScript(loadZombie), 83);
+  const gamepadFrame = instruments.find(frame => new URL(frame.url).pathname === '/gamepad-studio/');
+  assert.equal(await gamepadFrame.executeJavaScript(loadZombie), 83);
+  assert.equal(await stage.executeJavaScript("Number(document.getElementById('session-bpm').value)"), 83);
   // Match the dedicated camera page even if the drum camera was opened more recently.
   const hand=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='tihulu://studio/camera/').webContents;
   await hand.executeJavaScript("navigator.mediaDevices.getUserMedia({video:true}).then(s=>{window.smokeStream=s;})");
