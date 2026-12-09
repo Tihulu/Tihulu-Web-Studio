@@ -23,7 +23,7 @@ if [[ -z "$repository" ]] || ! git -C "$repository" cat-file -e "$revision^{comm
   git -C "$repository" init --quiet --bare
   git -C "$repository" fetch --quiet --depth=1 --no-tags https://github.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument.git "$revision"
 fi
-# The native device editor has its own older, deliberately pinned Swift host.
+# The native device editor has its own deliberately pinned Swift host.
 # Update only its paired browser templates before compilation; the controller,
 # Pocket MIDI and native window adapters stay in the surrounding host.
 if [[ -n "$server" ]]; then

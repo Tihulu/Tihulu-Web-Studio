@@ -31,6 +31,14 @@ Under **Panel presets**, enter a name and choose **Save new**. **Load**, **Updat
 
 The bundled native Mac Gamepad and Hand windows receive the same module graph and persistent preset keys. Native-only instruments and Scale Piano AU/VST3 are maintained in the instrument repository's preview candidates.
 
+## Scale Piano sounds
+
+Scale Piano includes **50 sounds in 10 banks** in its own window, the Performance Studio pane and the bundled original Mac editor. The bank selector filters the sound list without changing saved sound IDs or tuning. Pianos, plucked strings, basses, bowed strings, winds, brass, organs, mallets and synths have separate recipes and envelopes.
+
+The Turkish bank contains Bağlama, Ud, Tanbur, Ney, Mey, Kemençe, modeled Kanun and recorded Kanun. The recorded instrument uses 18 bundled FLAC notes with measured fractional pitch roots. The other seven are synthesized models; they do not contain recorded articulations or velocity layers. Recorded string beating and pitch drift remain in the original audio.
+
+The selected sound controls built-in playback. In MIDI-only mode, choose the actual receiving instrument in your DAW; changing the local bank does not send guessed MIDI program or bank messages.
+
 ## Pocket Studio
 
 The MIDI panel includes Mellotron tape textures, strings, winds, brass, electric keys, plucked instruments and synth controls. Each knob has its own starting-value reset. Choose **Follow DAW instrument** to show the set received from a paired computer or identified from a General MIDI program on the selected MIDI return input. In Pocket Studio FX, a recognized host track name can also choose the set. **Mixer → Receiver instrument set** provides a manual choice for the paired phone. The phone follows changes while its Follow DAW instrument mode is selected. External instrument parameters are assigned through MIDI Learn.

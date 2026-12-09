@@ -14,7 +14,7 @@ The bridge accepts controls only from the foreground companion’s official Mac 
 
 Choose a device in the web workspace and use **Open original Mac editor** in **Mac hardware**. The companion opens the original SwiftUI editor in another window of the same process. Trackpad and Magic Mouse use Touch Instrument, MIDI Helper has its own page, and lid and Touch Bar open Touch Bar & Tilt. Web capture releases before the handover. Use the original editor’s workspace controls for native presets. The web editor stores its own setups and exports JSON.
 
-The first local build fetches the exact native Preview source from GitHub and requires a Swift 6 toolchain. The dependency is pinned to commit **a41b4efb99e6a366e28f03ddeb0a9e4f00cc3812**. Open an already built app directly for later sessions. To build from a local repository containing that commit, set **TIHULU_MAC_EDITOR_SOURCE** to its absolute path before launching the build command.
+The first local build fetches the exact native Preview source from GitHub and requires a Swift 6 toolchain. The editor dependency is pinned to commit **4f5ea164bbe9f7fea9b8435497f4a5b5c9684ace**, including Scale Piano's 50 sounds, ten banks and recorded Kanun. Its shared navigation remains available after opening a device page. The Live Routes window uses the same native controller; closing the original editor releases playback and closes its owned windows. Open an already built app directly for later sessions. To build from a local repository containing that commit, set **TIHULU_MAC_EDITOR_SOURCE** to its absolute path before launching the build command.
 
 ## Source and build
 

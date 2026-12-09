@@ -62,11 +62,11 @@ text = path.read_text()
 text = replace(text, '            scripts.addUserScript(WKUserScript(source: StudioGamepadInput.pageAdapter',
                '''            scripts.addScriptMessageHandler(self, contentWorld: .page, name: "tihuluRumble")
             scripts.addUserScript(WKUserScript(source: StudioGamepadInput.pageAdapter''')
-text = replace(text, '        if message.name == "tihuluStudioWindow", studio == .camera,', '''        if message.name == "tihuluRumble", studio == .gamepad {
+text = replace(text, '        } else if message.name == "tihuluStudioWindow", studio == .camera,', '''        } else if message.name == "tihuluRumble", studio == .gamepad {
             let body = message.body as? [String: Any]
             replyHandler(body.flatMap { gamepads?.drive($0) } ?? false, nil)
         } else if message.name == "tihuluStudioWindow", studio == .camera,''')
-text = replace(text, '["tihuluMIDI", "tihuluStudioWindow", StudioWebPreferences.handlerName]', '["tihuluMIDI", "tihuluStudioWindow", "tihuluRumble", StudioWebPreferences.handlerName]')
+text = replace(text, '["tihuluMIDI", "tihuluStudioWindow", "tihuluPocketPairing", StudioWebPreferences.handlerName]', '["tihuluMIDI", "tihuluStudioWindow", "tihuluPocketPairing", "tihuluRumble", StudioWebPreferences.handlerName]')
 text = replace(text, '    static func closeAll() {', '''    static func syncGamepadLanguage() {
         let language = UserDefaults.standard.string(forKey: "DesktopWorkspaceLanguage") ?? "en"
         windows[.gamepad]?.emit("window.dispatchEvent(new CustomEvent('tihulu-desktop-language',{detail:lang}))", arguments:["lang":language])
@@ -187,10 +187,11 @@ text = replace(text, '    private func setNotice(_ message: String, retry: Bool)
             let prefix = retry ? "gamepad-error: " : "Gamepad window: "
             output.write(Data((prefix + message + "\n").utf8))
         }''')
-text = replace(text, '        guard webView === view, activeDocument, studio == .gamepad else { return }',
+text = replace(text, '''        guard webView === view, activeDocument else { return }
+        if studio == .pocket { revealPocketMIDIPanel(finishedLoading: true); return }''',
                '''        guard webView === view, activeDocument else { return }
         if Self.verifyingGamepad && studio == .camera { verifyHandTempo(webView) }
-        guard studio == .gamepad else { return }''')
+        if studio == .pocket { revealPocketMIDIPanel(finishedLoading: true); return }''')
 text = replace(text, '        input.start()', '''        input.start()
         Self.syncGamepadLanguage()
         if Self.verifyingGamepad { verifyGamepadWindow(webView) }''')
@@ -213,8 +214,8 @@ with path.open('a') as entry:
 # page's dedicated rumble settings alongside its existing player preferences.
 path = sources / 'StudioWebPreferences.swift'
 text = path.read_text()
-text = replace(text, "gamepad ? key === 'tihulu-gamepad-studio-v1'", "gamepad ? key.startsWith('tihulu-gamepad-panel-') || key === 'tihulu.gamepad.rumble.v1' || key === 'tihulu-gamepad-studio-v1'")
-text = replace(text, '? key == "tihulu-gamepad-studio-v1"', '? key.hasPrefix("tihulu-gamepad-panel-") || key == "tihulu.gamepad.rumble.v1" || key == "tihulu-gamepad-studio-v1"')
-text = replace(text, "(key === 'tihulu.handStudio.fingerBank.v1'", "(key.startsWith('tihulu-hand-panel-') || key === 'tihulu.handStudio.fingerBank.v1'")
-text = replace(text, ': key == "tihulu.handStudio.fingerBank.v1"', ': key.hasPrefix("tihulu-hand-panel-") || key == "tihulu.handStudio.fingerBank.v1"')
+text = replace(text, '["tihulu-gamepad-studio-v1"] + panel + nativePanel, ["tihulu-input-v1:", "tihulu-gamepad-song-v1:"]',
+               '["tihulu-gamepad-studio-v1", "tihulu.gamepad.rumble.v1"] + panel + nativePanel, ["tihulu-input-v1:", "tihulu-gamepad-song-v1:", "tihulu-gamepad-panel-"]')
+text = replace(text, '["tihulu.handStudio.helpers.v1.", "tihulu.handStudio.presets.v1."]',
+               '["tihulu.handStudio.helpers.v1.", "tihulu.handStudio.presets.v1.", "tihulu-hand-panel-"]')
 path.write_text(text)
