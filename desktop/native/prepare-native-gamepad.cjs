@@ -1,0 +1,25 @@
+'use strict';
+
+const {build} = require('esbuild');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+
+// Keep the original local server's exact resource allowlist. Bundle the newer
+// Gamepad Studio module graph into its two existing entry points.
+async function bundleGamepad(source, output) {
+  const html = await fs.readFile(path.join(source, 'index.html'), 'utf8');
+  if (!html.includes('id="rumble"')) throw new Error('Prepare the current desktop Gamepad Studio first.');
+  const entry = /(<script type="module" src="\.\/app\.js)(?:\?[^"]*)?("><\/script>)/;
+  if (!entry.test(html)) throw new Error('Missing Gamepad Studio entry point');
+  await fs.mkdir(output, {recursive:true});
+  await fs.writeFile(path.join(output, 'index.html'), html.replace(entry, '$1$2'));
+  for (const asset of ['styles.css','calibration.css','live-window.css','favicon.svg','LICENSE.txt']) {
+    await fs.copyFile(path.join(source,asset), path.join(output,asset));
+  }
+  await build({
+    entryPoints:['app.js','gamepad-polling.js'].map(name=>path.join(source,name)),
+    bundle:true, format:'esm', target:'safari16', outdir:output
+  });
+}
+if (require.main === module) bundleGamepad(process.argv[2],process.argv[3]).catch(error=>{console.error(error);process.exitCode=1;});
+module.exports = {bundleGamepad};

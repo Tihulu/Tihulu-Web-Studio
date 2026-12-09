@@ -1,0 +1,194 @@
+'use strict';
+const {app,BrowserWindow,screen,session,protocol,net,ipcMain,Menu,dialog,shell}=require('electron');
+const fs=require('node:fs');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const {createMacHost}=require('./mac.cjs');
+const {registerDictation}=require('../dictation/main.cjs');
+const {deviceChooser,pairing}=require('./bluetooth.cjs');
+const {origin,install}=require('./protocol.cjs');
+const {paths,ids,names,normalizePrefs,fit,tileRects}=require('./workspace.cjs');
+
+const root=path.join(__dirname,'..');
+const wins=new Map();
+const files={home:'renderer/index.html',dictation:'dictation/index.html',connect:'connect/index.html'};
+const homeURL=id=>pathToFileURL(path.join(root,files[id])).href;
+const correctFile=(id,url)=>url?.split(/[?#]/)[0]===homeURL(id);
+const studioURL=url=>{try {const u=new URL(url);return u.protocol==='tihulu:' && u.host==='studio';}catch{return false;}};
+const isExternal=url=>{try{const u=new URL(url);return u.protocol==='https:' && ['github.com','tihulu.github.io','unsplash.com'].includes(u.hostname);}catch{return false;}};
+protocol.registerSchemesAsPrivileged([{scheme:'tihulu',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true,codeCache:true}}]);
+if(process.platform==='linux')app.commandLine.appendSwitch('enable-features','WebBluetooth');
+const mac=createMacHost({app,onClose:publish});
+let prefs,settingsPath,quitting=false;
+
+function state(){
+  return {platform:process.platform,language:prefs.language,hasLayout:Array.isArray(prefs.layout),tools:ids.map(id=>{
+    const w=wins.get(id);
+    return {id,open:id==='mac'?mac.isOpen():!!w,focused:w?.isFocused()??false,pinned:w?.requestedPin??false,available:id!=='mac'||mac.available()};
+  })};
+}
+function publish(){
+  if(!prefs || quitting)return;
+  for(const id of ['home','connect']) {
+    const w=wins.get(id);
+    if(w && !w.isDestroyed())w.webContents.send('desk:state',state());
+  }
+}
+function persist(){
+  const tmp=settingsPath+'.tmp';
+  fs.writeFileSync(tmp,JSON.stringify(prefs),'utf8');fs.renameSync(tmp,settingsPath);
+}
+function showWindow(w){if(w.isMinimized())w.restore();w.show();w.focus();}
+function trusted(id,e){
+  const w=wins.get(id);
+  return !!w && w.webContents===e.sender && e.senderFrame===e.sender.mainFrame && correctFile(id,e.senderFrame.url);
+}
+function section(id,part,w) {
+  const selector=({pocket:{pairing:'#pairing',bluetooth:'#ble-connect'},gamepad:{rumble:'#rumble',routing:'[data-view="routing"]'}})[id]?.[part];
+  if(!selector || w.isDestroyed())return;
+  const js=id==='pocket' ? `if(!document.querySelector('#mixer')?.open)document.querySelector('#mixer-open')?.click();const p=document.querySelector('#pairing');if(p)p.open=true;` : '';
+  const route=part==='routing' ? 'e?.click();' : '';
+  w.webContents.executeJavaScript(`(()=>{${js}const e=document.querySelector(${JSON.stringify(selector)});if(e?.tagName==='DETAILS')e.open=true;${route}e?.scrollIntoView({block:'center'});e?.focus();})()`).catch(()=>{});
+}
+function protect(w,id) {
+  function navigation(e,target) {
+    if((files[id] && correctFile(id,target)) || (!files[id] && studioURL(target)))return;
+    e.preventDefault();
+    if(isExternal(target))shell.openExternal(target).catch(()=>{});
+  }
+  w.webContents.on('will-navigate',navigation);
+  w.webContents.on('will-redirect',navigation);
+  w.webContents.on('will-frame-navigate',(e,detail)=>{
+    if(detail.isMainFrame || detail.url==='about:blank')return;
+    if(files[id] || !studioURL(detail.url))e.preventDefault();
+  });
+  w.webContents.setWindowOpenHandler(({url})=>{
+    if(!files[id] && (id==='gamepad'||id==='stage') && url==='about:blank')
+      return {action:'allow',overrideBrowserWindowOptions:{webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,backgroundThrottling:false}}};
+    if(isExternal(url))shell.openExternal(url).catch(()=>{});
+    return {action:'deny'};
+  });
+  w.webContents.on('did-create-window',child=>{
+    child.webContents.on('will-navigate',(e,url)=>{if(url!=='about:blank')e.preventDefault();});
+    child.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+  });
+}
+async function open(id,part,layout) {
+  if(id==='mac'){await mac.open(prefs.language);publish();return;}
+  if(id!=='home' && !ids.includes(id))throw Error('Unknown studio');
+  const existing=wins.get(id);
+  if(existing){showWindow(existing);section(id,part,existing);return;}
+  const owner=wins.get('home');
+  const area=(layout?.bounds && Number.isFinite(layout.bounds.x) && Number.isFinite(layout.bounds.y)?
+    screen.getDisplayNearestPoint({x:Math.round(layout.bounds.x),y:Math.round(layout.bounds.y)}):
+    owner?screen.getDisplayMatching(owner.getBounds()):screen.getPrimaryDisplay()).workArea;
+  const bounds=fit(layout?.bounds ?? (id==='home'?{width:1280,height:840}:null),area);
+  const local=Object.hasOwn(files,id);
+  const preload=id==='dictation'?'dictation/preload.cjs':'src/preload.cjs';
+  const w=new BrowserWindow({...bounds,minWidth:340,minHeight:260,title:names[id]||'Tihulu Desktop Studio',show:false,
+    backgroundColor:'#191a18',alwaysOnTop:layout?.pinned===true,
+    webPreferences:{sandbox:true,nodeIntegration:false,contextIsolation:true,backgroundThrottling:false,
+      ...(local?{preload:path.join(root,preload)}:{partition:'persist:tihulu-instruments'})}});
+  w.requestedPin=layout?.pinned===true;
+  wins.set(id,w);protect(w,id);
+  if(id==='pocket'||id==='stage')deviceChooser(w,dialog,()=>prefs.language);
+  w.on('closed',()=>{
+    if(wins.get(id)===w)wins.delete(id);
+    publish();
+    if(id==='home' && !quitting && !wins.size)app.quit();
+  });
+  w.on('focus',publish);w.on('blur',publish);
+  w.on('always-on-top-changed',(_event,pinned)=>{w.requestedPin=pinned;publish();});
+  try {
+    if(local)await w.loadFile(path.join(root,files[id]),{query:{lang:prefs.language}});
+    else await w.loadURL(origin+'/'+paths[id]);
+    if(w.isDestroyed())return;
+    showWindow(w);section(id,part,w);publish();
+  } catch(error){if(!w.isDestroyed())w.destroy();throw error;}
+}
+function safeAction(action,fn) {
+  ipcMain.handle('desk:'+action,async(e,...args)=>{
+    if(!trusted('home',e) && !trusted('connect',e))throw Error('Untrusted window');
+    await fn(...args);publish();return state();
+  });
+}
+function wireActions(){
+  ipcMain.handle('desk:state',e=>{if(!trusted('home',e) && !trusted('connect',e))throw Error('Untrusted window');return state();});
+  safeAction('open',(id,part)=>{if(!ids.includes(id))throw Error('Unknown tool');return open(id,part);});
+  safeAction('focus',id=>{if(id==='mac' && mac.isOpen())return mac.open(prefs.language);if(wins.has(id))showWindow(wins.get(id));});
+  safeAction('close',id=>{if(!ids.includes(id))return;if(id==='mac')return mac.close();const w=wins.get(id);if(w)return new Promise(resolve=>{w.once('closed',resolve);w.close();});});
+  safeAction('pin',(id,enabled)=>{const w=wins.get(id);if(w && ids.includes(id) && typeof enabled==='boolean'){w.setAlwaysOnTop(enabled);w.requestedPin=enabled;}});
+  safeAction('tile',()=>{
+    const tools=[...wins.entries()].filter(([id])=>id!=='home').map(([,w])=>w);
+    const home=wins.get('home') || tools[0];
+    if(!home)return;
+    const rects=tileRects(tools.length,screen.getDisplayMatching(home.getBounds()).workArea);
+    tools.forEach((w,i)=>{if(w.isMinimized())w.restore();if(w.isMaximized())w.unmaximize();w.setBounds(rects[i]);w.showInactive();});
+  });
+  safeAction('saveLayout',()=>{
+    prefs.layout=ids.filter(id=>id==='mac'?mac.isOpen():wins.has(id)).map(id=>{
+      const w=wins.get(id);return w?{id,bounds:w.getNormalBounds(),pinned:w.requestedPin}:{id};
+    });persist();
+  });
+  safeAction('restoreLayout',async()=>{
+    for(const entry of prefs.layout || []){
+      if(entry.id==='mac' && !mac.available())continue;
+      if(!wins.has(entry.id)){await open(entry.id,undefined,entry);continue;}
+      const w=wins.get(entry.id);
+      if(w.isMinimized())w.restore();
+      if(w.isMaximized())w.unmaximize();
+      if(entry.bounds)w.setBounds(fit(entry.bounds,screen.getDisplayMatching(entry.bounds).workArea));
+      w.setAlwaysOnTop(entry.pinned);w.requestedPin=entry.pinned;w.showInactive();
+    }
+  });
+  safeAction('language',async code=>{
+    if(!['en','tr','de'].includes(code))throw Error('Unknown language');
+    prefs.language=code;persist();menu();
+    wins.get('dictation')?.webContents.send('dictation:language',code);
+    if(mac.isOpen())await mac.open(code);
+    const js=`localStorage.setItem('tihulu.desktop.language',${JSON.stringify(code)});window.dispatchEvent(new CustomEvent('tihulu-desktop-language',{detail:${JSON.stringify(code)}}))`;
+    for(const [id,w] of wins)if(paths[id])for(const frame of w.webContents.mainFrame.framesInSubtree)
+      if(studioURL(frame.url))frame.executeJavaScript(js).catch(()=>{});
+  });
+}
+function menu() {
+  const labels=({en:['Workspace','Show workspace','Window'],tr:['Çalışma alanı','Çalışma alanını göster','Pencere'],de:['Arbeitsbereich','Arbeitsbereich zeigen','Fenster']})[prefs.language];
+  const items=[{label:labels[0],submenu:[{label:labels[1],accelerator:'CmdOrCtrl+Shift+0',click:()=>open('home')},{type:'separator'},
+    ...ids.filter(id=>id!=='mac'||mac.available()).map(id=>({label:names[id],click:()=>open(id).catch(e=>dialog.showErrorBox(names[id],e.message))})),{type:'separator'},{role:'quit'}]},
+    {role:'editMenu'},{label:labels[2],role:'windowMenu'}];
+  if(process.platform==='darwin')items.unshift({role:'appMenu'});
+  Menu.setApplicationMenu(Menu.buildFromTemplate(items));
+}
+function setPermissions(s,instruments) {
+  function allow(w,perm,url,detail) {
+    if(!w)return false;
+    if(instruments) {
+      if(!studioURL(url)||!studioURL(w.getURL()))return false;
+      if(perm==='media'){
+        const pathname=new URL(url).pathname;
+        return (pathname.startsWith('/camera/') || pathname.startsWith('/mobile-studio/') || pathname==='/') &&
+          !(detail.mediaTypes||[]).includes('audio') && detail.mediaType!=='audio';
+      }
+      return ['midi','clipboard-sanitized-write','fullscreen','sensors','bluetooth'].includes(perm);
+    }
+    if(perm==='clipboard-sanitized-write' && wins.get('connect')?.webContents===w && correctFile('connect',url))return true;
+    const dict=wins.get('dictation');
+    return dict?.webContents===w && correctFile('dictation',url) &&
+      (perm==='clipboard-sanitized-write' || perm==='media' && !(detail.mediaTypes||[]).includes('video') && detail.mediaType!=='video');
+  }
+  s.setPermissionCheckHandler((w,perm,requestingOrigin,detail)=>allow(w,perm,detail.requestingUrl||w?.getURL()||requestingOrigin,detail));
+  s.setPermissionRequestHandler((w,perm,cb,detail)=>cb(allow(w,perm,detail.requestingUrl||w?.getURL(),detail)));
+}
+app.whenReady().then(async()=>{
+  settingsPath=path.join(app.getPath('userData'),'desktop-workspace.json');
+  try{prefs=normalizePrefs(JSON.parse(fs.readFileSync(settingsPath,'utf8')));}catch{prefs=normalizePrefs();}
+  const instruments=session.fromPartition('persist:tihulu-instruments');
+  await install(instruments.protocol,net,path.join(root,'instruments'),()=>prefs.language);
+  setPermissions(instruments,true);setPermissions(session.defaultSession,false);
+  pairing(instruments,dialog,()=>wins.get('pocket')||wins.get('stage'),()=>prefs.language);
+  registerDictation({ipcMain,dialog,BrowserWindow,app,authorize:e=>trusted('dictation',e)});
+  wireActions();menu();await open('home');
+}).catch(error=>{console.error(error);app.exit(1);});
+app.on('activate',()=>{if(prefs)open('home').catch(console.error);});
+app.on('before-quit',()=>{quitting=true;mac.close();});
+app.on('window-all-closed',()=>{if(!mac.isOpen())app.quit();});

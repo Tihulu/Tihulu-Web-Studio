@@ -1,0 +1,44 @@
+{
+  "name": "tihulu-desktop-studio",
+  "productName": "Tihulu Desktop Studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-window instruments, MIDI and dictation for the Tihulu Studios.",
+  "author": "Tihulu",
+  "license": "AGPL-3.0-or-later",
+  "main": "src/main.cjs",
+  "scripts": {
+    "prepare:studios": "node scripts/prepare.cjs",
+    "prepare:mac": "node dictation/build-mac.cjs && bash native/build-mac.sh",
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.25.12"
+  },
+  "build": {
+    "appId": "org.tihulu.desktopstudio",
+    "files": ["src/**","renderer/**","connect/**","dictation/**","!dictation/bin/**","!**/*.test.*","instruments/**","package.json"],
+    "mac": {
+      "target": "zip",
+      "category": "public.app-category.music",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extraResources": [
+        {"from":"native/build/Tihulu Mac Studio.app","to":"native/Tihulu Mac Studio.app"},
+        {"from":"dictation/bin/tihulu-speech","to":"dictation/tihulu-speech"}
+      ],
+      "extendInfo": {
+        "NSCameraUsageDescription":"Track hand movements and drumsticks in the camera instruments.",
+        "NSMicrophoneUsageDescription":"Record speech when you start dictation.",
+        "NSSpeechRecognitionUsageDescription":"Transcribe your recorded speech.",
+        "NSBluetoothAlwaysUsageDescription":"Connect the Bluetooth MIDI device you select in Pocket Studio."
+      }
+    },
+    "win":{"target":"portable"},
+    "linux":{"target":"AppImage","category":"AudioVideo"}
+  }
+}

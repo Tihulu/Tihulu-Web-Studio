@@ -1,0 +1,38 @@
+#!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../.." && pwd)
+[[ $(uname -s) = Darwin ]] || { echo "Build the hardware module on macOS." >&2; exit 1; }
+bridge="$here/build/bridge"
+mkdir -p "$bridge"
+# Copy only source and licenses. Upstream remains untouched by desktop-specific adapters.
+rsync -a --exclude build/ "$root/tools/mac-studio-bridge/" "$bridge/"
+app="$here/build/Tihulu Mac Studio.app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$bridge/build"
+temp=$(mktemp -d)
+trap 'rm -rf "$temp"' EXIT
+cp "$bridge/Info.plist" "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier org.tihulu.desktopstudio.hardware' "$app/Contents/Info.plist"
+python3 "$here/prepare.py" "$root" "$temp" "$app/Contents/Resources/DesktopHardware"
+xcrun --sdk macosx clang -O2 -fobjc-arc -fblocks -mmacosx-version-min=13.0 -Wall -Wextra \
+  -Wno-unused-parameter -Wno-deprecated-declarations -Werror=implicit-function-declaration \
+  -I"$bridge" -I"$here" -framework AppKit -framework WebKit -framework CoreGraphics -framework IOKit -framework CoreMIDI \
+  "$temp/main.m" "$bridge/Hardware.m" "$bridge/TouchBar.m" "$bridge/MIDI.m" -o "$app/Contents/MacOS/TihuluMacStudio"
+(
+  cd "$bridge"
+  bash compile-haptics.sh "$app"
+  python3 - <<'PYHOOK'
+from pathlib import Path
+path = Path('build-native-editor.sh')
+text = path.read_text()
+line = 'cp NativeEditor.swift "$work/studio/Sources/NoSpeakerStudio/"'
+assert text.count(line) == 1
+path.write_text(text.replace(line, line + '\npython3 "$TIHULU_DESKTOP_RUMBLE_PATCH" "$work/studio"'))
+PYHOOK
+  export TIHULU_DESKTOP_RUMBLE_PATCH="$here/prepare-controllers.py"
+  bash build-native-editor.sh "$app"
+)
+node "$here/prepare-native-gamepad.cjs" "$here/../instruments/gamepad-studio" "$app/Contents/Resources/gamepad-studio"
+codesign --force --sign - "$app"
+codesign --verify --strict "$app"
