@@ -19,7 +19,21 @@ To play Logic’s drum instrument, enable the IAC Driver in macOS Audio MIDI Set
 
 To feel a programmed Logic part, send its **MIDI notes** from Logic to **Logic to Tihulu** using an External MIDI track/route. In Gamepad Routing, select this as the MIDI input. Enable **Receive drum and bass from MIDI In**, set the matching channels (defaults are 10 and 2), select the desired motors and start playing. The return is terminal for matching note-ons and note-offs. A rendered audio or Drummer audio track must supply MIDI notes for velocity-driven feedback. Use separate forward and return routes and keep the Logic return bus out of the software instrument’s live input. Controller motor support depends on the controller, transport, driver and operating system.
 
+## Shared MIDI panel
+
+Pocket Studio, Controller / Gamepad Studio, Hand Studio and Scale Piano include the same MIDI panel in their individual windows and Performance Studio panes. Select the instrument or player to control. Pitch bend returns to centre when released by default; choose **Keep position** to leave it where you set it. Each parameter has an independent reset.
+
+**Lowest note** and **Highest note** set the allowed musical pitches, including microtonal pitches between MIDI notes. In Pocket's Trackpad they also set the surface's playable span. **Reset note range** restores the instrument's automatic range. Editing a range releases that instrument's old held notes; drum-note assignments stay unchanged.
+
+Under **Panel presets**, enter a name and choose **Save new**. **Load**, **Update**, **Rename** and **Delete** manage the bank. Presets store the panel values, control group, pitch-bend behaviour and note limits. A spring-mode preset recalls centred pitch. Sustain is released during recall. **Export** and **Import** move a JSON bank between compatible versions. Open windows share the preset library while retaining their own live controls. Built-in controls follow the instrument's actual synthesis capabilities; external controls use the selected MIDI output and MIDI Learn.
+
+**Apply to all instruments** copies the selected part's panel settings to the other available parts in Pocket Studio or the four Controller players. It includes the controls across every set, the spring/keep choice and supported note bounds. Each part keeps its own output and MIDI channel. Unsupported controls are skipped, physical-pedal ownership is preserved, and the panel pedal is released. Hand and Scale have one panel target and do not need this button.
+
+The bundled native Mac Gamepad and Hand windows receive the same module graph and persistent preset keys. Native-only instruments and Scale Piano AU/VST3 are maintained in the instrument repository's preview candidates.
+
 ## Pocket Studio
+
+The MIDI panel includes Mellotron tape textures, strings, winds, brass, electric keys, plucked instruments and synth controls. Each knob has its own starting-value reset. Choose **Follow DAW instrument** to show the set received from a paired computer or identified from a General MIDI program on the selected MIDI return input. In Pocket Studio FX, a recognized host track name can also choose the set. **Mixer → Receiver instrument set** provides a manual choice for the paired phone. The phone follows changes while its Follow DAW instrument mode is selected. External instrument parameters are assigned through MIDI Learn.
 
 Open **MIDI panel** in the Pocket window or its Performance Studio pane. Choose **Follow instrument** to control the part you are playing, or select a part such as Bass to keep its controls at hand while you play chords. Hold the sustain pedal for momentary sustain. Slide right or scroll over it to latch sustain, then press the pedal again to release. Use **Lock sustain** to latch it with one button.
 

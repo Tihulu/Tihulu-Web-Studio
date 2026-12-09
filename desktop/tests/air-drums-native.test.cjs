@@ -60,7 +60,7 @@ test('an incompatible detector or target server fails before changing the copied
   }
 });
 
-test('the Hand manifest supplies both committed assets and paired templates without replacing other native adapters',
+test('mixed Hand manifests select committed native assets and paired templates without replacing other adapters',
   {skip:process.platform==='win32'},t=>{
   const root=directory(t),repo=path.join(root,'source'),work=path.join(root,'copied-studio');
   const resource=path.join(repo,'studio/Resources/gesture-player');
@@ -71,19 +71,50 @@ test('the Hand manifest supplies both committed assets and paired templates with
   git('init','--quiet');git('config','core.autocrlf','false');git('add','.');
   git('-c','user.name=Air Drums test','-c','user.email=air-drums@example.invalid','commit','--quiet','-m','Pin the fixture player');
   const revision=git('rev-parse','HEAD');
+  const updatedSource=source.replace('Natural rebound','Natural rebound updated');
+  const updatedModule='export class AirDrumGesture { static revision = "air-drums"; }\n';
+  fs.writeFileSync(path.join(repo,serverPath),updatedSource);fs.writeFileSync(path.join(resource,'drums.mjs'),updatedModule);
+  git('add','.');git('-c','user.name=Air Drums test','-c','user.email=air-drums@example.invalid','commit','--quiet','-m','Pin newer Air Drums');
+  const airDrumsRevision=git('rev-parse','HEAD');
+  // The newer public Hand graph can live on a docs-only branch. It must not be
+  // mistaken for a native source tree merely because its publication is newer.
+  fs.rmSync(path.join(repo,'studio'),{recursive:true});fs.mkdirSync(path.join(repo,'docs/camera'),{recursive:true});
+  fs.writeFileSync(path.join(repo,'docs/camera/player.mjs'),'// Shared MIDI panel publication\n');
+  git('add','-A');git('-c','user.name=Air Drums test','-c','user.email=air-drums@example.invalid','commit','--quiet','-m','Publish the Hand panel graph');
+  const publicationRevision=git('rev-parse','HEAD');
   // The packager must read the exact manifest revision, never dirty live inputs.
+  fs.mkdirSync(resource,{recursive:true});fs.mkdirSync(path.dirname(path.join(repo,serverPath)),{recursive:true});
   fs.writeFileSync(path.join(repo,serverPath),'UNCOMMITTED SERVER');fs.writeFileSync(path.join(resource,'drums.mjs'),'UNCOMMITTED GESTURE');
   const camera=path.join(root,'instruments/camera'),vendor=path.join(camera,'vendor');fs.mkdirSync(vendor,{recursive:true});
-  fs.writeFileSync(path.join(camera,'source.json'),JSON.stringify({sourceRevision:revision}));fs.writeFileSync(path.join(vendor,'fixture.wasm'),'offline model fixture');
+  const manifest=path.join(camera,'source.json');fs.writeFileSync(path.join(vendor,'fixture.wasm'),'offline model fixture');
   const copied=path.join(work,'Sources/NoSpeakerMac/RemoteLoopbackPageServer.swift');fs.mkdirSync(path.dirname(copied),{recursive:true});fs.writeFileSync(copied,target);
   const studio=path.join(work,'Sources/NoSpeakerStudio');fs.mkdirSync(studio,{recursive:true});
   for(const name of ['StudioControllerMotor.swift','PocketDAWPanel.swift'])fs.writeFileSync(path.join(studio,name),'KEEP '+name);
   const output=path.join(work,'Resources/gesture-player');
-  execFileSync('bash',[path.join(native,'prepare-native-hand.sh'),path.join(camera,'source.json'),output,copied],{
+  const prepare=()=>execFileSync('bash',[path.join(native,'prepare-native-hand.sh'),manifest,output,copied],{
     env:{...process.env,TIHULU_MAC_EDITOR_SOURCE:repo},stdio:['ignore','pipe','pipe']});
-  assert.equal(fs.readFileSync(path.join(output,'drums.mjs'),'utf8'),'export class AirDrumGesture {}\n');
-  assert.equal(fs.readFileSync(path.join(output,'vendor/fixture.wasm'),'utf8'),'offline model fixture');
-  const prepared=fs.readFileSync(copied,'utf8');assert.ok(prepared.includes(script));assert.ok(prepared.includes(afterBody));
-  assert.equal(prepared.includes('UNCOMMITTED'),false);
+  for(const [fields,updated] of [
+    [{sourceRevision:revision},false],
+    [{sourceRevision:publicationRevision,upstreamSourceRevision:revision},false],
+    [{sourceRevision:publicationRevision,upstreamSourceRevision:revision,airDrumsSourceRevision:airDrumsRevision},true],
+    [{sourceRevision:revision,upstreamSourceRevision:null,airDrumsSourceRevision:null},false]
+  ]) {
+    fs.writeFileSync(manifest,JSON.stringify(fields));fs.writeFileSync(copied,target);prepare();
+    assert.equal(fs.readFileSync(path.join(output,'drums.mjs'),'utf8'),updated?updatedModule:'export class AirDrumGesture {}\n');
+    assert.equal(fs.readFileSync(path.join(output,'vendor/fixture.wasm'),'utf8'),'offline model fixture');
+    const prepared=fs.readFileSync(copied,'utf8');assert.ok(prepared.includes(script));assert.ok(prepared.includes(afterBody));
+    assert.equal(prepared.includes('Natural rebound updated'),updated);
+    assert.equal(prepared.includes('UNCOMMITTED'),false);
+  }
+  const prepared=fs.readFileSync(copied),module=fs.readFileSync(path.join(output,'drums.mjs'));
+  for(const fields of [
+    {sourceRevision:revision,upstreamSourceRevision:revision,airDrumsSourceRevision:'main'},
+    {sourceRevision:revision,upstreamSourceRevision:'main'},
+    {sourceRevision:'HEAD'}
+  ]) {
+    fs.writeFileSync(manifest,JSON.stringify(fields));assert.throws(prepare);
+    assert.deepEqual(fs.readFileSync(copied),prepared,'An invalid selected revision must not mutate the host.');
+    assert.deepEqual(fs.readFileSync(path.join(output,'drums.mjs')),module);
+  }
   for(const name of ['StudioControllerMotor.swift','PocketDAWPanel.swift'])assert.equal(fs.readFileSync(path.join(studio,name),'utf8'),'KEEP '+name);
 });

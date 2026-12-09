@@ -6,13 +6,15 @@ output=$2
 server=${3:-}
 here=$(cd "$(dirname "$0")" && pwd)
 revision=$(node -e '
-  const {sourceRevision} = JSON.parse(require("node:fs").readFileSync(process.argv[1]));
-  if (!/^[0-9a-f]{40}$/.test(sourceRevision)) throw Error("Invalid Hand Studio source revision");
-  process.stdout.write(sourceRevision);
+  const {airDrumsSourceRevision,upstreamSourceRevision,sourceRevision} = JSON.parse(require("node:fs").readFileSync(process.argv[1]));
+  const revision = airDrumsSourceRevision ?? upstreamSourceRevision ?? sourceRevision;
+  if (typeof revision !== "string" || !/^[0-9a-f]{40}$/.test(revision)) throw Error("Invalid native Air Drums source revision");
+  process.stdout.write(revision);
 ' "$manifest")
 
 # The native HTTP server serves unversioned gesture modules and native navigation
-# links. Recover those exact inputs from the revision that produced the Pages copy.
+# links. A newer Hand panel graph can come from a docs-only publication commit;
+# recover the paired templates and Air Drums assets from their native provenance.
 repository=${TIHULU_MAC_EDITOR_SOURCE:-${TIHULU_STUDIOS_CHECKOUT:-}}
 if [[ -z "$repository" ]] || ! git -C "$repository" cat-file -e "$revision^{commit}" 2>/dev/null; then
   scratch=$(mktemp -d)
