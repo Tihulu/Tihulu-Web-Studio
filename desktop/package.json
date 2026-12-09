@@ -39,6 +39,6 @@
       }
     },
     "win":{"target":"portable"},
-    "linux":{"target":"AppImage","category":"AudioVideo"}
+    "linux":{"icon":"renderer/tihulu.png","target":"AppImage","category":"AudioVideo"}
   }
 }

@@ -86,7 +86,7 @@ async function open(id,part,layout) {
   const local=Object.hasOwn(files,id);
   const preload=id==='dictation'?'dictation/preload.cjs':'src/preload.cjs';
   const w=new BrowserWindow({...bounds,minWidth:340,minHeight:260,title:names[id]||'Tihulu Desktop Studio',show:false,
-    backgroundColor:'#191a18',alwaysOnTop:layout?.pinned===true,
+    backgroundColor:'#191a18',...(process.platform==='linux'?{icon:path.join(root,'renderer/tihulu.png')}:{}),alwaysOnTop:layout?.pinned===true,
     webPreferences:{sandbox:true,nodeIntegration:false,contextIsolation:true,backgroundThrottling:false,
       ...(local?{preload:path.join(root,preload)}:{partition:'persist:tihulu-instruments'})}});
   w.requestedPin=layout?.pinned===true;
@@ -103,6 +103,7 @@ async function open(id,part,layout) {
     if(local)await w.loadFile(path.join(root,files[id]),{query:{lang:prefs.language}});
     else await w.loadURL(origin+'/'+paths[id]);
     if(w.isDestroyed())return;
+    if(id==='dictation')w.webContents.send('dictation:language',prefs.language);
     showWindow(w);section(id,part,w);publish();
   } catch(error){if(!w.isDestroyed())w.destroy();throw error;}
 }

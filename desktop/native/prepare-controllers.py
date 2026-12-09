@@ -67,7 +67,14 @@ text = replace(text, '        if message.name == "tihuluStudioWindow", studio ==
             replyHandler(body.flatMap { gamepads?.drive($0) } ?? false, nil)
         } else if message.name == "tihuluStudioWindow", studio == .camera,''')
 text = replace(text, '["tihuluMIDI", "tihuluStudioWindow", StudioWebPreferences.handlerName]', '["tihuluMIDI", "tihuluStudioWindow", "tihuluRumble", StudioWebPreferences.handlerName]')
+text = replace(text, '    static func closeAll() {', '''    static func syncGamepadLanguage() {
+        let language = UserDefaults.standard.string(forKey: "DesktopWorkspaceLanguage") ?? "en"
+        windows[.gamepad]?.emit("window.dispatchEvent(new CustomEvent('tihulu-desktop-language',{detail:lang}))", arguments:["lang":language])
+    }
+
+    static func closeAll() {''')
 text = replace(text, '        input.start()', '''        input.start()
+        Self.syncGamepadLanguage()
         if CommandLine.arguments.contains("--verify-gamepad-window") {
             webView.evaluateJavaScript("Boolean(document.querySelector('#rumble input[name=enabled]') && typeof navigator.requestMIDIAccess === 'function' && window.TihuluGamepads)") { result, _ in
                 if result as? Bool == true { FileHandle.standardOutput.write(Data("gamepad-ready\\n".utf8)) }
@@ -81,6 +88,10 @@ with path.open('a') as entry:
 @_cdecl("tihulu_desktop_open_gamepad")
 @MainActor public func tihuluDesktopOpenGamepad() {
     PerformanceStudioWindow.open(.gamepad)
+}
+@_cdecl("tihulu_desktop_sync_gamepad_language")
+@MainActor public func tihuluDesktopSyncGamepadLanguage() {
+    PerformanceStudioWindow.syncGamepadLanguage()
 }
 """)
 

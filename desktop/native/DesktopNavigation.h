@@ -32,6 +32,7 @@ static void installDesktopSettings(WKWebViewConfiguration *config) {
     NSString *section = [settings stringForKey:@"StudioDevice"];
     if (![@[@"en",@"tr",@"de"] containsObject:language ?: @""]) language = @"en";
     if (![@[@"trackpad",@"mouse",@"helper",@"lid",@"touchbar"] containsObject:section ?: @""]) section = @"trackpad";
+    [settings setObject:language forKey:@"DesktopWorkspaceLanguage"];
     NSString *source = [NSString stringWithFormat:@"window.studioStartup={language:'%@',section:'%@'};", language, section];
     [config.userContentController addUserScript:[[WKUserScript alloc] initWithSource:source
         injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
@@ -44,6 +45,14 @@ static void watchDesktop(NSWindow *window, WKWebView *web) {
             id value = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
             if (![value isKindOfClass:NSDictionary.class] || ![value[@"action"] isEqual:@"focus"]) continue;
             dispatch_async(dispatch_get_main_queue(), ^{
+                NSString *language = value[@"language"];
+                if ([@[@"en",@"tr",@"de"] containsObject:language ?: @""]) {
+                    [NSUserDefaults.standardUserDefaults setObject:language forKey:@"DesktopWorkspaceLanguage"];
+                    if (MacStudioEditorHandle) {
+                        void (*syncLanguage)(void) = dlsym(MacStudioEditorHandle, "tihulu_desktop_sync_gamepad_language");
+                        if (syncLanguage) syncLanguage();
+                    }
+                }
                 [window deminiaturize:nil];
                 [window makeKeyAndOrderFront:nil];
                 [NSApp activateIgnoringOtherApps:YES];

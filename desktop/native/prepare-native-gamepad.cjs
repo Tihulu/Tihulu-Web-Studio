@@ -20,6 +20,8 @@ async function bundleGamepad(source, output) {
     entryPoints:['app.js','gamepad-polling.js'].map(name=>path.join(source,name)),
     bundle:true, format:'esm', target:'safari16', outdir:output
   });
+  const locale = await fs.readFile(path.join(__dirname,'..','src','studio-language.js'),'utf8');
+  await fs.appendFile(path.join(output,'app.js'),'\n'+locale+'\n');
 }
 if (require.main === module) bundleGamepad(process.argv[2],process.argv[3]).catch(error=>{console.error(error);process.exitCode=1;});
 module.exports = {bundleGamepad};

@@ -467,6 +467,142 @@ MADE TO PLAY TOGETHER|ZUM GEMEINSAMEN SPIELEN
 FOUR CONTROLLERS. ONE STAGE.|VIER CONTROLLER. EINE BÜHNE.
 MASTER|GESAMT
 Metronome|Metronom
+Select a piano key, including a locked one, to edit its tuning.|Wähle eine Klaviertaste, um ihre Stimmung zu bearbeiten. Das geht auch bei gesperrten Tasten.
+Drums|Schlagzeug
+Focus the surface, hold Space or Enter and use the arrow keys to change pitch.|Fokussiere die Spielfläche, halte die Leertaste oder Eingabetaste gedrückt und ändere die Tonhöhe mit den Pfeiltasten.
+All jazz|Alle Jazzstile
+Audition tuned notes|Gestimmte Töne vorhören
+Browser storage is unavailable. Your settings will last for this session.|Der lokale Speicher ist nicht verfügbar. Deine Einstellungen gelten für diese Sitzung.
+Camera notes|Kameranoten
+Choose a bass register for each chord. C4 is MIDI 60. All voices move together and keep their tuning.|Wähle für jeden Akkord eine Basslage. C4 entspricht MIDI 60. Alle Stimmen werden gemeinsam verschoben und behalten ihre Stimmung.
+Chord octave moves every voice together. Individual note fields show the original voicing. C4 is MIDI 60.|Die Akkordoktave verschiebt alle Stimmen gemeinsam. Die Notenfelder zeigen die ursprüngliche Akkordlage. C4 entspricht MIDI 60.
+Chords · automatic channels|Akkorde · automatische Kanalwahl
+Clear audition notes|Vorhörtöne beenden
+Confirm deletion|Löschen bestätigen
+Curcuna pattern|Curcuna-Rhythmus
+Delete…|Löschen…
+Double the melody one octave below|Melodie eine Oktave tiefer verdoppeln
+Edit the five finger assignments|Die fünf Fingerzuweisungen bearbeiten
+Export song file|Stück als Datei exportieren
+First five degrees in range|Erste fünf Stufen im Bereich
+Helper settings are saved in this browser for each layout. Stop & release resets the control values.|Die Einstellungen der Spielhilfen werden für jede Anordnung auf diesem Gerät gespeichert. „Stoppen und loslassen“ setzt die Steuerwerte zurück.
+Import personal scales for this session|Eigene Tonleitern für diese Sitzung importieren
+Jazz progression|Jazz-Akkordfolge
+Jazz style|Jazzstil
+Keyboard input to combine with camera controls|Keyboard-Eingang für die Kombination mit der Kamerasteuerung
+Keyboard on the primary channel|Keyboard auf dem Hauptkanal
+Latch sustain until the next activation|Haltepedal bis zur nächsten Betätigung einrasten
+Legato keeps shared notes sounding when the chord changes. Fresh camera frames are required throughout the tracking-loss grace period.|Bei Legato klingen gemeinsame Töne beim Akkordwechsel weiter. Beim kurzzeitigen Verlust der Handerkennung müssen weiterhin aktuelle Kamerabilder eintreffen.
+Listen · melody & accompaniment|Anhören · Melodie und Begleitung
+Matching hand checks|Übereinstimmende Handmessungen
+Melody · one channel|Melodie · ein Kanal
+Melody · two hands|Melodie · zwei Hände
+Microtonal jazz|Mikrotonaler Jazz
+Open full score|Vollständige Partitur öffnen
+Other hand|Andere Hand
+Phrase cues follow the expanded score. The main and meyan chord banks change automatically. Song data is CC BY-NC-SA 4.0.|Die Phrasenanzeige folgt der ausgeschriebenen Partitur. Die Akkordbanken für Hauptteil und Meyan wechseln automatisch. Die Stückdaten stehen unter CC BY-NC-SA 4.0.
+Piece or practice bank|Stück oder Übungsbank
+Play finger chords · automatic melody|Fingerakkorde spielen · automatische Melodie
+Play melody & chords · two hands|Melodie und Akkorde spielen · zwei Hände
+Play melody · automatic accompaniment|Melodie spielen · automatische Begleitung
+Ready · device synth|Bereit · interner Synthesizer
+Reset song settings|Stückeinstellungen zurücksetzen
+Reset sound settings|Klangeinstellungen zurücksetzen
+Rock / synth / electronic|Rock / Synth / Elektronik
+Save this setup|Diese Konfiguration speichern
+Score & credits|Partitur und Mitwirkende
+Score and arrangement|Partitur und Arrangement
+Section bank|Abschnittsbank
+Section cues|Abschnittshinweise
+Show an open hand, then pinch your thumb and index finger to play.|Zeige die offene Hand und führe dann Daumen und Zeigefinger zum Spielen zusammen.
+Song or chord bank|Stück oder Akkordbank
+Song position|Position im Stück
+Source, musical decisions and license|Quelle, musikalische Entscheidungen und Lizenz
+Swap melody or chord hand with Helper|Melodie- oder Akkordhand mit der Spielhilfe tauschen
+Tempo · quarter notes/min|Tempo · Viertelnoten pro Minute
+The 71-measure melody follows the pinned SymbTr transcription, including three grace notes and the meyan inflections. Accompaniment voicings are editable arrangements prepared for this player. The Traditional style uses dem notes and open fifths. The quartal style uses fourth-based voicings inspired by Kemal İlerici.|Die Melodie mit 71 Takten folgt der hinterlegten SymbTr-Transkription einschließlich dreier Vorschlagsnoten und der Tonwendungen im Meyan. Die Akkordlagen der Begleitung sind für dieses Instrument arrangiert und lassen sich bearbeiten. Der traditionelle Stil verwendet Borduntöne und offene Quinten. Die Quartenharmonik ist von Kemal İlerici inspiriert.
+Tuning & accompaniment|Stimmung und Begleitung
+Tuning details & personal scales|Stimmungsdetails und eigene Tonleitern
+Tuning reference|Stimmreferenz
+Unused · one hand|Unbenutzt · eine Hand
+Use Logic Pro Virtual In|Virtuellen Eingang von Logic Pro verwenden
+When a control gesture is released|Beim Loslassen einer Steuergeste
+Classic · shape and color|Klassisch · Form und Farbe
+Sampled pens · color or outline|Erfasste Stifte · Farbe oder Umriss
+Show the full visible shaft. If the cursor follows your grip, choose Upper end or Lower end.|Zeige den ganzen sichtbaren Schaft. Folgt der Zeiger deiner Hand, wähle „Oberes Ende“ oder „Unteres Ende“.
+Slide up from where you touched to add vibrato. Return to that height for a steady note.|Schiebe den Finger vom Berührungspunkt nach oben, um Vibrato hinzuzufügen. Kehre auf die Ausgangshöhe zurück, um den Ton ruhig zu halten.
+Hold Space or Enter. Left and right change pitch, up and down adjust vibrato.|Halte die Leer- oder Eingabetaste. Links und rechts ändern die Tonhöhe, oben und unten das Vibrato.
+Touch a note and slide across the scale. Hold a second note with another finger.|Berühre einen Ton und gleite über die Tonleiter. Halte mit einem weiteren Finger einen zweiten Ton.
+Slide right to raise the pitch, or left to lower it. Lift each finger to release its note.|Gleite nach rechts für höhere und nach links für tiefere Töne. Hebe einen Finger, um seinen Ton zu lösen.
+Lowest note|Tiefster Ton
+Highest note|Höchster Ton
+Reset to root range|Zum Grundtonbereich zurückkehren
+Single instrument|Einzelinstrument
+Panel angle|Winkel des Bedienfelds
+Rotate panel|Bedienfeld drehen
+Choose a tradition|Tradition wählen
+Factory kits|Werks-Kits
+Saved on this device.|Auf diesem Gerät gespeichert.
+No saved presets|Keine gespeicherten Presets
+Could not save on this device.|Speichern auf diesem Gerät fehlgeschlagen.
+Choose a preset|Preset auswählen
+Side tilt|Seitliche Neigung
+Forward tilt|Vorwärtsneigung
+Twist|Drehung
+Proximity|Nähe
+Unassigned|Nicht zugewiesen
+Custom|Benutzerdefiniert
+Note pitch|Tonhöhe
+Volume / expression|Lautstärke / Ausdruck
+Horizontal|Waagerecht
+Vertical|Senkrecht
+Relative proximity|Relative Nähe
+Assign each axis below the surface. Lift your finger to release the note.|Weise unter der Spielfläche jeder Achse eine Funktion zu. Hebe den Finger, um den Ton loszulassen.
+Assign the tilt axes, then move your device. Stop the sensor to release the note.|Weise die Neigungsachsen zu und bewege dann dein Gerät. Stoppe den Sensor, um den Ton loszulassen.
+Show an open hand and move it to play. Move out of view to release.|Zeige deine offene Hand und bewege sie zum Spielen. Nimm sie aus dem Bild, um den Ton loszulassen.
+Hold test note|Testton halten
+Drag to play on the X and Y axes.|Ziehe den Finger, um auf der X- und Y-Achse zu spielen.
+Select your MIDI keyboard and Helper output in the Mixer. Hold a key or the test note, then move to shape the sound.|Wähle dein MIDI-Keyboard und den Ausgang der Spielhilfe im Mischpult. Halte eine Taste oder den Testton und forme den Klang durch Bewegung.
+Play the instrument directly from your keyboard. Set the Helper output to the same instrument and MIDI channel to control it.|Spiele das Instrument direkt mit deinem Keyboard. Wähle für die Spielhilfe dasselbe Instrument und denselben MIDI-Kanal.
+Start the selected sensor or select Touch surface.|Starte den gewählten Sensor oder wähle die Touchfläche.
+Starting sensor…|Sensor wird gestartet …
+Sensor active|Sensor aktiv
+Sensor stopped.|Sensor gestoppt.
+Neutral position saved for this gesture.|Neutralstellung für diese Geste gespeichert.
+Move into view or tilt the device, then set neutral.|Bewege dich ins Bild oder neige das Gerät und setze dann die Neutralstellung.
+Hand position|Handposition
+Touch to play|Zum Spielen berühren
+Use built-in sound, connect a MIDI device, or pair a receiver below.|Verwende den internen Klang, verbinde ein MIDI-Gerät oder kopple unten einen Empfänger.
+MIDI connected. Select a part’s output and channel below.|MIDI verbunden. Wähle unten den Ausgang und Kanal für die Stimme.
+No MIDI device found.|Kein MIDI-Gerät gefunden.
+Play a key to see its MIDI channel.|Spiele eine Taste, um ihren MIDI-Kanal zu sehen.
+Last note|Letzter Ton
+All notes released|Alle Noten beendet
+Audio could not start. Try Start audio again.|Audio konnte nicht gestartet werden. Wähle erneut „Audio starten“.
+Bluetooth MIDI receiver|Bluetooth-MIDI-Empfänger
+Save new|Neu speichern
+Record|Aufnehmen
+Overdub|Overdub
+Clear|Leeren
+Bars|Takte
+Loop length|Loop-Länge
+Record loop|Loop aufnehmen
+Play loop|Loop wiedergeben
+Stop loop|Loop stoppen
+Clear loop|Loop löschen
+No loop recorded|Kein Loop aufgenommen
+Connect controller|Controller verbinden
+Press a button on your controller.|Drücke eine Taste auf deinem Controller.
+Controller calibration|Controller-Kalibrierung
+Your band, your session|Deine Band, deine Sitzung
+Mappings are automatically saved in this browser.|Zuweisungen werden auf diesem Gerät automatisch gespeichert.
+Name your player|Spieler benennen
+Player / instrument name|Spieler- oder Instrumentenname
+Apply Logic jam|Logic-Jam übernehmen
+Find MIDI outputs|MIDI-Ausgänge suchen
+MIDI output to Logic|MIDI-Ausgang zu Logic
+Master built-in volume|Gesamtlautstärke des internen Klangs
+Starting…|Wird gestartet …
 `.trim().split('\n').map(line => line.split('|')));
 
   function germanText(source) {
