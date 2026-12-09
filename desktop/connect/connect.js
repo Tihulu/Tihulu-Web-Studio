@@ -8,8 +8,8 @@ const profiles = {
       tab: 'Wi-Fi MIDI', title: 'Play from your phone', route: 'Phone → Pocket Studio receiver → MIDI output', launch: 'Open Wi-Fi pairing',
       steps: [
         'Connect the phone and computer to the same Wi-Fi network. Scan the code on the phone to open Pocket Studio.',
-        'On the computer, open Pocket Studio’s Mixer and connect MIDI. Under Pair with a MIDI receiver, select a Receiver MIDI output, then choose Create invite. Send the code to your phone.',
-        'In the phone’s Mixer, paste the invite and choose Reply to invite. Send the reply to the computer, paste it into the original receiver window and choose Accept reply.',
+        'On the computer, open Pocket Studio’s Mixer and connect MIDI. Under Pair over Wi-Fi · QR, select a Receiver MIDI output, then choose Create invite QR. Scan the invitation QR with your phone.',
+        'On the phone, choose Create reply QR. In the same computer window, choose Scan QR and show the phone’s reply to the camera. You can also read a QR screenshot or exchange codes under Use a code instead.',
         'On the phone, set each part you want to send to MIDI or Both and choose Paired MIDI receiver as its port. Play a pad to check the destination.',
       ],
       note: 'The receiver can send to a USB MIDI output or a virtual port. Keep both Pocket Studio windows open while playing.',
@@ -42,8 +42,8 @@ const profiles = {
       tab: 'Wi-Fi MIDI', title: 'Telefonundan çal', route: 'Telefon → Pocket Studio alıcısı → MIDI çıkışı', launch: 'Wi-Fi eşleştirmesini aç',
       steps: [
         'Telefon ve bilgisayarı aynı Wi-Fi ağına bağla. Pocket Studio’yu telefonda açmak için kodu okut.',
-        'Bilgisayarda Pocket Studio’nun Mikser bölümünü aç ve MIDI’yi bağla. MIDI alıcısıyla eşleştir bölümünde alıcının MIDI çıkışını seç. Davet oluştur’a bas ve kodu telefona gönder.',
-        'Telefonun Mikser bölümünde daveti yapıştır ve Davete yanıt ver’e bas. Yanıtı bilgisayara gönder, daveti oluşturan aynı alıcı penceresine yapıştır ve Yanıtı kabul et’e bas.',
+        'Bilgisayarda Pocket Studio’nun Mikser bölümünü aç ve MIDI’yi bağla. Wi-Fi ile eşleştir · QR bölümünde alıcının MIDI çıkışını seç. Davet QR’ı oluştur’a bas ve davetin QR kodunu telefonunla tara.',
+        'Telefonda Yanıt QR’ı oluştur’a bas. Bilgisayarda aynı alıcı penceresinde QR tara’yı seçip telefonun yanıtını kameraya göster. QR ekran görüntüsü okuyabilir veya Kodla eşleştir bölümünden kodları aktarabilirsin.',
         'Telefonda göndereceğin her partinin çıkışını MIDI veya Her ikisi olarak ayarla. Port olarak Eşleşen MIDI alıcısı’nı seç ve bir pade dokunarak dene.',
       ],
       note: 'Alıcı, USB MIDI çıkışına veya sanal bir MIDI portuna gönderebilir. Çalarken her iki Pocket Studio penceresini de açık tut.',
@@ -76,8 +76,8 @@ const profiles = {
       tab: 'WLAN-MIDI', title: 'Mit dem Handy spielen', route: 'Handy → Pocket-Studio-Empfänger → MIDI-Ausgang', launch: 'WLAN-Kopplung öffnen',
       steps: [
         'Verbinde Handy und Computer mit demselben WLAN. Scanne den Code mit dem Handy, um Pocket Studio zu öffnen.',
-        'Öffne am Computer den Mixer in Pocket Studio und verbinde MIDI. Wähle im Kopplungsbereich den MIDI-Ausgang des Empfängers. Erstelle eine Einladung und sende den Code ans Handy.',
-        'Füge die Einladung im Mixer auf dem Handy ein und erstelle eine Antwort. Sende den Antwortcode zurück, füge ihn am Computer in dasselbe Empfängerfenster ein und bestätige ihn.',
+        'Öffne am Computer den Mixer in Pocket Studio und verbinde MIDI. Wähle den MIDI-Ausgang des Empfängers, erstelle eine Einladung und scanne deren QR mit dem Handy.',
+        'Wähle am Handy Antwort-QR erstellen. Wähle im selben Computerfenster QR scannen und halte die Antwort in die Kamera. Alternativ ein QR-Bild lesen oder die Codes manuell austauschen.',
         'Stelle auf dem Handy den Ausgang der gewünschten Stimmen auf MIDI oder beides und wähle den gekoppelten MIDI-Empfänger als Port. Spiele zum Test ein Pad.',
       ],
       note: 'Der Empfänger kann USB-MIDI-Ausgänge und virtuelle MIDI-Ports ansprechen. Lass beim Spielen beide Fenster von Pocket Studio geöffnet.',

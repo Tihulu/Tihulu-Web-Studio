@@ -19,6 +19,16 @@ To play Logic’s drum instrument, enable the IAC Driver in macOS Audio MIDI Set
 
 To feel a programmed Logic part, send its **MIDI notes** from Logic to **Logic to Tihulu** using an External MIDI track/route. In Gamepad Routing, select this as the MIDI input. Enable **Receive drum and bass from MIDI In**, set the matching channels (defaults are 10 and 2), select the desired motors and start playing. The return is terminal for matching note-ons and note-offs. A rendered audio or Drummer audio track must supply MIDI notes for velocity-driven feedback. Use separate forward and return routes and keep the Logic return bus out of the software instrument’s live input. Controller motor support depends on the controller, transport, driver and operating system.
 
+## Song presets and importing
+
+Search the shared 211-bank song catalogue in Pocket Studio, Gamepad Studio, Hand Studio and Scale Piano, including their Performance Studio panes. Search matches titles, artists and makam names with or without accents. Select a bank and choose **Load** to apply its notes and reference tempo. Makam presets retain their individual note tuning. The source and recording/version notes distinguish documented tempos from editable practice tempos.
+
+Choose **Import song** to paste chord text or ChordPro and review the chord sequence, BPM, meter, rhythm, capo and scale. The preview splits long sequences into five-pad banks and retains the complete source sequence. Save one bank or all banks; saved imports appear across the desktop instrument windows and remain available after reopening the app. Text import works offline.
+
+For an Ultimate Guitar or Akorlar link, the importer checks the GitHub result. A new link opens a GitHub import request; submit it there, return to the instrument and choose **Check result** after the action completes. A GitHub account is required, and outside contributors need maintainer approval. If the source blocks automated access, paste chord text instead. Source links open in the system browser.
+
+Native Mac Hand and Gamepad also provide song search and importing and retain their imported banks between sessions. Their shared module paths and preference bridge are prepared alongside the public snapshot.
+
 ## Shared MIDI panel
 
 Pocket Studio, Controller / Gamepad Studio, Hand Studio and Scale Piano include the same MIDI panel in their individual windows and Performance Studio panes. Select the instrument or player to control. Pitch bend returns to centre when released by default; choose **Keep position** to leave it where you set it. Each parameter has an independent reset.
@@ -47,7 +57,7 @@ Open **MIDI panel** in the Pocket window or its Performance Studio pane. Choose 
 
 In **Connections → Bluetooth MIDI**, scan the QR code on the sending phone or click **Open Bluetooth / DAW pairing** to open the desktop Mixer. On the Mac running Logic, **Open Bluetooth MIDI setup** opens the system configuration window where you can advertise or connect. On Windows and Linux this button opens system Bluetooth settings when available. Choose the receiving Mac or MIDI port in Pocket, send a test note, listen on the DAW's software instrument track, then assign the parts you want to send. On a single Mac use an IAC bus, or choose the DAW track in Pocket Studio FX.
 
-**Connections** opens the correct Mixer section. A phone and computer on the same Wi-Fi use Pocket Studio's invitation/reply pairing. On the computer connect MIDI, choose the receiver output and create the invite. On the phone, join with that invite. Paste the phone's reply on the computer, then select **Paired MIDI receiver** for the parts you want to send.
+**Connections** opens the correct Mixer section. Connect the phone and computer to the same Wi-Fi. On the computer, connect MIDI, choose the receiver output and create an invite. Scan its QR with the phone and choose **Create reply QR**. In the same receiving computer window choose **Scan QR** and show it the phone’s reply. **Read QR image** accepts a screenshot when a camera is unavailable; **Use a code instead** keeps the original copy/paste path. Then select **Paired MIDI receiver** for the phone parts you want to send. QR images and MIDI pairing are processed locally; no signaling service receives the invitation.
 
 In **Mixer → Pair with a MIDI receiver**, choose **Connect Bluetooth MIDI device** for a peripheral advertising the standard BLE MIDI service. Select its port as a part's output if it accepts writes. Incoming BLE channel messages can drive the selected physical receiver output. System-paired BLE MIDI ports also appear in Web MIDI when the operating system exposes them. Phone browsers using Pocket Studio can pair over Wi-Fi. If the computer initiates the connection, the phone must advertise the BLE MIDI service through a compatible app. For the reverse direction, macOS Audio MIDI Setup can advertise the Mac. Choose Window → Show MIDI Studio → Configure Bluetooth → Advertise, then select that Mac in a phone version of Pocket Studio with Web Bluetooth support. Devices needing a typed Bluetooth passcode can be paired in OS settings.
 

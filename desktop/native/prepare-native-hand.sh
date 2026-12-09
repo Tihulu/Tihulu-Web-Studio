@@ -36,3 +36,6 @@ git -C "$repository" archive "$revision:studio/Resources/gesture-player" | tar -
 # entry page. They are distributed alongside the same manifest in the desktop app.
 mkdir -p "$output/vendor"
 cp -R "$(dirname "$manifest")/vendor/." "$output/vendor/"
+# Hand and Gamepad resolve the common song library from their shared parent.
+mkdir -p "$(dirname "$output")/shared"
+cp -R "$(dirname "$manifest")/../shared/." "$(dirname "$output")/shared/"

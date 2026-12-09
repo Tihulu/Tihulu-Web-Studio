@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
-sources = Path(sys.argv[1]) / 'Sources' / 'NoSpeakerStudio'
+studio = Path(sys.argv[1])
+sources = studio / 'Sources' / 'NoSpeakerStudio'
 
 
 def replace(text, old, new):
@@ -12,6 +13,40 @@ def replace(text, old, new):
         raise ValueError(f'Update native controller adapter for source change: {old[:80]}')
     return text.replace(old, new)
 
+
+# The bundled Hand and Gamepad pages share the same import and search modules.
+# Extend the pinned server with their exact package paths.
+path = studio / 'Sources' / 'NoSpeakerCore' / 'RemotePageRequest.swift'
+text = path.read_text()
+text = replace(text, 'studioWorldScales, published(PublishedStudioAsset), rejected', 'studioWorldScales, studioSharedSong(String), published(PublishedStudioAsset), rejected')
+text = replace(text, '            } else if gamepadStudio && fields[1] == "/shared/world-scales.js" {', '''            } else if [
+                "/shared/song-import.mjs", "/shared/song-import-core.mjs",
+                "/shared/song-search.mjs", "/shared/song-import.css"
+            ].contains(fields[1]) {
+                asset = .studioSharedSong(String(fields[1].dropFirst()))
+            } else if fields[1] == "/shared/world-scales.js" {''')
+for asset in ('song-repertoire.mjs', 'scale-catalog.mjs'):
+    text = replace(text, f'gamepadStudio && fields[1] == "/camera/{asset}"', f'fields[1] == "/camera/{asset}"')
+path.write_text(text)
+path = studio / 'Sources' / 'NoSpeakerMac' / 'RemoteLoopbackPageServer.swift'
+text = path.read_text()
+text = replace(text, '            case .studioWorldScales:', '''            case .studioSharedSong(let path):
+                guard let directory = Bundle.main.resourceURL,
+                      let data = try? Data(contentsOf: directory.appendingPathComponent(path))
+                else { self.close(id); return }
+                let type = path.hasSuffix(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8"
+                self.respond(id, body: data, type: type, handStudio: true)
+            case .studioWorldScales:''')
+text = replace(text, 'case .studioWorldScales:\n                guard let directory = self.gamepadStudioDirectory,',
+               'case .studioWorldScales:\n                guard let directory = self.gamepadStudioDirectory ?? self.handStudioDirectory,')
+text = replace(text, '''        if handStudio { connectSources = "'self'" }''', r'''        let songImportSource = "https://tihulu.github.io https://api.github.com https://raw.githubusercontent.com"
+        if handStudio { connectSources = "'self' \(songImportSource)" }''')
+for policy in (
+    "        let gamepadPolicy = \"default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\"",
+    "        let publishedPolicy = \"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\"",
+):
+    text = replace(text, policy, policy.replace("connect-src 'self';", r"connect-src 'self' \(songImportSource);"))
+path.write_text(text)
 
 shutil.copyfile(here / 'StudioControllerMotor.swift', sources / 'StudioControllerMotor.swift')
 path = sources / 'StudioGamepadInput.swift'
@@ -137,6 +172,15 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
         }
         if (!ready()) return JSON.stringify({stage:'preset controls', ...snapshot()});
         get('openPresets').click();
+        choose('presetGroup', 'all');
+        get('presetSearch').value = 'GULNIHAL';
+        get('presetSearch').dispatchEvent(new Event('input'));
+        if (![...get('presetChoice').options].some(option => option.value === 'yine-bir-gulnihal') ||
+            !get('presetImport').querySelector('[data-song-import-open]')) {
+          return JSON.stringify({stage:'song search and importer', ...snapshot()});
+        }
+        get('presetSearch').value = '';
+        get('presetSearch').dispatchEvent(new Event('input'));
         choose('presetGroup', 'popular');
         choose('presetChoice', 'cranberries-zombie');
         get('songWorkspace').click();
@@ -218,4 +262,35 @@ text = replace(text, '["tihulu-gamepad-studio-v1"] + panel + nativePanel, ["tihu
                '["tihulu-gamepad-studio-v1", "tihulu.gamepad.rumble.v1"] + panel + nativePanel, ["tihulu-input-v1:", "tihulu-gamepad-song-v1:", "tihulu-gamepad-panel-"]')
 text = replace(text, '["tihulu.handStudio.helpers.v1.", "tihulu.handStudio.presets.v1."]',
                '["tihulu.handStudio.helpers.v1.", "tihulu.handStudio.presets.v1.", "tihulu-hand-panel-"]')
+text = replace(text, '    static let handlerName = "studioPreferences"', '''    static let handlerName = "studioPreferences"
+    private static let songImportDefaultsKey = "TihuluInstrument.ImportedSongs.v1"
+    private static let songImportInstallation = UUID().uuidString''')
+text = replace(text, '        let saved = UserDefaults.standard.dictionary(forKey: defaultsKey) as? [String: String] ?? [:]', '''        var saved = UserDefaults.standard.dictionary(forKey: defaultsKey) as? [String: String] ?? [:]
+        let songs = UserDefaults.standard.dictionary(forKey: Self.songImportDefaultsKey) as? [String: String] ?? [:]
+        saved = saved.filter { !$0.key.hasPrefix("tihulu.songImport.v1.") }
+        saved.merge(songs) { _, latest in latest }''')
+text = replace(text, 'const owns = key => exact.includes(key) || prefixes.some(prefix => key.startsWith(prefix));',
+               "const owns = key => key.startsWith('tihulu.songImport.v1.') || exact.includes(key) || prefixes.some(prefix => key.startsWith(prefix));")
+text = replace(text, '          const names = () => Object.keys(local).filter(owns);', '''          const names = () => Object.keys(local).filter(owns);
+          const songPrefix = 'tihulu.songImport.v1.';
+          const songStamp = 'tihulu.native.songImport.session';''')
+text = replace(text, '''            for (const [key, value] of Object.entries(saved)) {
+              if (owns(key)) setItem.call(local, key, value);
+            }''', r'''            const restoreSongs = local.getItem(songStamp) !== '\#(Self.songImportInstallation)';
+            if (restoreSongs) {
+              for (const key of names().filter(key => key.startsWith(songPrefix))) removeItem.call(local,key);
+            }
+            for (const [key, value] of Object.entries(saved)) {
+              if (owns(key) && (!key.startsWith(songPrefix) || restoreSongs)) setItem.call(local, key, value);
+            }
+            if (restoreSongs) setItem.call(local,songStamp,'\#(Self.songImportInstallation)');''')
+text = replace(text, '            const name = String(key), text = String(value);', '''            const name = String(key), text = String(value);
+            const song = name.startsWith(songPrefix);
+            const storedKeys = names().filter(key => key.startsWith(songPrefix) === song);''')
+text = replace(text, 'names().length >= 128', 'storedKeys.length >= 128')
+text = replace(text, '''        guard rules.exact.contains(key) || rules.prefixes.contains(where: key.hasPrefix) else { return }
+        var saved = UserDefaults.standard.dictionary(forKey: defaultsKey) as? [String: String] ?? [:]''', '''        guard key.hasPrefix("tihulu.songImport.v1.") || rules.exact.contains(key) || rules.prefixes.contains(where: key.hasPrefix) else { return }
+        let destination = key.hasPrefix("tihulu.songImport.v1.") ? Self.songImportDefaultsKey : defaultsKey
+        var saved = UserDefaults.standard.dictionary(forKey: destination) as? [String: String] ?? [:]''')
+text = replace(text, 'UserDefaults.standard.set(saved, forKey: defaultsKey)', 'UserDefaults.standard.set(saved, forKey: destination)')
 path.write_text(text)

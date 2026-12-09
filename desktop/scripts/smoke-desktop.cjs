@@ -122,6 +122,69 @@ async function checkScaleSoundBanks() {
   return {count,banks,selected,saved,filtered,disabled,rms:Math.sqrt(energy/pcm.length),peak};
 }
 
+async function checkSongLibrary(kind, importedID) {
+  const config={
+    gamepad:['song-presets','song-search','song-collection','song-choice','song-load','bpm'],
+    pocket:['open-pad-library','library-search','library-family','library-item','library-load','tempo'],
+    hand:['openPresets','presetSearch','presetGroup','presetChoice','loadPreset','accompanimentBpm'],
+    piano:['openSongs','songSearch','songCollection','songChoice','loadSong',null]
+  }[kind];
+  const get=id=>document.getElementById(id);
+  const check=(ok,message)=>{if(!ok)throw Error(kind+': '+message);};
+  const wait=async(test,label)=>{
+    for(let n=0;n<200;n++) {if(test())return;await new Promise(resolve=>setTimeout(resolve,25));}
+    throw Error(kind+': '+label);
+  };
+  const set=(id,value,event='change')=>{get(id).value=value;get(id).dispatchEvent(new Event(event,{bubbles:true}));};
+  const open=async()=>{
+    if(kind==='pocket') document.querySelector('[data-tab="chords"]').click();
+    await wait(()=>kind==='hand' ? get('presetTradition')?.options.length>1
+      : kind==='gamepad' ? !!get(config[0]) : typeof get(config[0])?.onclick==='function','song controls did not become ready');
+    get(config[0]).click();
+    await wait(()=>get(config[1])?.closest('dialog')?.open && get(config[2])?.options.length>1,'song library did not mount');
+    set(config[2],'all');
+  };
+  await open();
+  set(config[1],'GULNIHAL','input');
+  check([...get(config[3]).options].some(o=>o.value==='yine-bir-gulnihal'),'accent-insensitive catalogue search failed');
+  let id=importedID;
+  if(!id) {
+    document.querySelector('[data-song-import-open]').click();
+    const modal=document.querySelector('.song-import-dialog');
+    check(modal?.open,'shared importer did not open');
+    const field=name=>modal.querySelector('[data-song-import="'+name+'"]');
+    field('url').value='https://akorlar.com/desktop-fixture';
+    field('text').value='{title: Desktop import fixture}\n{artist: Ali Sen}\n{key: G}\n{tempo: 91}\n{time: 7/8}\n{rhythm: D DU UDU}\n[G] [C] [D] [Am] [Em]';
+    const button=text=>[...modal.querySelectorAll('button')].find(item=>item.textContent===text);
+    button('Read text').click();
+    for(const [name,value] of [['scale','tr.rast'],['root','55']]) {
+      field(name).value=value;field(name).dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    field('tune').click();
+    check(modal.querySelectorAll('.song-import-pads li').length===5,'import did not preview five pads');
+    check(!button('Save this bank').disabled,'valid imported bank is not saveable');
+    button('Save this bank').click();
+    check(!document.querySelector('.song-import-dialog'),'import dialog stayed open after saving');
+    id=get(config[3]).value;
+    const record=JSON.parse(localStorage.getItem('tihulu.songImport.v1.'+id));
+    check(record?.bpm===91 && record.meter==='7/8' && record.importData.rhythm==='D DU UDU','import metadata was lost');
+    check(record.chords.some(chord=>chord.notes.some(note=>Math.abs(note.cents)>.01)),'import rounded the makam tuning');
+  }
+  for(const [song,query,bpm] of [[id,'Desktop import fixture',91],['cranberries-zombie','Zombie',83]]) {
+    set(config[2],'all');set(config[1],query,'input');
+    check([...get(config[3]).options].some(o=>o.value===song),'shared song missing from search: '+song);
+    set(config[3],song);
+    check(!get(config[4]).disabled,'selected song could not load');
+    const tempos=[];const listener=event=>tempos.push(event.detail.bpm);
+    addEventListener('tihulu-song-tempo',listener);
+    try {get(config[4]).click();await wait(()=>tempos.includes(bpm),'Load did not apply source tempo '+bpm);}
+    finally {removeEventListener('tihulu-song-tempo',listener);}
+    if(config[5])check(Number(get(config[5]).value)===bpm,'tempo field disagrees with loaded song');
+    if(kind==='piano')check(document.querySelectorAll('#songPads button').length===5,'Piano did not expose five playable pads');
+    if(song!== 'cranberries-zombie')await open();
+  }
+  return id;
+}
 app.whenReady().then(async()=>{
   checkpoint('launcher ready');
   const home=await find('/renderer/index.html');
@@ -282,6 +345,21 @@ app.whenReady().then(async()=>{
   assert.ok(await checkInstrumentPanel(pocket));
   const pocketFrame = instruments.find(frame => new URL(frame.url).pathname === '/mobile-studio/');
   assert.ok(await checkInstrumentPanel(pocketFrame));
+  // The custom desktop protocol must serve all three lazy QR dependencies,
+  // including when Pocket runs inside Stage. No camera or network is required.
+  const checkOfflinePairing = frame => frame.executeJavaScript(`(async () => {
+    const required = ['peer-scan','peer-image','peer-image-file','peer-manual','peer-paste','peer-accept'];
+    if (!required.every(id => document.getElementById(id))) return false;
+    const codec = await import('./pairing-qr.js');
+    const signal = 'TM1.O.' + 'a'.repeat(24) + '.' + btoa(['v=0','s=-','t=0 0',''].join(String.fromCharCode(13,10))).replace(/=/g,'');
+    const link = await codec.pairingLink(signal);
+    const canvas = document.createElement('canvas');
+    await codec.drawPairingQR(canvas,link);
+    const read = await codec.decodeQRImage(canvas);
+    return read === link && await codec.readPairingCode(read) === signal;
+  })()`);
+  assert.ok(await checkOfflinePairing(pocket));
+  assert.ok(await checkOfflinePairing(pocketFrame));
   const checkPresetPanel = (frame, name) => frame.executeJavaScript(`(async () => {
     for (let n=0;n<100 && !document.querySelector('#panel-pitch-mode');n++)
       await new Promise(resolve=>setTimeout(resolve,20));
@@ -320,6 +398,18 @@ app.whenReady().then(async()=>{
     if (!panel.open) panel.querySelector('summary').click();
     return panel.open && Boolean(panel.querySelector('#panel-sustain'));
   })()`),true);
+  // Use the normal dialogs and shared project origin in standalone windows and
+  // in every Performance Studio frame. The importer stays offline in this check.
+  const library=(frame,kind,id)=>frame.executeJavaScript('('+checkSongLibrary+')('+JSON.stringify(kind)+','+JSON.stringify(id??null)+')',true);
+  const importedID=await library(piano,'piano');
+  for(const [kind,contents] of [['gamepad',gamepad],['pocket',pocket],['hand',hand]]) {
+    assert.equal(await library(contents,kind,importedID),importedID);
+  }
+  for(const [kind,pathname] of [['gamepad','/gamepad-studio/'],['pocket','/mobile-studio/'],['hand','/camera/'],['piano','/scale-piano/']]) {
+    const frame=instruments.find(item=>new URL(item.url).pathname===pathname);
+    assert.equal(await library(frame,kind,importedID),importedID);
+  }
+  assert.equal(await stage.executeJavaScript("Number(document.getElementById('session-bpm').value)"),83);
   await call('open','gamepad','rumble');
   assert.equal(await (await find('/gamepad-studio/')).webContents.executeJavaScript("document.querySelector('#rumble').open"),true);
   await call('tile');await call('pin','piano',true);await call('saveLayout');await call('close','piano');await call('restoreLayout');
@@ -340,7 +430,7 @@ app.whenReady().then(async()=>{
   assert.equal(await hand.executeJavaScript("smokeStream.getVideoTracks()[0].readyState"),'live');
   await hand.executeJavaScript("smokeStream.getTracks().forEach(t=>t.stop())");
   assert.deepEqual(errors,[]);
-  console.log('Eight concurrent windows, Air Drums kits, safe Stage links, four shared MIDI/preset panels in dedicated and Stage views, layout restore, three languages, Pocket routing and background camera passed.');
+  console.log('Eight concurrent windows, Air Drums kits, safe Stage links, MIDI/preset panels, shared song imports/search, exact tuning, reference tempos, layout restore, three languages, Pocket routing and background camera passed.');
   app.exit(0);
 }).catch(error=>{console.error('Desktop smoke failed during '+phase,error);app.exit(1);});
 app.on('quit',()=>{try{fs.rmSync(profile,{recursive:true,force:true});}catch{}});

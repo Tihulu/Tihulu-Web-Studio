@@ -86,6 +86,8 @@ test('mixed Hand manifests select committed native assets and paired templates w
   fs.mkdirSync(resource,{recursive:true});fs.mkdirSync(path.dirname(path.join(repo,serverPath)),{recursive:true});
   fs.writeFileSync(path.join(repo,serverPath),'UNCOMMITTED SERVER');fs.writeFileSync(path.join(resource,'drums.mjs'),'UNCOMMITTED GESTURE');
   const camera=path.join(root,'instruments/camera'),vendor=path.join(camera,'vendor');fs.mkdirSync(vendor,{recursive:true});
+  const shared=path.join(camera,'../shared');fs.mkdirSync(shared,{recursive:true});
+  fs.writeFileSync(path.join(shared,'song-import.mjs'),'export const importedSongs = [];\n');
   const manifest=path.join(camera,'source.json');fs.writeFileSync(path.join(vendor,'fixture.wasm'),'offline model fixture');
   const copied=path.join(work,'Sources/NoSpeakerMac/RemoteLoopbackPageServer.swift');fs.mkdirSync(path.dirname(copied),{recursive:true});fs.writeFileSync(copied,target);
   const studio=path.join(work,'Sources/NoSpeakerStudio');fs.mkdirSync(studio,{recursive:true});
@@ -102,6 +104,7 @@ test('mixed Hand manifests select committed native assets and paired templates w
     fs.writeFileSync(manifest,JSON.stringify(fields));fs.writeFileSync(copied,target);prepare();
     assert.equal(fs.readFileSync(path.join(output,'drums.mjs'),'utf8'),updated?updatedModule:'export class AirDrumGesture {}\n');
     assert.equal(fs.readFileSync(path.join(output,'vendor/fixture.wasm'),'utf8'),'offline model fixture');
+    assert.equal(fs.readFileSync(path.join(output,'../shared/song-import.mjs'),'utf8'),'export const importedSongs = [];\n');
     const prepared=fs.readFileSync(copied,'utf8');assert.ok(prepared.includes(script));assert.ok(prepared.includes(afterBody));
     assert.equal(prepared.includes('Natural rebound updated'),updated);
     assert.equal(prepared.includes('UNCOMMITTED'),false);
