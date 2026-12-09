@@ -30,14 +30,21 @@ function patch(file, input=source) {
   return execFileSync(python,[path.join(native,'prepare-air-drums.py'),file],{input,encoding:'utf8',stdio:['pipe','pipe','pipe']});
 }
 
-test('native Air Stick templates replace only the embedded player and its capability flag',t=>{
-  const file=path.join(directory(t),'RemoteLoopbackPageServer.swift');fs.writeFileSync(file,target);
-  patch(file);
-  const expected=target.replace(literal('page','OLD PAGE'),literal('page',page))
-    .replace(literal('script','OLD SCRIPT'),literal('script',script)).replace(beforeBody,afterBody);
-  assert.equal(fs.readFileSync(file,'utf8'),expected,'Native transport, controller and Pocket wrappers must stay byte-for-byte unchanged.');
-  patch(file);assert.equal(fs.readFileSync(file,'utf8'),expected,'Preparing an already updated build is idempotent.');
-});
+for(const [hostEnding,hostNewline] of [['LF','\n'],['CRLF','\r\n']]) {
+  for(const [sourceEnding,sourceNewline] of [['LF','\n'],['CRLF','\r\n']]) {
+    test(`native Air Stick templates preserve the ${hostEnding} host with ${sourceEnding} input`,t=>{
+      const file=path.join(directory(t),'RemoteLoopbackPageServer.swift');
+      fs.writeFileSync(file,target.replaceAll('\n',hostNewline));
+      const input=source.replaceAll('\n',sourceNewline);
+      patch(file,input);
+      const expected=target.replace(literal('page','OLD PAGE'),literal('page',page))
+        .replace(literal('script','OLD SCRIPT'),literal('script',script)).replace(beforeBody,afterBody)
+        .replaceAll('\n',hostNewline);
+      assert.equal(fs.readFileSync(file,'utf8'),expected,'Native transport, controller and Pocket wrappers must stay byte-for-byte unchanged.');
+      patch(file,input);assert.equal(fs.readFileSync(file,'utf8'),expected,'Preparing an already updated build is idempotent.');
+    });
+  }
+}
 
 test('an incompatible detector or target server fails before changing the copied native host',t=>{
   const root=directory(t),file=path.join(root,'RemoteLoopbackPageServer.swift');
