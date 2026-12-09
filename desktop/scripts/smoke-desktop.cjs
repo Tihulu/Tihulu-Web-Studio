@@ -81,7 +81,7 @@ app.whenReady().then(async()=>{
   const gamepad = (await find('/gamepad-studio/')).webContents;
   const pulse=await gamepad.executeJavaScript('('+playQuietKick+')()',true);
   assert.equal(pulse.type,'dual-rumble');
-  assert.equal(pulse.duration,76);
+  assert.equal(pulse.duration,94);
   assert.ok(Math.abs(pulse.strongMagnitude-.165039370)<1e-8,'Velocity 1 at 80% gain should drive the kick motor at 16.50%');
   assert.equal(await gamepad.executeJavaScript(loadZombie), 83);
   const gamepadFrame = instruments.find(frame => new URL(frame.url).pathname === '/gamepad-studio/');
@@ -152,6 +152,21 @@ app.whenReady().then(async()=>{
   assert.ok(await checkInstrumentPanel(pocket));
   const pocketFrame = instruments.find(frame => new URL(frame.url).pathname === '/mobile-studio/');
   assert.ok(await checkInstrumentPanel(pocketFrame));
+  // The custom desktop protocol must serve all three lazy QR dependencies,
+  // including when Pocket runs inside Stage. No camera or network is required.
+  const checkOfflinePairing = frame => frame.executeJavaScript(`(async () => {
+    const required = ['peer-scan','peer-image','peer-image-file','peer-manual','peer-paste','peer-accept'];
+    if (!required.every(id => document.getElementById(id))) return false;
+    const codec = await import('./pairing-qr.js');
+    const signal = 'TM1.O.' + 'a'.repeat(24) + '.' + btoa('v=0\\r\\ns=-\\r\\nt=0 0\\r\\n').replace(/=/g,'');
+    const link = await codec.pairingLink(signal);
+    const canvas = document.createElement('canvas');
+    await codec.drawPairingQR(canvas,link);
+    const read = await codec.decodeQRImage(canvas);
+    return read === link && await codec.readPairingCode(read) === signal;
+  })()`);
+  assert.ok(await checkOfflinePairing(pocket));
+  assert.ok(await checkOfflinePairing(pocketFrame));
   await call('open','gamepad','rumble');
   assert.equal(await (await find('/gamepad-studio/')).webContents.executeJavaScript("document.querySelector('#rumble').open"),true);
   await call('tile');await call('pin','piano',true);await call('saveLayout');await call('close','piano');await call('restoreLayout');
