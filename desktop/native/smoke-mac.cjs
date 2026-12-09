@@ -72,5 +72,9 @@ async function verifyGamepad(parent) {
   } finally { await host.close(); }
   assert.ok(!host.isOpen());
   await verifyGamepad(resources ? path.join(resources,'native') : path.join(desktop,'native','build'));
+  const {createDawPairing}=require('../src/daw-pairing.cjs');
+  const pair=createDawPairing({app,resources});
+  try { await pair.open(); console.log('The system Bluetooth MIDI configuration window opened from the Mac bundle.'); }
+  finally { pair.close(); }
   console.log('Packaged native Gamepad and Hand Studio windows opened, verified and closed.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

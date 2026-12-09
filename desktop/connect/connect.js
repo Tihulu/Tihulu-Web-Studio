@@ -15,13 +15,13 @@ const profiles = {
       note: 'The receiver can send to a USB MIDI output or a virtual port. Keep both Pocket Studio windows open while playing.',
     },
     ble: {
-      tab: 'Bluetooth MIDI', title: 'Connect a Bluetooth MIDI device', route: 'BLE MIDI device ↔ Pocket Studio', launch: 'Open Bluetooth MIDI',
+      tab: 'Bluetooth MIDI', title: 'Pair Pocket Studio with Logic or a DAW', route: 'Pocket Studio → Bluetooth MIDI → DAW instrument', launch: 'Open Bluetooth / DAW pairing',
       steps: [
-        'Put your controller into BLE MIDI advertising mode. A phone can act as the controller if its MIDI app exposes a BLE MIDI service.',
-        'In the computer’s Pocket Studio Mixer, connect MIDI and choose the receiver output. Open Bluetooth MIDI, choose Connect Bluetooth MIDI device and select the device.',
-        'Play a note on the connected device. Incoming notes go to the receiver output. If the device accepts MIDI writes, its BLE port also appears in each part’s output menu.',
+        'On the Mac running Logic, open Bluetooth MIDI Setup and click Advertise. In Logic, select a software instrument track and enable its input.',
+        'Open the pairing panel on the phone or sending computer. Scan for the receiving Mac, or refresh system MIDI ports and select the already paired output.',
+        'Send the test note. When you hear it in the instrument, choose the Pocket parts to send to this destination.',
       ],
-      note: 'If Bluetooth MIDI is unavailable on this system, connect through the operating system’s MIDI settings and select its MIDI port in the Mixer, or use Wi-Fi pairing.',
+      note: 'When Pocket and Logic run on the same Mac, select an enabled IAC bus. In the Pocket plug-in you can also select DAW track.',
     },
     pads: {
       tab: 'Controller vibration', title: 'Feel drums and bass on your gamepad', route: 'Gamepad → DAW instrument · DAW MIDI return → up to four gamepads', launch: 'Open controller vibration',
@@ -49,13 +49,13 @@ const profiles = {
       note: 'Alıcı, USB MIDI çıkışına veya sanal bir MIDI portuna gönderebilir. Çalarken her iki Pocket Studio penceresini de açık tut.',
     },
     ble: {
-      tab: 'Bluetooth MIDI', title: 'Bluetooth MIDI aygıtı bağla', route: 'BLE MIDI aygıtı ↔ Pocket Studio', launch: 'Bluetooth MIDI’yi aç',
+      tab: 'Bluetooth MIDI', title: 'Pocket Studio’yu Logic veya DAW ile eşleştir', route: 'Pocket Studio → Bluetooth MIDI → DAW enstrümanı', launch: 'Bluetooth / DAW eşleştirmesini aç',
       steps: [
-        'Kontrolcünde BLE MIDI yayınını aç. Bir telefonun kontrolcü olarak görünmesi için telefondaki MIDI uygulamasının BLE MIDI hizmeti sunması gerekir.',
-        'Bilgisayarda Pocket Studio’nun Mikser bölümünde MIDI’yi bağla ve alıcının çıkışını seç. Bluetooth MIDI bölümünde Bluetooth MIDI cihazı bağla’ya basıp aygıtı seç.',
-        'Bağladığın aygıtta bir nota çal. Gelen notalar seçili alıcı çıkışına gider. Aygıt MIDI verisi kabul ediyorsa her partinin çıkış menüsünde BLE portu da görünür.',
+        'Logic’in çalıştığı Mac’te Bluetooth MIDI ayarlarını açıp Advertise seç. Logic’te bir yazılım enstrümanı kanalı seç ve MIDI girişini etkinleştir.',
+        'Telefonda veya gönderen bilgisayarda eşleştirme panelini aç. Alıcı Mac’i tara ya da sistem MIDI portlarını yenileyip eşleşmiş çıkışı seç.',
+        'Test notasını gönder. Enstrümandan duyduğunda bu çıkıştan çalacak Pocket partilerini seç.',
       ],
-      note: 'Bluetooth MIDI bu sistemde kullanılamıyorsa aygıtı işletim sisteminin MIDI ayarlarından bağlayıp Mikser’de ilgili portu seçebilir veya Wi-Fi eşleştirmesini kullanabilirsin.',
+      note: 'Pocket ve Logic aynı Mac’teyse etkin bir IAC yolunu seçebilirsin. Pocket eklentisinde DAW track çıkışı da kullanılabilir.',
     },
     pads: {
       tab: 'Kol titreşimi', title: 'Davul ve bası oyun kolunda hisset', route: 'Oyun kolu → DAW enstrümanı · DAW MIDI dönüşü → en fazla dört kol', launch: 'Kol titreşimini aç',
@@ -83,13 +83,13 @@ const profiles = {
       note: 'Der Empfänger kann USB-MIDI-Ausgänge und virtuelle MIDI-Ports ansprechen. Lass beim Spielen beide Fenster von Pocket Studio geöffnet.',
     },
     ble: {
-      tab: 'Bluetooth-MIDI', title: 'Ein Bluetooth-MIDI-Gerät verbinden', route: 'BLE-MIDI-Gerät ↔ Pocket Studio', launch: 'Bluetooth-MIDI öffnen',
+      tab: 'Bluetooth-MIDI', title: 'Pocket Studio mit Logic oder einer DAW koppeln', route: 'Pocket Studio → Bluetooth-MIDI → DAW-Instrument', launch: 'Bluetooth-/DAW-Kopplung öffnen',
       steps: [
-        'Aktiviere am Controller die BLE-MIDI-Erkennung. Ein Handy kann als Controller dienen, wenn seine MIDI-App einen BLE-MIDI-Dienst anbietet.',
-        'Verbinde MIDI im Mixer von Pocket Studio auf dem Computer und wähle den Empfängerausgang. Öffne Bluetooth-MIDI, klicke auf Bluetooth-MIDI-Gerät verbinden und wähle dein Gerät.',
-        'Spiele eine Note auf dem verbundenen Gerät. Die Note geht an den gewählten Empfängerausgang. Unterstützt das Gerät den Empfang von MIDI, erscheint sein BLE-Port auch als Ausgang für die einzelnen Stimmen.',
+        'Öffne auf dem Mac mit Logic die Bluetooth-MIDI-Konfiguration und klicke auf „Bekannt machen“ (Advertise). Wähle in Logic eine Software-Instrument-Spur und aktiviere deren Eingang.',
+        'Öffne die Kopplung auf dem Handy oder sendenden Computer. Suche nach dem empfangenden Mac oder aktualisiere die System-MIDI-Anschlüsse und wähle den gekoppelten Ausgang.',
+        'Sende die Testnote. Sobald du sie am Instrument hörst, wähle die Pocket-Stimmen für diesen Ausgang.',
       ],
-      note: 'Falls Bluetooth-MIDI hier nicht verfügbar ist, kopple das Gerät in den MIDI-Einstellungen des Systems und wähle seinen Port im Mixer. Alternativ kannst du die WLAN-Kopplung verwenden.',
+      note: 'Laufen Pocket und Logic auf demselben Mac, kannst du einen aktiven IAC-Bus wählen. Im Pocket-Plug-in steht auch DAW track zur Verfügung.',
     },
     pads: {
       tab: 'Controller-Vibration', title: 'Schlagzeug und Bass am Gamepad spüren', route: 'Gamepad → DAW-Instrument · MIDI-Rückweg der DAW → bis zu vier Gamepads', launch: 'Controller-Vibration öffnen',
@@ -134,7 +134,10 @@ function render() {
   $('open').textContent = profile.launch + ' ↗';
   $('open-routing').textContent = language.routing + ' ↗';
   $('open-routing').hidden = mode !== 'pads';
-  $('phone').hidden = mode !== 'wifi';
+  $('phone').hidden = mode === 'pads';
+  const base = 'https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/mobile-studio/';
+  $('phone-url').value = base + (mode === 'ble' ? '#daw-pairing' : '');
+  $('phone').querySelector('img').src = mode === 'ble' ? './pocket-daw-qr.png' : './pocket-qr.png';
   $('scan').textContent = language.scan;
   $('copy').textContent = language.copy;
   $('feedback').textContent = '';

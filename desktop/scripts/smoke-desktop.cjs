@@ -23,6 +23,37 @@ async function find(fragment) {
   }
   throw Error('Window did not load '+fragment);
 }
+
+async function playQuietKick() {
+  const get=id=>document.getElementById(id);
+  const wait=async(test,label)=>{
+    for (let n=0;n<200;n++) {
+      if (test()) return;
+      await new Promise(resolve=>setTimeout(resolve,25));
+    }
+    throw Error('Quiet kick did not reach '+label);
+  };
+  let pulse;
+  const pad={index:0,id:'Electron test controller',connected:true,mapping:'standard',
+    axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0})),timestamp:performance.now(),
+    vibrationActuator:{effects:['dual-rumble'],async playEffect(type,options){pulse={type,...options};return 'complete';}}};
+  Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]});
+  try {
+    await wait(()=>get('connection-count').textContent.startsWith('1/4'),'controller discovery');
+    get('rumble').querySelector('[name="enabled"]').click();
+    const velocity=get('velocity');
+    velocity.value='1';velocity.dispatchEvent(new Event('input',{bubbles:true}));
+    get('start-button').click();
+    await wait(()=>get('live-dot').classList.contains('active'),'playback');
+    pad.buttons[0]={pressed:true,value:1};pad.timestamp=performance.now();
+    await wait(()=>pulse,'the vibration actuator');
+    return pulse;
+  } finally {
+    pad.buttons[0]={pressed:false,value:0};
+    if (get('live-dot').classList.contains('active')) get('start-button').click();
+    delete navigator.getGamepads;
+  }
+}
 app.whenReady().then(async()=>{
   const home=await find('/renderer/index.html');
   const call=(name,...args)=>home.webContents.executeJavaScript(`window.studio[${JSON.stringify(name)}](...${JSON.stringify(args)})`);
@@ -48,6 +79,10 @@ app.whenReady().then(async()=>{
     return Number(document.getElementById('bpm').value);
   })()`;
   const gamepad = (await find('/gamepad-studio/')).webContents;
+  const pulse=await gamepad.executeJavaScript('('+playQuietKick+')()',true);
+  assert.equal(pulse.type,'dual-rumble');
+  assert.equal(pulse.duration,76);
+  assert.ok(Math.abs(pulse.strongMagnitude-.165039370)<1e-8,'Velocity 1 at 80% gain should drive the kick motor at 16.50%');
   assert.equal(await gamepad.executeJavaScript(loadZombie), 83);
   const gamepadFrame = instruments.find(frame => new URL(frame.url).pathname === '/gamepad-studio/');
   assert.equal(await gamepadFrame.executeJavaScript(loadZombie), 83);
@@ -57,7 +92,9 @@ app.whenReady().then(async()=>{
   await hand.executeJavaScript("navigator.mediaDevices.getUserMedia({video:true}).then(s=>{window.smokeStream=s;})");
   await call('open','pocket','bluetooth');
   const pocket=(await find('/mobile-studio/')).webContents;
-  assert.equal(await pocket.executeJavaScript("document.querySelector('#mixer').open"),true);
+  assert.equal(await pocket.executeJavaScript(`document.querySelector('#mixer').open &&
+    document.querySelector('#daw-pairing').open && !document.querySelector('#daw-system-pair').hidden &&
+    typeof window.TihuluPocketDaw?.openBluetoothSetup === 'function'`),true);
   assert.equal(await pocket.executeJavaScript(`(() => {
     document.getElementById('mixer-close').click();
     const panel = document.getElementById('pocket-midi-panel');
@@ -74,6 +111,17 @@ app.whenReady().then(async()=>{
     return panel.open && held && released && latched && lock.getAttribute('aria-pressed') === 'false'
       && Boolean(panel.querySelector('#panel-pitch'));
   })()`,true),true);
+  assert.equal(await stage.executeJavaScript(`(() => {
+    const frame = document.querySelector('iframe[data-studio="pocket"]');
+    const doc = frame.contentDocument;
+    doc.querySelector('#mixer-open').click();
+    const daw = doc.querySelector('#daw-pairing');
+    if (!daw.open) daw.querySelector('summary').click();
+    if (!daw.open || doc.querySelector('#daw-system-pair').hidden ||
+        typeof frame.contentWindow.TihuluPocketDaw?.openBluetoothSetup !== 'function') return false;
+    doc.querySelector('#mixer-close').click();
+    return true;
+  })()`),true);
   // Exercise the same parameter and reset implementation in the standalone
   // Pocket window and the embedded Performance Studio instrument.
   const checkInstrumentPanel = async frame => frame.executeJavaScript(`(() => {

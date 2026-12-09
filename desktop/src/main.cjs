@@ -6,6 +6,7 @@ const {pathToFileURL}=require('node:url');
 const {createMacHost}=require('./mac.cjs');
 const {registerDictation}=require('../dictation/main.cjs');
 const {deviceChooser,pairing}=require('./bluetooth.cjs');
+const {createDawPairing}=require('./daw-pairing.cjs');
 const {origin,install}=require('./protocol.cjs');
 const {allowInstrumentMidi}=require('./midi-permissions.cjs');
 const {paths,ids,names,normalizePrefs,fit,tileRects}=require('./workspace.cjs');
@@ -20,6 +21,7 @@ const isExternal=url=>{try{const u=new URL(url);return u.protocol==='https:' && 
 protocol.registerSchemesAsPrivileged([{scheme:'tihulu',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true,codeCache:true}}]);
 if(process.platform==='linux')app.commandLine.appendSwitch('enable-features','WebBluetooth');
 const mac=createMacHost({app,onClose:publish});
+const dawPairing=createDawPairing({app,shell});
 let prefs,settingsPath,quitting=false;
 
 function state(){
@@ -45,9 +47,9 @@ function trusted(id,e){
   return !!w && w.webContents===e.sender && e.senderFrame===e.sender.mainFrame && correctFile(id,e.senderFrame.url);
 }
 function section(id,part,w) {
-  const selector=({pocket:{pairing:'#pairing',bluetooth:'#ble-connect'},gamepad:{rumble:'#rumble',routing:'[data-view="routing"]'}})[id]?.[part];
+  const selector=({pocket:{pairing:'#pairing',bluetooth:'#daw-pairing'},gamepad:{rumble:'#rumble',routing:'[data-view="routing"]'}})[id]?.[part];
   if(!selector || w.isDestroyed())return;
-  const js=id==='pocket' ? `if(!document.querySelector('#mixer')?.open)document.querySelector('#mixer-open')?.click();const p=document.querySelector('#pairing');if(p)p.open=true;` : '';
+  const js=id==='pocket' ? `if(!document.querySelector('#mixer')?.open)document.querySelector('#mixer-open')?.click();${part==='pairing'?"const p=document.querySelector('#pairing');if(p)p.open=true;":''}` : '';
   const route=part==='routing' ? 'e?.click();' : '';
   w.webContents.executeJavaScript(`(()=>{${js}const e=document.querySelector(${JSON.stringify(selector)});if(e?.tagName==='DETAILS')e.open=true;${route}e?.scrollIntoView({block:'center'});e?.focus();})()`).catch(()=>{});
 }
@@ -193,12 +195,12 @@ app.whenReady().then(async()=>{
   settingsPath=path.join(app.getPath('userData'),'desktop-workspace.json');
   try{prefs=normalizePrefs(JSON.parse(fs.readFileSync(settingsPath,'utf8')));}catch{prefs=normalizePrefs();}
   const instruments=session.fromPartition('persist:tihulu-instruments');
-  await install(instruments.protocol,net,path.join(root,'instruments'),()=>prefs.language);
+  await install(instruments.protocol,net,path.join(root,'instruments'),()=>prefs.language,()=>dawPairing.open());
   setPermissions(instruments,true);setPermissions(session.defaultSession,false);
   pairing(instruments,dialog,()=>wins.get('pocket')||wins.get('stage'),()=>prefs.language);
   registerDictation({ipcMain,dialog,BrowserWindow,app,authorize:e=>trusted('dictation',e)});
   wireActions();menu();await open('home');
 }).catch(error=>{console.error(error);app.exit(1);});
 app.on('activate',()=>{if(prefs)open('home').catch(console.error);});
-app.on('before-quit',()=>{quitting=true;mac.close();});
+app.on('before-quit',()=>{quitting=true;dawPairing.close();mac.close();});
 app.on('window-all-closed',()=>{if(!mac.isOpen())app.quit();});
