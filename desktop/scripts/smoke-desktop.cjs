@@ -24,14 +24,14 @@ async function find(fragment) {
   throw Error('Window did not load '+fragment);
 }
 
-async function playQuietKick() {
+async function playControllerKicks() {
   const get=id=>document.getElementById(id);
   const wait=async(test,label)=>{
     for (let n=0;n<200;n++) {
       if (test()) return;
       await new Promise(resolve=>setTimeout(resolve,25));
     }
-    throw Error('Quiet kick did not reach '+label);
+    throw Error('Controller kick did not reach '+label);
   };
   let pulse;
   const pad={index:0,id:'Electron test controller',connected:true,mapping:'standard',
@@ -47,7 +47,16 @@ async function playQuietKick() {
     await wait(()=>get('live-dot').classList.contains('active'),'playback');
     pad.buttons[0]={pressed:true,value:1};pad.timestamp=performance.now();
     await wait(()=>pulse,'the vibration actuator');
-    return pulse;
+    const quiet=pulse;
+    pad.buttons[0]={pressed:false,value:0};pad.timestamp=performance.now();
+    await wait(()=>!document.querySelector('[data-pad="0"]').classList.contains('pressed'),'button release');
+    const intensity=get('rumble').querySelector('[name="gain"]');
+    intensity.value='1';intensity.dispatchEvent(new Event('change',{bubbles:true}));
+    velocity.value='127';velocity.dispatchEvent(new Event('input',{bubbles:true}));
+    pulse=null;
+    pad.buttons[0]={pressed:true,value:1};pad.timestamp=performance.now();
+    await wait(()=>pulse,'maximum musical vibration');
+    return {quiet,maximum:pulse};
   } finally {
     pad.buttons[0]={pressed:false,value:0};
     if (get('live-dot').classList.contains('active')) get('start-button').click();
@@ -79,10 +88,14 @@ app.whenReady().then(async()=>{
     return Number(document.getElementById('bpm').value);
   })()`;
   const gamepad = (await find('/gamepad-studio/')).webContents;
-  const pulse=await gamepad.executeJavaScript('('+playQuietKick+')()',true);
+  const {quiet:pulse,maximum}=await gamepad.executeJavaScript('('+playControllerKicks+')()',true);
   assert.equal(pulse.type,'dual-rumble');
-  assert.equal(pulse.duration,76);
+  assert.equal(pulse.duration,94);
   assert.ok(Math.abs(pulse.strongMagnitude-.165039370)<1e-8,'Velocity 1 at 80% gain should drive the kick motor at 16.50%');
+  assert.equal(maximum.type,'dual-rumble');
+  assert.equal(maximum.duration,106);
+  assert.equal(maximum.strongMagnitude,1);
+  assert.ok(Math.abs(maximum.weakMagnitude-.6)<1e-8,'Maximum kick should drive the second motor at 60%');
   assert.equal(await gamepad.executeJavaScript(loadZombie), 83);
   const gamepadFrame = instruments.find(frame => new URL(frame.url).pathname === '/gamepad-studio/');
   assert.equal(await gamepadFrame.executeJavaScript(loadZombie), 83);
@@ -146,8 +159,10 @@ app.whenReady().then(async()=>{
     const breath = slider('breath').value === '127';
     select('synth');
     const synth = Boolean(slider('filterLfo') && slider('subOsc'));
+    select('mellotron');
+    const tape = Boolean(slider('tapeFlute') && slider('tapeStrings') && slider('tapeWow'));
     select('play');
-    return isolated && breath && synth && Boolean(slider('pitch'));
+    return isolated && breath && synth && tape && Boolean(slider('pitch'));
   })()`, true);
   assert.ok(await checkInstrumentPanel(pocket));
   const pocketFrame = instruments.find(frame => new URL(frame.url).pathname === '/mobile-studio/');
