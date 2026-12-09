@@ -4,6 +4,24 @@ import SwiftUI
 import NoSpeakerCore
 import NoSpeakerMac
 
+private struct MacStudioTuningCatalogSnapshot: Encodable {
+    let worldCount: Int
+    let regions: [String]
+    let catalog: [HandStudioScale]
+}
+
+/// A read-only view of the same compiled data used by the native World picker.
+/// The caller owns the returned NSData reference and must release it once.
+@_cdecl("tihulu_mac_copy_tuning_catalog_json")
+public func tihuluCopyTuningCatalogJSON() -> UnsafeMutableRawPointer? {
+    let snapshot = MacStudioTuningCatalogSnapshot(
+        worldCount: WorldTuningLibrary.presets.count,
+        regions: WorldTuningPreset.Region.allCases.map(\.rawValue),
+        catalog: HandStudioScale.nativeCatalog)
+    guard let data = try? JSONEncoder().encode(snapshot) else { return nil }
+    return Unmanaged.passRetained(data as NSData).toOpaque()
+}
+
 /// This adapter is compiled in the original NoSpeakerStudio module. Its controller,
 /// instrument views, Touch Bar, MIDI routing and sensors are the pinned Mac implementation.
 @MainActor
