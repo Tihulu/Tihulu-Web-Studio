@@ -29,6 +29,14 @@ app.whenReady().then(async()=>{
   assert.equal((await call('state')).language,'en');
   for(const id of ['gamepad','hand','piano','pocket','drums','stage','connect','dictation'])await call('open',id);
   assert.equal((await call('state')).tools.filter(t=>t.open).length,8);
+  const stage=(await find('/?view=stage')).webContents;
+  for(let n=0;n<200;n++) {
+    if(await stage.executeJavaScript("document.querySelector('#studio-count')?.textContent==='4 / 4 loaded'"))break;
+    await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  assert.equal(await stage.executeJavaScript("document.querySelector('#studio-count')?.textContent"),'4 / 4 loaded');
+  const instruments=stage.mainFrame.framesInSubtree.filter(frame=>frame!==stage.mainFrame);
+  assert.deepEqual(instruments.map(frame=>new URL(frame.url).pathname).sort(),['/camera/','/gamepad-studio/','/mobile-studio/','/scale-piano/']);
   // Match the dedicated camera page even if the drum camera was opened more recently.
   const hand=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='tihulu://studio/camera/').webContents;
   await hand.executeJavaScript("navigator.mediaDevices.getUserMedia({video:true}).then(s=>{window.smokeStream=s;})");

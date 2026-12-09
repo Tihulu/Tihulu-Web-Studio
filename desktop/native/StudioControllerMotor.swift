@@ -38,11 +38,17 @@ final class StudioControllerMotor {
     private func pulse(_ locality: GCHapticsLocality, intensity: Double, sharpness: Float, duration: Double) throws {
         if let prior = players.removeValue(forKey: locality) { try? prior.stop(atTime: CHHapticTimeImmediate) }
         guard intensity > 0 else { return }
-        guard let engine = engines[locality] ?? haptics.createEngine(withLocality: locality) else {
-            throw CocoaError(.featureUnsupported)
+        let engine: CHHapticEngine
+        if let existing = engines[locality] {
+            engine = existing
+        } else {
+            guard let created = haptics.createEngine(withLocality: locality) else {
+                throw CocoaError(.featureUnsupported)
+            }
+            try created.start()
+            engines[locality] = created
+            engine = created
         }
-        engines[locality] = engine
-        try engine.start()
         let event = CHHapticEvent(eventType: .hapticContinuous, parameters: [
             .init(parameterID: .hapticIntensity, value: Float(intensity)),
             .init(parameterID: .hapticSharpness, value: sharpness)
