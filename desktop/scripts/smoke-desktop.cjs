@@ -23,6 +23,37 @@ async function find(fragment) {
   }
   throw Error('Window did not load '+fragment);
 }
+
+async function playQuietKick() {
+  const get=id=>document.getElementById(id);
+  const wait=async(test,label)=>{
+    for (let n=0;n<200;n++) {
+      if (test()) return;
+      await new Promise(resolve=>setTimeout(resolve,25));
+    }
+    throw Error('Quiet kick did not reach '+label);
+  };
+  let pulse;
+  const pad={index:0,id:'Electron test controller',connected:true,mapping:'standard',
+    axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0})),timestamp:performance.now(),
+    vibrationActuator:{effects:['dual-rumble'],async playEffect(type,options){pulse={type,...options};return 'complete';}}};
+  Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]});
+  try {
+    await wait(()=>get('connection-count').textContent.startsWith('1/4'),'controller discovery');
+    get('rumble').querySelector('[name="enabled"]').click();
+    const velocity=get('velocity');
+    velocity.value='1';velocity.dispatchEvent(new Event('input',{bubbles:true}));
+    get('start-button').click();
+    await wait(()=>get('live-dot').classList.contains('active'),'playback');
+    pad.buttons[0]={pressed:true,value:1};pad.timestamp=performance.now();
+    await wait(()=>pulse,'the vibration actuator');
+    return pulse;
+  } finally {
+    pad.buttons[0]={pressed:false,value:0};
+    if (get('live-dot').classList.contains('active')) get('start-button').click();
+    delete navigator.getGamepads;
+  }
+}
 app.whenReady().then(async()=>{
   const home=await find('/renderer/index.html');
   const call=(name,...args)=>home.webContents.executeJavaScript(`window.studio[${JSON.stringify(name)}](...${JSON.stringify(args)})`);
@@ -37,6 +68,25 @@ app.whenReady().then(async()=>{
   assert.equal(await stage.executeJavaScript("document.querySelector('#studio-count')?.textContent"),'4 / 4 loaded');
   const instruments=stage.mainFrame.framesInSubtree.filter(frame=>frame!==stage.mainFrame);
   assert.deepEqual(instruments.map(frame=>new URL(frame.url).pathname).sort(),['/camera/','/gamepad-studio/','/mobile-studio/','/scale-piano/']);
+  const loadZombie = `(() => {
+    document.getElementById('song-presets').click();
+    for (const [id, value] of [['song-collection', 'popular'], ['song-choice', 'cranberries-zombie']]) {
+      const field = document.getElementById(id);
+      field.value = value;
+      field.dispatchEvent(new Event('change', {bubbles:true}));
+    }
+    document.getElementById('song-load').click();
+    return Number(document.getElementById('bpm').value);
+  })()`;
+  const gamepad = (await find('/gamepad-studio/')).webContents;
+  const pulse=await gamepad.executeJavaScript('('+playQuietKick+')()',true);
+  assert.equal(pulse.type,'dual-rumble');
+  assert.equal(pulse.duration,76);
+  assert.ok(Math.abs(pulse.strongMagnitude-.165039370)<1e-8,'Velocity 1 at 80% gain should drive the kick motor at 16.50%');
+  assert.equal(await gamepad.executeJavaScript(loadZombie), 83);
+  const gamepadFrame = instruments.find(frame => new URL(frame.url).pathname === '/gamepad-studio/');
+  assert.equal(await gamepadFrame.executeJavaScript(loadZombie), 83);
+  assert.equal(await stage.executeJavaScript("Number(document.getElementById('session-bpm').value)"), 83);
   // Match the dedicated camera page even if the drum camera was opened more recently.
   const hand=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='tihulu://studio/camera/').webContents;
   await hand.executeJavaScript("navigator.mediaDevices.getUserMedia({video:true}).then(s=>{window.smokeStream=s;})");
@@ -70,10 +120,38 @@ app.whenReady().then(async()=>{
     if (!daw.open || doc.querySelector('#daw-system-pair').hidden ||
         typeof frame.contentWindow.TihuluPocketDaw?.openBluetoothSetup !== 'function') return false;
     doc.querySelector('#mixer-close').click();
-    const panel = doc.querySelector('#pocket-midi-panel');
-    if (!panel.open) panel.querySelector('summary').click();
-    return panel.open && Boolean(panel.querySelector('#panel-sustain'));
+    return true;
   })()`),true);
+  // Exercise the same parameter and reset implementation in the standalone
+  // Pocket window and the embedded Performance Studio instrument.
+  const checkInstrumentPanel = async frame => frame.executeJavaScript(`(() => {
+    const panel = document.getElementById('pocket-midi-panel');
+    if (!panel.open) panel.querySelector('summary').click();
+    const group = panel.querySelector('#panel-group');
+    const select = id => { group.value = id; group.dispatchEvent(new Event('change')); };
+    const slider = action => panel.querySelector('#panel-' + action);
+    const set = (action, value) => {
+      const field = slider(action);
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+    };
+    select('strings');
+    set('bowPressure', 88);
+    set('bowPosition', 56);
+    panel.querySelector('#panel-reset-bowPressure').click();
+    const isolated = slider('bowPressure').value === '0' && slider('bowPosition').value === '56';
+    select('winds');
+    set('breath', 26);
+    panel.querySelector('#panel-reset-breath').click();
+    const breath = slider('breath').value === '127';
+    select('synth');
+    const synth = Boolean(slider('filterLfo') && slider('subOsc'));
+    select('play');
+    return isolated && breath && synth && Boolean(slider('pitch'));
+  })()`, true);
+  assert.ok(await checkInstrumentPanel(pocket));
+  const pocketFrame = instruments.find(frame => new URL(frame.url).pathname === '/mobile-studio/');
+  assert.ok(await checkInstrumentPanel(pocketFrame));
   await call('open','gamepad','rumble');
   assert.equal(await (await find('/gamepad-studio/')).webContents.executeJavaScript("document.querySelector('#rumble').open"),true);
   await call('tile');await call('pin','piano',true);await call('saveLayout');await call('close','piano');await call('restoreLayout');

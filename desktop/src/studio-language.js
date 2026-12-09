@@ -21,7 +21,10 @@ Arrange|Anordnen
 Instrument windows|Instrumentenfenster
 Photo|Foto
 Accompaniment tempo|Begleittempo
-Set the BPM for Pocket Studio, Hand Studio accompaniment and Gamepad Studio. Each starts on its own play control.|Lege das Tempo für Pocket Studio, die Hand-Studio-Begleitung und Gamepad Studio fest. Die Wiedergabe startest du für jedes Instrument einzeln.
+Recording tempo|Aufnahmetempo
+Score tempo|Tempo der Partitur
+Practice tempo|Übungstempo
+Loading a built-in song sets the tempo in Pocket, Hand and Gamepad Studio. You can choose a different BPM for all three here.|Wenn du einen integrierten Song lädst, übernehmen Pocket, Hand und Gamepad Studio dessen Tempo. Hier kannst du für alle drei ein anderes Tempo wählen.
 Apply to all three|Für alle drei übernehmen
 MIDI routing|MIDI-Routing
 Choose each instrument’s output in its own panel. For independent parts in Logic, use separate ports or non-overlapping MIDI channels.|Wähle den Ausgang jedes Instruments in seinem Bedienfeld. Verwende für unabhängige Stimmen in Logic separate Anschlüsse oder getrennte MIDI-Kanäle.

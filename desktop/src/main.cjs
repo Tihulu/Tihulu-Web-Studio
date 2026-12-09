@@ -151,8 +151,15 @@ function wireActions(){
     wins.get('dictation')?.webContents.send('dictation:language',code);
     if(mac.isOpen())await mac.open(code);
     const js=`localStorage.setItem('tihulu.desktop.language',${JSON.stringify(code)});window.dispatchEvent(new CustomEvent('tihulu-desktop-language',{detail:${JSON.stringify(code)}}))`;
-    for(const [id,w] of wins)if(paths[id])for(const frame of w.webContents.mainFrame.framesInSubtree)
-      if(studioURL(frame.url))frame.executeJavaScript(js).catch(()=>{});
+    for (const [id,w] of wins) {
+      if (!paths[id] || w.isDestroyed() || w.webContents.isCrashed()) continue;
+      const mainFrame = w.webContents.mainFrame;
+      if (mainFrame.isDestroyed() || mainFrame.detached) continue;
+      for (const frame of mainFrame.framesInSubtree) {
+        if (!frame.isDestroyed() && !frame.detached && studioURL(frame.url))
+          frame.executeJavaScript(js).catch(()=>{});
+      }
+    }
   });
 }
 function menu() {
