@@ -42,7 +42,9 @@ app.whenReady().then(async()=>{
   await hand.executeJavaScript("navigator.mediaDevices.getUserMedia({video:true}).then(s=>{window.smokeStream=s;})");
   await call('open','pocket','bluetooth');
   const pocket=(await find('/mobile-studio/')).webContents;
-  assert.equal(await pocket.executeJavaScript("document.querySelector('#mixer').open"),true);
+  assert.equal(await pocket.executeJavaScript(`document.querySelector('#mixer').open &&
+    document.querySelector('#daw-pairing').open && !document.querySelector('#daw-system-pair').hidden &&
+    typeof window.TihuluPocketDaw?.openBluetoothSetup === 'function'`),true);
   assert.equal(await pocket.executeJavaScript(`(() => {
     document.getElementById('mixer-close').click();
     const panel = document.getElementById('pocket-midi-panel');
@@ -61,7 +63,14 @@ app.whenReady().then(async()=>{
   })()`,true),true);
   assert.equal(await stage.executeJavaScript(`(() => {
     const frame = document.querySelector('iframe[data-studio="pocket"]');
-    const panel = frame.contentDocument.querySelector('#pocket-midi-panel');
+    const doc = frame.contentDocument;
+    doc.querySelector('#mixer-open').click();
+    const daw = doc.querySelector('#daw-pairing');
+    if (!daw.open) daw.querySelector('summary').click();
+    if (!daw.open || doc.querySelector('#daw-system-pair').hidden ||
+        typeof frame.contentWindow.TihuluPocketDaw?.openBluetoothSetup !== 'function') return false;
+    doc.querySelector('#mixer-close').click();
+    const panel = doc.querySelector('#pocket-midi-panel');
     if (!panel.open) panel.querySelector('summary').click();
     return panel.open && Boolean(panel.querySelector('#panel-sustain'));
   })()`),true);

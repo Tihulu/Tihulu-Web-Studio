@@ -14,18 +14,28 @@ function resolveStudio(request,root) {
   const resolved=path.resolve(root,'.'+pathname);
   return resolved.startsWith(root+path.sep)?resolved:null;
 }
-async function install(protocol,net,root,language) {
+async function install(protocol,net,root,language,openPairing) {
+  const key=require('node:crypto').randomBytes(24).toString('hex');
   protocol.handle('tihulu',async request=>{
     const url=new URL(request.url);
+    if(url.protocol === 'tihulu:' && url.host === 'studio' && url.pathname === '/_desktop/bluetooth-midi') {
+      if(!openPairing || request.method !== 'POST' || request.headers.get('x-tihulu-pairing') !== key)
+        return new Response(null,{status:403});
+      try { await openPairing(); return new Response(null,{status:204}); }
+      catch { return new Response(null,{status:503}); }
+    }
     const file=resolveStudio(request.url,root);
     if(!file || request.method!=='GET')return new Response(null,{status:404});
     const code=language();
     try {
+      if(url.pathname==='/_desktop/daw-pairing.js')return new Response(await fs.readFile(path.join(__dirname,'daw-pairing-renderer.js')),{headers:{'Content-Type':'text/javascript'}});
       if(url.pathname==='/_desktop/language.js')return new Response(await fs.readFile(path.join(__dirname,'studio-language.js')),{headers:{'Content-Type':'text/javascript'}});
       if(url.pathname==='/_desktop/settings.js')return new Response('localStorage.setItem("tihulu.desktop.language",'+JSON.stringify(code)+');',{headers:{'Content-Type':'text/javascript','Cache-Control':'no-store'}});
       const ext=path.extname(file).toLowerCase();
       if(ext==='.html') {
-        const html=(await fs.readFile(file,'utf8')).replace(/<head\b[^>]*>/i,'$&<script src="/_desktop/settings.js"></script>')
+        const pocket = openPairing && ['/mobile-studio/', '/mobile-studio/index.html'].includes(url.pathname);
+        const host = pocket ? '<script src="/_desktop/daw-pairing.js" data-session="'+key+'"></script>' : '';
+        const html=(await fs.readFile(file,'utf8')).replace(/<head\b[^>]*>/i,'$&<script src="/_desktop/settings.js"></script>'+host)
           .replace(/<\/body>/i,'<script src="/_desktop/language.js"></script></body>');
         return new Response(html,{headers:{'Content-Type':type[ext],'Cache-Control':'no-store'}});
       }
