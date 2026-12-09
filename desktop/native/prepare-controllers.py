@@ -116,6 +116,25 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
         const choose = (id, value) => {
           const el = get(id); el.value = value; el.dispatchEvent(new Event('change'));
         };
+        const snapshot = () => ({
+          document: document.readyState,
+          traditions: get('presetTradition')?.options.length,
+          selected: get('presetChoice')?.value,
+          dialog: get('presetDialog')?.open,
+          panelHidden: get('songPanel')?.hidden,
+          songTempo: get('songTempo')?.value,
+          accompanimentTempo: get('accompanimentBpm')?.value,
+          midi: Boolean(window.TihuluStudioMIDI),
+          notice: get('presetNotice')?.textContent,
+          errors: window.__tihuluSmokeErrors || []
+        });
+        // Navigation can finish before the module has mounted the preset controls.
+        const ready = () => get('presetTradition')?.options.length > 1 && window.TihuluStudioMIDI;
+        const readyDeadline = performance.now() + 8000;
+        while (!ready() && performance.now() < readyDeadline) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        if (!ready()) return JSON.stringify({stage:'preset controls', ...snapshot()});
         get('openPresets').click();
         choose('presetGroup', 'popular');
         choose('presetChoice', 'cranberries-zombie');
@@ -126,7 +145,7 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
               get('accompanimentBpm').value === '83' && window.TihuluStudioMIDI) return 'hand-ready';
           await new Promise(resolve => setTimeout(resolve, 100));
         } while (performance.now() < deadline);
-        return get('presetNotice').textContent || 'Zombie did not set both native Hand clocks to 83 BPM';
+        return JSON.stringify({stage:'Zombie tempo', ...snapshot()});
         """#
         web.callAsyncJavaScript(probe, arguments: [:], in: nil, in: .page) { response in
             let result: String
@@ -141,26 +160,26 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
     }
 
     private func configure(_ entry: URL) throws {''')
-text = replace(text, '            scripts.addScriptMessageHandler(self, contentWorld: .page, name: "tihuluRumble")', r'''            if Self.verifyingGamepad {
-                let capture = #"""
-                (() => {
-                  const errors = [];
-                  Object.defineProperty(window, '__tihuluSmokeErrors', {value: errors});
-                  const record = value => {
-                    if (errors.length < 6) errors.push(String(value).replace(/https?:\/\/[^\s)]+/g, '[URL]').slice(0, 200));
-                  };
-                  addEventListener('error', event => {
-                    const path = event.target?.src || event.target?.href || event.filename;
-                    let filename = '';
-                    if (path) { try { filename = new URL(path, location.href).pathname.split('/').pop(); } catch {} }
-                    record((event.message || 'Resource load failed') + (filename ? ' (' + filename + ')' : ''));
-                  }, true);
-                  addEventListener('unhandledrejection', event => record(event.reason?.message || event.reason));
-                })();
-                """#
-                scripts.addUserScript(WKUserScript(source: capture, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-            }
-            scripts.addScriptMessageHandler(self, contentWorld: .page, name: "tihuluRumble")''')
+text = replace(text, '        scripts.addScriptMessageHandler(self, contentWorld: .page, name: "tihuluMIDI")', r'''        if Self.verifyingGamepad {
+            let capture = #"""
+            (() => {
+              const errors = [];
+              Object.defineProperty(window, '__tihuluSmokeErrors', {value: errors});
+              const record = value => {
+                if (errors.length < 6) errors.push(String(value).replace(/https?:\/\/[^\s)]+/g, '[URL]').slice(0, 200));
+              };
+              addEventListener('error', event => {
+                const path = event.target?.src || event.target?.href || event.filename;
+                let filename = '';
+                if (path) { try { filename = new URL(path, location.href).pathname.split('/').pop(); } catch {} }
+                record((event.message || 'Resource load failed') + (filename ? ' (' + filename + ')' : ''));
+              }, true);
+              addEventListener('unhandledrejection', event => record(event.reason?.message || event.reason));
+            })();
+            """#
+            scripts.addUserScript(WKUserScript(source: capture, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        scripts.addScriptMessageHandler(self, contentWorld: .page, name: "tihuluMIDI")''')
 text = replace(text, '    private func setNotice(_ message: String, retry: Bool) {', r'''    private func setNotice(_ message: String, retry: Bool) {
         if Self.verifyingGamepad && studio == .gamepad {
             let output: FileHandle = retry ? .standardOutput : .standardError
