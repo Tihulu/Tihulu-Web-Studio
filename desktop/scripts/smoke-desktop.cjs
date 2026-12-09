@@ -42,7 +42,9 @@ app.whenReady().then(async()=>{
   await hand.executeJavaScript("navigator.mediaDevices.getUserMedia({video:true}).then(s=>{window.smokeStream=s;})");
   await call('open','pocket','bluetooth');
   const pocket=(await find('/mobile-studio/')).webContents;
-  assert.equal(await pocket.executeJavaScript("document.querySelector('#mixer').open"),true);
+  assert.equal(await pocket.executeJavaScript(`document.querySelector('#mixer').open &&
+    document.querySelector('#daw-pairing').open && !document.querySelector('#daw-system-pair').hidden &&
+    typeof window.TihuluPocketDaw?.openBluetoothSetup === 'function'`),true);
   assert.equal(await pocket.executeJavaScript(`(() => {
     document.getElementById('mixer-close').click();
     const panel = document.getElementById('pocket-midi-panel');
@@ -83,12 +85,36 @@ app.whenReady().then(async()=>{
     const breath = slider('breath').value === '127';
     select('synth');
     const synth = Boolean(slider('filterLfo') && slider('subOsc'));
+    select('mellotron');
+    set('tapeFlute', 81);
+    set('tapeStrings', 46);
+    panel.querySelector('#panel-reset-tapeFlute').click();
+    const tape = slider('tapeFlute').value === '0' && slider('tapeStrings').value === '46';
+    select('follow');
+    const status = panel.querySelector('#panel-profile-status');
+    const waiting = !status.hidden && status.textContent.startsWith('Waiting for an instrument set')
+      && group.value === 'follow' && Boolean(slider('pitch'));
+    select('mellotron');
+    const restored = slider('tapeStrings').value === '46' && slider('tapeFlute').value === '0';
     select('play');
-    return isolated && breath && synth && Boolean(slider('pitch'));
+    return isolated && breath && synth && tape && waiting && restored && Boolean(slider('pitch'));
   })()`, true);
   assert.ok(await checkInstrumentPanel(pocket));
   const pocketFrame = instruments.find(frame => new URL(frame.url).pathname === '/mobile-studio/');
   assert.ok(await checkInstrumentPanel(pocketFrame));
+  assert.equal(await stage.executeJavaScript(`(() => {
+    const frame = document.querySelector('iframe[data-studio="pocket"]');
+    const doc = frame.contentDocument;
+    doc.querySelector('#mixer-open').click();
+    const daw = doc.querySelector('#daw-pairing');
+    if (!daw.open) daw.querySelector('summary').click();
+    if (!daw.open || doc.querySelector('#daw-system-pair').hidden ||
+        typeof frame.contentWindow.TihuluPocketDaw?.openBluetoothSetup !== 'function') return false;
+    doc.querySelector('#mixer-close').click();
+    const panel = doc.querySelector('#pocket-midi-panel');
+    if (!panel.open) panel.querySelector('summary').click();
+    return panel.open && Boolean(panel.querySelector('#panel-sustain'));
+  })()`),true);
   await call('open','gamepad','rumble');
   assert.equal(await (await find('/gamepad-studio/')).webContents.executeJavaScript("document.querySelector('#rumble').open"),true);
   await call('tile');await call('pin','piano',true);await call('saveLayout');await call('close','piano');await call('restoreLayout');

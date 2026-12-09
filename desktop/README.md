@@ -21,7 +21,11 @@ To feel a programmed Logic part, send its **MIDI notes** from Logic to **Logic t
 
 ## Pocket Studio
 
+The MIDI panel includes Mellotron tape textures, strings, winds, brass, electric keys, plucked instruments and synth controls. Each knob has its own starting-value reset. Choose **Follow DAW instrument** to show the set received from a paired computer or identified from a General MIDI program on the selected MIDI return input. In Pocket Studio FX, a recognized host track name can also choose the set. **Mixer → Receiver instrument set** provides a manual choice for the paired phone. The phone follows changes while its Follow DAW instrument mode is selected. External instrument parameters are assigned through MIDI Learn.
+
 Open **MIDI panel** in the Pocket window or its Performance Studio pane. Choose **Follow instrument** to control the part you are playing, or select a part such as Bass to keep its controls at hand while you play chords. Hold the sustain pedal for momentary sustain. Slide right or scroll over it to latch sustain, then press the pedal again to release. Use **Lock sustain** to latch it with one button.
+
+In **Connections → Bluetooth MIDI**, scan the QR code on the sending phone or click **Open Bluetooth / DAW pairing** to open the desktop Mixer. On the Mac running Logic, **Open Bluetooth MIDI setup** opens the system configuration window where you can advertise or connect. On Windows and Linux this button opens system Bluetooth settings when available. Choose the receiving Mac or MIDI port in Pocket, send a test note, listen on the DAW's software instrument track, then assign the parts you want to send. On a single Mac use an IAC bus, or choose the DAW track in Pocket Studio FX.
 
 **Connections** opens the correct Mixer section. A phone and computer on the same Wi-Fi use Pocket Studio's invitation/reply pairing. On the computer connect MIDI, choose the receiver output and create the invite. On the phone, join with that invite. Paste the phone's reply on the computer, then select **Paired MIDI receiver** for the parts you want to send.
 
