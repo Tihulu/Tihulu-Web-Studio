@@ -33,12 +33,53 @@ app.whenReady().then(async()=>{
   const hand=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='tihulu://studio/camera/').webContents;
   await hand.executeJavaScript("navigator.mediaDevices.getUserMedia({video:true}).then(s=>{window.smokeStream=s;})");
   await call('open','pocket','bluetooth');
-  assert.equal(await (await find('/mobile-studio/')).webContents.executeJavaScript("document.querySelector('#mixer').open"),true);
+  const pocket=(await find('/mobile-studio/')).webContents;
+  assert.equal(await pocket.executeJavaScript("document.querySelector('#mixer').open"),true);
+  assert.equal(await pocket.executeJavaScript(`(() => {
+    document.getElementById('mixer-close').click();
+    const panel = document.getElementById('pocket-midi-panel');
+    if (!panel.open) panel.querySelector('summary').click();
+    const pedal = panel.querySelector('#panel-sustain');
+    const lock = panel.querySelector('#panel-lock');
+    pedal.dispatchEvent(new KeyboardEvent('keydown', {key:' '}));
+    const held = pedal.getAttribute('aria-pressed') === 'true';
+    pedal.dispatchEvent(new KeyboardEvent('keyup', {key:' '}));
+    const released = pedal.getAttribute('aria-pressed') === 'false';
+    pedal.dispatchEvent(new WheelEvent('wheel', {deltaY:50, cancelable:true}));
+    const latched = lock.getAttribute('aria-pressed') === 'true';
+    lock.click();
+    return panel.open && held && released && latched && lock.getAttribute('aria-pressed') === 'false'
+      && Boolean(panel.querySelector('#panel-pitch'));
+  })()`,true),true);
+  const stage=(await find('/?view=stage')).webContents;
+  assert.equal(await stage.executeJavaScript(`(async () => {
+    for (let n = 0; n < 100; n++) {
+      const frame = document.querySelector('iframe[data-studio="pocket"]');
+      const panel = frame?.contentDocument?.querySelector('body[data-pocket-ready="true"] #pocket-midi-panel');
+      if (panel) {
+        if (!panel.open) panel.querySelector('summary').click();
+        return panel.open && Boolean(panel.querySelector('#panel-sustain'));
+      }
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+    return false;
+  })()`),true);
   await call('open','gamepad','rumble');
   assert.equal(await (await find('/gamepad-studio/')).webContents.executeJavaScript("document.querySelector('#rumble').open"),true);
   await call('tile');await call('pin','piano',true);await call('saveLayout');await call('close','piano');await call('restoreLayout');
   assert.equal((await call('state')).tools.find(t=>t.id==='piano').pinned,true);
-  await call('language','tr');await call('language','de');
+  for (const [language, pitchLabel] of [['tr','Perde bükme'], ['de','Pitchbend'], ['en','Pitch bend'], ['de','Pitchbend']]) {
+    await call('language',language);
+    const changed = await pocket.executeJavaScript(`(async () => {
+      for (let n = 0; n < 100; n++) {
+        const panel = document.getElementById('pocket-midi-panel');
+        if (panel.open && panel.textContent.includes(${JSON.stringify(pitchLabel)})) return true;
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      return false;
+    })()`);
+    assert.ok(changed,'Open Pocket MIDI panel follows desktop language ' + language);
+  }
   assert.equal((await call('state')).language,'de');
   assert.equal(await hand.executeJavaScript("smokeStream.getVideoTracks()[0].readyState"),'live');
   await hand.executeJavaScript("smokeStream.getTracks().forEach(t=>t.stop())");

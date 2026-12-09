@@ -21,6 +21,8 @@ To feel a programmed Logic part, send its **MIDI notes** from Logic to **Logic t
 
 ## Pocket Studio
 
+Open **MIDI panel** in the Pocket window or its Performance Studio pane. Choose **Follow instrument** to control the part you are playing, or select a part such as Bass to keep its controls at hand while you play chords. Hold the sustain pedal for momentary sustain. Slide right or scroll over it to latch sustain, then press the pedal again to release. Use **Lock sustain** to latch it with one button.
+
 **Connections** opens the correct Mixer section. A phone and computer on the same Wi-Fi use Pocket Studio's invitation/reply pairing. On the computer connect MIDI, choose the receiver output and create the invite. On the phone, join with that invite. Paste the phone's reply on the computer, then select **Paired MIDI receiver** for the parts you want to send.
 
 In **Mixer → Pair with a MIDI receiver**, choose **Connect Bluetooth MIDI device** for a peripheral advertising the standard BLE MIDI service. Select its port as a part's output if it accepts writes. Incoming BLE channel messages can drive the selected physical receiver output. System-paired BLE MIDI ports also appear in Web MIDI when the operating system exposes them. Phone browsers using Pocket Studio can pair over Wi-Fi. Direct BLE between the computer and a phone requires the phone to advertise the BLE MIDI service through a compatible peripheral app. Devices needing a typed Bluetooth passcode can be paired in OS settings.
