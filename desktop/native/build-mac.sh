@@ -36,5 +36,6 @@ PYHOOK
   bash build-native-editor.sh "$app"
 )
 node "$here/prepare-native-gamepad.cjs" "$here/../instruments/gamepad-studio" "$app/Contents/Resources/gamepad-studio"
+node "$here/prepare-native-hand.cjs" "$here/../instruments/camera" "$app/Contents/Resources/gesture-player"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"

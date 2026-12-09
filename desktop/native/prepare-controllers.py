@@ -86,10 +86,11 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
             document: document.readyState,
             rumblePanel: !!document.querySelector('#rumble input[name=enabled]'),
             drumPreset: !!document.querySelector('#drum-kit-select option[value=turkish]'),
+            midiPanel: !!document.querySelector('#panel-pitch-mode'),
             midi: typeof navigator.requestMIDIAccess === 'function' && !!window.TihuluStudioMIDI,
             controllers: typeof window.TihuluGamepads?.update === 'function'
           };
-          if (state.rumblePanel && state.drumPreset && state.midi && state.controllers) return 'gamepad-ready';
+          if (state.rumblePanel && state.drumPreset && state.midiPanel && state.midi && state.controllers) return 'gamepad-ready';
           await new Promise(resolve => setTimeout(resolve, 150));
         } while (performance.now() < deadline);
         return JSON.stringify({...state, errors:window.__tihuluSmokeErrors || []});
@@ -158,6 +159,8 @@ with path.open('a') as entry:
 # page's dedicated rumble settings alongside its existing player preferences.
 path = sources / 'StudioWebPreferences.swift'
 text = path.read_text()
-text = replace(text, "gamepad ? key === 'tihulu-gamepad-studio-v1'", "gamepad ? key === 'tihulu.gamepad.rumble.v1' || key === 'tihulu-gamepad-studio-v1'")
-text = replace(text, '? key == "tihulu-gamepad-studio-v1"', '? key == "tihulu.gamepad.rumble.v1" || key == "tihulu-gamepad-studio-v1"')
+text = replace(text, "gamepad ? key === 'tihulu-gamepad-studio-v1'", "gamepad ? key.startsWith('tihulu-gamepad-panel-') || key === 'tihulu.gamepad.rumble.v1' || key === 'tihulu-gamepad-studio-v1'")
+text = replace(text, '? key == "tihulu-gamepad-studio-v1"', '? key.hasPrefix("tihulu-gamepad-panel-") || key == "tihulu.gamepad.rumble.v1" || key == "tihulu-gamepad-studio-v1"')
+text = replace(text, "(key === 'tihulu.handStudio.fingerBank.v1'", "(key.startsWith('tihulu-hand-panel-') || key === 'tihulu.handStudio.fingerBank.v1'")
+text = replace(text, ': key == "tihulu.handStudio.fingerBank.v1"', ': key.hasPrefix("tihulu-hand-panel-") || key == "tihulu.handStudio.fingerBank.v1"')
 path.write_text(text)

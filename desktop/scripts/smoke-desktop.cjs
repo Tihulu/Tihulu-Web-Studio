@@ -102,6 +102,31 @@ app.whenReady().then(async()=>{
   assert.ok(await checkInstrumentPanel(pocket));
   const pocketFrame = instruments.find(frame => new URL(frame.url).pathname === '/mobile-studio/');
   assert.ok(await checkInstrumentPanel(pocketFrame));
+  const checkPresetPanel = (frame, name) => frame.executeJavaScript(`(async () => {
+    for (let n=0;n<100 && !document.querySelector('#panel-pitch-mode');n++)
+      await new Promise(resolve=>setTimeout(resolve,20));
+    const root=document.querySelector('#pocket-midi-panel');
+    if(!root || !root.querySelector('#panel-lowest') || !root.querySelector('#panel-highest'))return false;
+    root.open=true;root.querySelector('.panel-presets').open=true;
+    const field=id=>root.querySelector('#panel-'+id);
+    const mode=value=>{field('pitch-mode').value=value;field('pitch-mode').dispatchEvent(new Event('change'));};
+    if(field('pitch-mode').value!=='spring')return false;
+    mode('keep');field('preset-name').value=${JSON.stringify(name)};field('preset-save').click();
+    const saved=field('presets').selectedOptions[0];
+    if(!saved || saved.text!==${JSON.stringify(name)})return false;
+    mode('spring');field('preset-load').click();
+    const recalled=field('pitch-mode').value==='keep';
+    field('preset-delete').click();mode('spring');
+    const readable=getComputedStyle(field('guide')).backgroundColor==='rgba(0, 0, 0, 0)';
+    return recalled && readable && !!field('preset-export') && !!field('preset-import');
+  })()`,true);
+  for(const [pathname,id] of [['/mobile-studio/','pocket'],['/gamepad-studio/','controller'],['/camera/','hand'],['/scale-piano/','scale']]) {
+    const dedicated=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='tihulu://studio'+pathname)?.webContents;
+    assert.ok(dedicated,'Dedicated '+id+' window');
+    assert.ok(await checkPresetPanel(dedicated,'Desktop '+id),'Saved panel mode in dedicated '+id);
+    const embedded=instruments.find(frame=>new URL(frame.url).pathname===pathname);
+    assert.ok(await checkPresetPanel(embedded,'Stage '+id),'Saved panel mode in embedded '+id);
+  }
   assert.equal(await stage.executeJavaScript(`(() => {
     const frame = document.querySelector('iframe[data-studio="pocket"]');
     const doc = frame.contentDocument;
@@ -135,7 +160,7 @@ app.whenReady().then(async()=>{
   assert.equal(await hand.executeJavaScript("smokeStream.getVideoTracks()[0].readyState"),'live');
   await hand.executeJavaScript("smokeStream.getTracks().forEach(t=>t.stop())");
   assert.deepEqual(errors,[]);
-  console.log('Eight concurrent windows, layout restore, three languages, Pocket routing and background camera passed.');
+  console.log('Eight concurrent windows, four shared MIDI/preset panels in dedicated and Stage views, layout restore, three languages, Pocket routing and background camera passed.');
   app.exit(0);
 }).catch(error=>{console.error(error);app.exit(1);});
 app.on('quit',()=>{try{fs.rmSync(profile,{recursive:true,force:true});}catch{}});
