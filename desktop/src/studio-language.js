@@ -114,6 +114,7 @@ Grand piano|Flügel
 Electric piano|E-Piano
 Drawbar organ|Zugriegelorgel
 Kanun · recorded|Kanun · Aufnahme
+Kanun · modeled|Kanun · Modell
 Warm pad|Weiche Fläche
 Pulse keys|Pulsierende Tasten
 Sub bass|Subbass
@@ -169,6 +170,26 @@ Audio stopped|Audio angehalten
 Built-in|Intern
 Built-in + MIDI|Intern + MIDI
 Built-in sound|Interner Klang
+Built-in sound + MIDI|Interner Klang + MIDI
+Sound bank|Klangbank
+All sounds|Alle Klänge
+Instrument model|Instrumentenmodell
+Recorded instrument|Aufgenommenes Instrument
+Naturally fades while a key is held.|Klingt auch bei gehaltener Taste natürlich aus.
+Sustains while a key is held.|Klingt weiter, solange die Taste gehalten wird.
+Choose the MIDI destination’s sound in that instrument.|Wähle den Klang des MIDI-Ziels am empfangenden Instrument.
+Naturally fades while a key is held. Choose the MIDI destination’s sound in that instrument.|Klingt auch bei gehaltener Taste natürlich aus. Wähle den Klang des MIDI-Ziels am empfangenden Instrument.
+Sustains while a key is held. Choose the MIDI destination’s sound in that instrument.|Klingt weiter, solange die Taste gehalten wird. Wähle den Klang des MIDI-Ziels am empfangenden Instrument.
+Your MIDI instrument supplies the sound. Choose built-in sound or both to play this bank.|Dein MIDI-Instrument erzeugt den Klang. Wähle den internen Klang oder beide Ausgänge, um diese Klangbank zu spielen.
+Pianos & keys|Pianos und Tasteninstrumente
+Organs & reeds|Orgeln und Akkordeons
+Turkish instruments|Türkische Instrumente
+Plucked strings|Gezupfte Saiten
+Bowed strings|Streichinstrumente
+Woodwinds|Holzbläser
+Brass|Blechbläser
+Mallets & bells|Stabspiele und Glocken
+Synth leads & pads|Synth-Soli und Flächen
 Built-in voice|Interne Stimme
 Enable built-in sound|Internen Klang aktivieren
 Chord pads|Akkord-Pads

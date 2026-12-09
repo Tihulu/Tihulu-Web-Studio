@@ -10,6 +10,8 @@ app.setPath('userData',profile);
 app.commandLine.appendSwitch('use-fake-device-for-media-stream');
 app.commandLine.appendSwitch('use-fake-ui-for-media-stream');
 const errors=[];
+let phase='app startup';
+const checkpoint=value=>{phase=value;console.log('CHECK '+value);};
 app.on('web-contents-created',(_event,contents)=>{
   contents.on('render-process-gone',(_event,details)=>{if(details.reason!=='clean-exit')errors.push(details.reason);});
   contents.on('console-message',detail=>{if(detail.level==='error' && /^Uncaught/.test(detail.message))errors.push(detail.message);});
@@ -92,12 +94,44 @@ async function playSavedDrumKit() {
     feel:JSON.parse(localStorage.getItem('tihulu.airDrums.feel.v1'))};
 }
 
+async function checkScaleSoundBanks() {
+  const get=id=>document.getElementById(id);
+  for(let n=0;n<200 && !get('preset')?.options.length;n++)await new Promise(resolve=>setTimeout(resolve,25));
+  const change=(id,value)=>{get(id).value=value;get(id).dispatchEvent(new Event('change',{bubbles:true}));};
+  const catalog=await (await fetch('./sound-bank.json')).json();
+  change('soundBank','all');
+  const count=get('preset').options.length,banks=get('soundBank').options.length;
+  change('soundBank','mallets');
+  const selected=catalog.presets.filter(p=>p.group==='mallets').at(-1).id;
+  change('preset',selected);
+  const saved=JSON.parse(localStorage.getItem('tihulu-scale-piano-v1'));
+  const filtered=Array.from(get('preset').options,o=>o.value);
+  change('mode','midi');
+  const disabled=get('preset').disabled&&get('soundBank').disabled;
+  change('mode','internal');
+  // Decode the real bundled recording through the desktop protocol, then render
+  // it in the same engine used by on-screen/USB keys; no physical audio device.
+  const {PianoEngine}=await import('../scale-piano/engine.js');
+  const context=new OfflineAudioContext(1,24000,24000);
+  Object.defineProperty(context,'state',{get:()=>'running'});
+  const engine=new PianoEngine({createContext:()=>context});
+  engine.configure({preset:'kanun-sampled'});await engine.startAudio();await engine.preloadSamples();
+  engine.noteOn('desktop-test',69.25,100);
+  const pcm=(await context.startRendering()).getChannelData(0);
+  let energy=0,peak=0;for(const value of pcm){energy+=value*value;peak=Math.max(peak,Math.abs(value));}
+  return {count,banks,selected,saved,filtered,disabled,rms:Math.sqrt(energy/pcm.length),peak};
+}
+
 app.whenReady().then(async()=>{
+  checkpoint('launcher ready');
   const home=await find('/renderer/index.html');
   const call=(name,...args)=>home.webContents.executeJavaScript(`window.studio[${JSON.stringify(name)}](...${JSON.stringify(args)})`);
   assert.equal((await call('state')).language,'en');
-  for(const id of ['gamepad','hand','piano','pocket','drums','stage','connect','dictation'])await call('open',id);
+  for(const id of ['gamepad','hand','piano','pocket','drums','stage','connect','dictation']){
+    checkpoint('open '+id);await call('open',id);
+  }
   assert.equal((await call('state')).tools.filter(t=>t.open).length,8);
+  checkpoint('embedded Stage ready');
   const stage=(await find('/?view=stage')).webContents;
   for(let n=0;n<200;n++) {
     if(await stage.executeJavaScript("document.querySelector('#studio-count')?.textContent==='4 / 4 loaded'"))break;
@@ -106,6 +140,21 @@ app.whenReady().then(async()=>{
   assert.equal(await stage.executeJavaScript("document.querySelector('#studio-count')?.textContent"),'4 / 4 loaded');
   const instruments=stage.mainFrame.framesInSubtree.filter(frame=>frame!==stage.mainFrame);
   assert.deepEqual(instruments.map(frame=>new URL(frame.url).pathname).sort(),['/camera/','/gamepad-studio/','/mobile-studio/','/scale-piano/']);
+  const piano=(await find('/scale-piano/')).webContents;
+  const pianoFrame=instruments.find(frame=>new URL(frame.url).pathname==='/scale-piano/');
+  for(const [label,surface] of [['dedicated',piano],['Stage',pianoFrame]]){
+    checkpoint('Scale sound banks in '+label);
+    const bank=await surface.executeJavaScript('('+checkScaleSoundBanks+')()',true);
+    assert.equal(bank.count,50);assert.equal(bank.banks,11);assert.equal(bank.filtered.length,5);
+    assert.equal(bank.saved.preset,bank.selected);assert.equal(bank.saved.soundBank,'mallets');
+    assert.equal(bank.disabled,true);assert.ok(bank.rms>.0001&&bank.peak<1,'recorded kanun is bundled and audible');
+  }
+  checkpoint('Scale saved sound after reload');
+  const pianoReloaded=new Promise(resolve=>piano.once('did-finish-load',resolve));
+  piano.reload();await pianoReloaded;
+  assert.equal(await piano.executeJavaScript("document.getElementById('soundBank').value"),'mallets');
+  assert.equal(await piano.executeJavaScript("document.getElementById('preset').value===JSON.parse(localStorage.getItem('tihulu-scale-piano-v1')).preset"),true);
+  console.log('Scale Piano: 50 sounds, 10 banks, stable saved selection, MIDI route clarity and recorded kanun rendering in dedicated window and Stage passed.');
   // Opening Air Drums from embedded Hand must not navigate away from the
   // mounted instrument, or Stage loses its readiness/language/panic bridge.
   await call('close','drums');
@@ -293,5 +342,5 @@ app.whenReady().then(async()=>{
   assert.deepEqual(errors,[]);
   console.log('Eight concurrent windows, Air Drums kits, safe Stage links, four shared MIDI/preset panels in dedicated and Stage views, layout restore, three languages, Pocket routing and background camera passed.');
   app.exit(0);
-}).catch(error=>{console.error(error);app.exit(1);});
+}).catch(error=>{console.error('Desktop smoke failed during '+phase,error);app.exit(1);});
 app.on('quit',()=>{try{fs.rmSync(profile,{recursive:true,force:true});}catch{}});
