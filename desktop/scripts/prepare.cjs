@@ -14,6 +14,7 @@ try {
   if(process.env.TIHULU_STUDIOS_CHECKOUT)source=path.resolve(process.env.TIHULU_STUDIOS_CHECKOUT);
   else {
     git(source,'init','--quiet');
+    git(source,'config','core.autocrlf','false');
     git(source,'fetch','--depth=1',repo,revision);
     git(source,'checkout','--detach','--quiet','FETCH_HEAD');
   }

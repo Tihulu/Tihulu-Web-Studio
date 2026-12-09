@@ -6,7 +6,7 @@ const path = require('node:path');
 // performance iframe and in its dedicated desktop window.
 module.exports = function localize(rootPathToInstruments) {
   const file = path.join(rootPathToInstruments, 'gamepad-studio', 'app.js');
-  const source = fs.readFileSync(file, 'utf8');
+  const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
   const prefix = "if (window.parent !== window && new URLSearchParams(location.search).get('performance') === '1') {";
   const suffix = "\n  window.addEventListener('tihulu-performance-language'";
   const before = prefix + suffix;

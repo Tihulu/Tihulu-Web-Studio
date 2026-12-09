@@ -24,7 +24,7 @@ test('repeated open shares the physical device session, reacts to native ready, 
   const second = host.open('tr','mouse');
   assert.equal(calls.length,1);
   const {child,file,args} = calls[0];
-  assert.ok(file.endsWith('native/Tihulu Mac Studio.app/Contents/MacOS/TihuluMacStudio'));
+  assert.ok(file.endsWith(require('node:path').join('native','Tihulu Mac Studio.app','Contents','MacOS','TihuluMacStudio')));
   assert.deepEqual(args,['-StudioLanguage','de','-StudioDevice','lid']);
   child.stdout.write('studio-ready\n');
   await Promise.all([first,second]);
