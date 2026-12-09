@@ -1,6 +1,6 @@
 # Tihulu Desktop Studio
 
-Play the six Tihulu instruments together on macOS, Windows or Linux. Open Gamepad Studio, Hand Studio, Scale Piano or Pocket Studio in separate windows, or use Performance Studio for an embedded stage. The application bundles the instruments, camera tracking model and synthesis code. The companion phone browser opens the public Pocket Studio.
+Play the six Tihulu instruments together on macOS, Windows or Linux. Open Gamepad Studio, Hand Studio, Air Drums, Scale Piano or Pocket Studio in separate windows, or use Performance Studio for an embedded stage. The application bundles the instruments, camera tracking model and synthesis code. The companion phone browser opens the public Pocket Studio.
 
 ## Play a session
 
@@ -28,6 +28,16 @@ In **Connections → Bluetooth MIDI**, scan the QR code on the sending phone or 
 **Connections** opens the correct Mixer section. A phone and computer on the same Wi-Fi use Pocket Studio's invitation/reply pairing. On the computer connect MIDI, choose the receiver output and create the invite. On the phone, join with that invite. Paste the phone's reply on the computer, then select **Paired MIDI receiver** for the parts you want to send.
 
 In **Mixer → Pair with a MIDI receiver**, choose **Connect Bluetooth MIDI device** for a peripheral advertising the standard BLE MIDI service. Select its port as a part's output if it accepts writes. Incoming BLE channel messages can drive the selected physical receiver output. System-paired BLE MIDI ports also appear in Web MIDI when the operating system exposes them. Phone browsers using Pocket Studio can pair over Wi-Fi. If the computer initiates the connection, the phone must advertise the BLE MIDI service through a compatible app. For the reverse direction, macOS Audio MIDI Setup can advertise the Mac. Choose Window → Show MIDI Studio → Configure Bluetooth → Advertise, then select that Mac in a phone version of Pocket Studio with Web Bluetooth support. Devices needing a typed Bluetooth passcode can be paired in OS settings.
+
+## Air Drums
+
+Open **Air Drums**, enable sound and start the pen camera. For thin or reflective pens, use **Mark both pens** to identify each free tip and its shaft. The numbered readouts show whether each tip is tracked, briefly obscured or being searched for. A predicted cursor cannot trigger a hit. For repeated hits, make a small downstroke, lift and strike again. The camera frame rate and tracking time describe image processing; they do not measure audio latency.
+
+Choose **Drum kit → Edit kit** to move, resize, add and voice pieces. **Arrange pieces** offers standard, compact, left-handed and grid layouts. Swap two positions, reset one piece, or undo and redo completed edits. Each piece has a level and mute control. **Drum output → Feel & dynamics** applies a natural, light-touch, wide-dynamic or fixed-strength response to both the synth and MIDI, followed by the piece level.
+
+Use **My kits & files** to retain up to 24 named kits. Loading a kit enters silent edit mode; choose **Play kit** when ready. Export and import a kit file to transfer its layout, sounds and mixer settings between the website, desktop app and Hand Studio FX. Camera calibration and MIDI destinations remain specific to each instance. Existing unnamed kits continue to load.
+
+The paired phone player in the Mac hardware module uses the same Air Stick detector as the bundled instrument. **Natural rebound** accepts a measured return followed by a fresh strike; **Quiet reset** keeps the separate-hit behavior. The native connection retains its acknowledgement, expiry and minimum strike interval. Camera visibility, sensor cadence and physical MIDI/audio timing still need checking on the actual device.
 
 ## Mac hardware and dictation
 

@@ -3,6 +3,8 @@
 set -euo pipefail
 manifest=$1
 output=$2
+server=${3:-}
+here=$(cd "$(dirname "$0")" && pwd)
 revision=$(node -e '
   const {sourceRevision} = JSON.parse(require("node:fs").readFileSync(process.argv[1]));
   if (!/^[0-9a-f]{40}$/.test(sourceRevision)) throw Error("Invalid Hand Studio source revision");
@@ -18,6 +20,13 @@ if [[ -z "$repository" ]] || ! git -C "$repository" cat-file -e "$revision^{comm
   repository="$scratch"
   git -C "$repository" init --quiet --bare
   git -C "$repository" fetch --quiet --depth=1 --no-tags https://github.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument.git "$revision"
+fi
+# The native device editor has its own older, deliberately pinned Swift host.
+# Update only its paired browser templates before compilation; the controller,
+# Pocket MIDI and native window adapters stay in the surrounding host.
+if [[ -n "$server" ]]; then
+  git -C "$repository" show "$revision:studio/Sources/NoSpeakerMac/RemoteLoopbackPageServer.swift" | \
+    python3 "$here/prepare-air-drums.py" "$server"
 fi
 mkdir -p "$output"
 git -C "$repository" archive "$revision:studio/Resources/gesture-player" | tar -xf - -C "$output"

@@ -63,6 +63,35 @@ async function playControllerKicks() {
     delete navigator.getGamepads;
   }
 }
+
+async function playSavedDrumKit() {
+  const get=id=>document.getElementById(id);
+  const change=(id,value,event='change')=>{
+    get(id).value=value;get(id).dispatchEvent(new Event(event,{bubbles:true}));
+  };
+  change('penSurface','kit');get('penEdit').click();change('zoneChoice','snare');
+  change('zoneLevel','50');
+  get('drumDynamics').open=true;change('drumCurve','fixed');change('drumFixedVelocity','100','input');
+  change('sensitivity','6');change('motionResponse','quiet');
+  get('penPresetLibrary').open=true;get('penKitName').value='Electron rehearsal';get('savePenKit').click();
+  // Loading a named kit must restore its mix and enter silent edit mode.
+  change('zoneLevel','120');get('loadPenKit').click();
+  const loaded={level:get('zoneLevel').value,editing:get('penEdit').getAttribute('aria-pressed')};
+  get('enableSound').click();
+  for(let n=0;n<200 && document.querySelector('#pads button').disabled;n++)
+    await new Promise(resolve=>setTimeout(resolve,25));
+  if(document.querySelector('#pads button').disabled)throw Error('Air Drums sound did not become ready: '+get('soundStatus').textContent);
+  get('resetDrumStats').click();
+  get('zoneMute').click();get('penPlay').click();
+  document.querySelector('[data-zone="snare"]').click();
+  const muted=get('drumHitCount').textContent;
+  get('penEdit').click();get('zoneMute').click();get('savePenKit').click();get('penPlay').click();
+  document.querySelector('[data-zone="snare"]').click();
+  return {loaded,muted,hits:get('drumHitCount').textContent,velocity:get('drumVelocity').value,
+    kit:JSON.parse(localStorage.getItem('tihulu.airDrums.savedKits.v1'))[0],
+    feel:JSON.parse(localStorage.getItem('tihulu.airDrums.feel.v1'))};
+}
+
 app.whenReady().then(async()=>{
   const home=await find('/renderer/index.html');
   const call=(name,...args)=>home.webContents.executeJavaScript(`window.studio[${JSON.stringify(name)}](...${JSON.stringify(args)})`);
@@ -77,6 +106,45 @@ app.whenReady().then(async()=>{
   assert.equal(await stage.executeJavaScript("document.querySelector('#studio-count')?.textContent"),'4 / 4 loaded');
   const instruments=stage.mainFrame.framesInSubtree.filter(frame=>frame!==stage.mainFrame);
   assert.deepEqual(instruments.map(frame=>new URL(frame.url).pathname).sort(),['/camera/','/gamepad-studio/','/mobile-studio/','/scale-piano/']);
+  // Opening Air Drums from embedded Hand must not navigate away from the
+  // mounted instrument, or Stage loses its readiness/language/panic bridge.
+  await call('close','drums');
+  const handFrame=instruments.find(frame=>new URL(frame.url).pathname==='/camera/');
+  const handFrameURL=handFrame.url;
+  await handFrame.executeJavaScript("setTimeout(()=>document.querySelector('a[href=\"./drums.html\"]').click(),0);true",true);
+  const drums=(await find('/camera/drums.html')).webContents;
+  assert.equal(handFrame.url,handFrameURL,'Air Drums opens alongside embedded Hand');
+  assert.equal(await stage.executeJavaScript("document.querySelector('#studio-count')?.textContent"),'4 / 4 loaded');
+  await handFrame.executeJavaScript("document.querySelector('a[href=\"./drums.html\"]').click()",true);
+  await handFrame.executeJavaScript("void window.open('./drums.html','_blank')",true);
+  const handWindow=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='tihulu://studio/camera/');
+  await handWindow.webContents.executeJavaScript("document.querySelector('a[href=\"./drums.html\"]').click()",true);
+  await drums.executeJavaScript("document.querySelector('header a[href=\"./\"]').click()",true);
+  assert.equal(handWindow.webContents.getURL(),'tihulu://studio/camera/');
+  assert.equal(drums.getURL(),'tihulu://studio/camera/drums.html');
+  assert.equal(BrowserWindow.getAllWindows().filter(w=>w.webContents.getURL()==='tihulu://studio/camera/drums.html').length,1);
+  const security=drums.getLastWebPreferences();
+  assert.equal(security.nodeIntegration,false);assert.equal(security.contextIsolation,true);assert.equal(security.sandbox,true);
+  const windowCount=BrowserWindow.getAllWindows().length;
+  await handFrame.executeJavaScript("void window.open('tihulu://studio/camera/unavailable.html','_blank');void window.open('file:///etc/hosts','_blank')",true);
+  const drumResult=await drums.executeJavaScript('('+playSavedDrumKit+')()',true);
+  assert.deepEqual(drumResult.loaded,{level:'50',editing:'true'});
+  assert.equal(drumResult.muted,'0');assert.equal(drumResult.hits,'1');assert.equal(drumResult.velocity,50);
+  assert.equal(drumResult.kit.name,'Electron rehearsal');
+  assert.deepEqual(drumResult.kit.kit.mixer.snare,{gain:.5,muted:false});
+  assert.deepEqual(drumResult.feel,{curve:'fixed',fixed:100,sensitivity:6,response:'quiet'});
+  const reloaded=new Promise(resolve=>drums.once('did-finish-load',resolve));
+  drums.reload();await reloaded;
+  assert.deepEqual(await drums.executeJavaScript(`(() => {
+    document.getElementById('penEdit').click();
+    const piece=document.getElementById('zoneChoice');piece.value='snare';piece.dispatchEvent(new Event('change'));
+    const kits=document.getElementById('savedPenKit');kits.value='0';document.getElementById('loadPenKit').click();
+    return {name:document.getElementById('penKitName').value,count:kits.options.length,
+      level:document.getElementById('zoneLevel').value,curve:document.getElementById('drumCurve').value,
+      fixed:document.getElementById('drumFixedVelocity').value,response:document.getElementById('motionResponse').value};
+  })()`),{name:'Electron rehearsal',count:2,level:'50',curve:'fixed',fixed:'100',response:'quiet'});
+  assert.equal(BrowserWindow.getAllWindows().length,windowCount,'Unknown internal and file popups remain blocked');
+  console.log('Air Drums named kit, mix, dynamics, reload and safe Stage/window routing passed.');
   const loadZombie = `(() => {
     document.getElementById('song-presets').click();
     for (const [id, value] of [['song-collection', 'popular'], ['song-choice', 'cranberries-zombie']]) {
@@ -187,7 +255,7 @@ app.whenReady().then(async()=>{
   assert.equal(await hand.executeJavaScript("smokeStream.getVideoTracks()[0].readyState"),'live');
   await hand.executeJavaScript("smokeStream.getTracks().forEach(t=>t.stop())");
   assert.deepEqual(errors,[]);
-  console.log('Eight concurrent windows, layout restore, three languages, Pocket routing and background camera passed.');
+  console.log('Eight concurrent windows, Air Drums kits, safe Stage links, layout restore, three languages, Pocket routing and background camera passed.');
   app.exit(0);
 }).catch(error=>{console.error(error);app.exit(1);});
 app.on('quit',()=>{try{fs.rmSync(profile,{recursive:true,force:true});}catch{}});
