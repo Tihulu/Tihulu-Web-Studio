@@ -32,10 +32,26 @@ host = change(host, 'if ([type isEqual:@"openNativeEditor"]) {', '''if ([type is
 host = change(host, 'if (_ready) [self report];', '''if (_ready) {
         [self report];
         [_web evaluateJavaScript:@"document.body.dataset.studioReady" completionHandler:^(id value, NSError *error) {
-            if ([value isEqual:@"true"]) { puts("studio-ready"); fflush(stdout);
-                if ([NSProcessInfo.processInfo.arguments containsObject:@"--verify-gamepad-window"]) openDesktopGamepad();
+            if (![value isEqual:@"true"]) {
+                desktopGamepadRecord(@"gamepad-error", error.localizedDescription ?: @"The hardware launcher did not initialize.");
+                return;
             }
+            puts("studio-ready"); fflush(stdout);
+            if (!verifiesDesktopGamepad()) return;
+            // Drive the same button/bridge as a click in the installed hardware window.
+            [_web callAsyncJavaScript:@"const button = document.getElementById('native-gamepad-editor');"
+                                      @"if (!button || button.disabled || !window.webkit?.messageHandlers?.macStudio) return false;"
+                                      @"button.click(); return true;"
+                arguments:@{} inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:^(id clicked, NSError *clickError) {
+                    if (clickError || ![clicked isEqual:@YES]) {
+                        desktopGamepadRecord(@"gamepad-error", clickError.localizedDescription ?: @"Gamepad button or launcher bridge unavailable.");
+                    } else {
+                        desktopGamepadRecord(@"gamepad-stage", @"Native Gamepad Studio button clicked.");
+                    }
+                }];
         }];
+    } else {
+        desktopGamepadRecord(@"gamepad-error", @"The hardware launcher finished at an unexpected document.");
     }''')
 (temp / 'main.m').write_text(host)
 
@@ -50,6 +66,7 @@ source = source.replace('import.meta.url', "new URL('mac-studio/app.js', locatio
 source += '''
 const nativePad = document.createElement('button');
 nativePad.className = 'secondary';
+nativePad.id = 'native-gamepad-editor';
 nativePad.textContent = lang === 'tr' ? 'Yerel Oyun Kolu Stüdyosu' : 'Native Gamepad Studio';
 nativePad.onclick = () => send({type:'openNativeGamepad'});
 nativeEditor.after(nativePad);

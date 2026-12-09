@@ -13,17 +13,46 @@ async function verifyGamepad(parent) {
   const executable = path.join(parent,'Tihulu Mac Studio.app','Contents','MacOS','TihuluMacStudio');
   const child = spawn(executable,['--verify-gamepad-window'],{stdio:['pipe','pipe','inherit']});
   const lines = createInterface({input:child.stdout});
-  let ready = false;
+  let launcherReady = false, gamepadReady = false, error, deadline, killTimer;
+  let stage = 'starting the native hardware launcher';
   await new Promise((resolve,reject) => {
-    const timeout = setTimeout(()=>{ child.kill(); reject(new Error('Native Gamepad Studio did not load the packaged rumble panel, controller adapter and MIDI bridge.')); },30000);
+    const fail = reason => {
+      if (error) return;
+      error = new Error(reason + ' (last stage: ' + stage + ')');
+      child.kill();
+      killTimer = setTimeout(()=>child.kill('SIGKILL'),1500);
+      killTimer.unref();
+    };
+    const armTimeout = ms => {
+      clearTimeout(deadline);
+      deadline = setTimeout(()=>fail('Timed out waiting for the packaged native Gamepad window'),ms);
+    };
+    armTimeout(30000);
     lines.on('line', line=>{
-      if (line === 'gamepad-ready') { ready = true; child.stdin.end(); }
+      if (line === 'studio-ready') {
+        launcherReady = true; stage = 'hardware launcher ready; opening Gamepad Studio';
+        console.log(stage);
+      } else if (line.startsWith('gamepad-stage')) {
+        stage = line;
+        console.log(line);
+      } else if (line.startsWith('gamepad-error')) {
+        fail(line);
+      } else if (line === 'gamepad-ready' && !gamepadReady) {
+        if (!launcherReady) { fail('Gamepad readiness arrived before the hardware launcher'); return; }
+        gamepadReady = true;
+        stage = 'native Gamepad checks passed; closing via stdin EOF';
+        console.log(stage);
+        armTimeout(8000);
+        child.stdin.end();
+      }
     });
-    child.on('error',error=>{ clearTimeout(timeout); reject(error); });
-    child.on('close',code=>{
-      clearTimeout(timeout);
-      if (ready && code === 0) resolve();
-      else reject(new Error('Native Gamepad Studio closed unexpectedly (' + code + ')'));
+    child.stdin.on('error', e=>fail('Cannot communicate with the native child: ' + e.message));
+    child.once('error',e=>{error=e;});
+    child.once('close',(code,signal)=>{
+      clearTimeout(deadline); clearTimeout(killTimer); lines.close();
+      if (error) reject(error);
+      else if (gamepadReady && code === 0) resolve();
+      else reject(new Error('Native Gamepad child exited (' + (signal || code) + '), last stage: ' + stage));
     });
   });
 }

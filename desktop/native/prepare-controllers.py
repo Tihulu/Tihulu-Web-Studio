@@ -73,13 +73,72 @@ text = replace(text, '    static func closeAll() {', '''    static func syncGame
     }
 
     static func closeAll() {''')
+# Verification runs only for the explicit CI launch. Navigation completion
+# does not guarantee that the ES module rendered the player's controls.
+text = replace(text, '    private func configure(_ entry: URL) throws {', r'''    private static let verifyingGamepad = CommandLine.arguments.contains("--verify-gamepad-window")
+
+    private func verifyGamepadWindow(_ web: WKWebView) {
+        let probe = #"""
+        const deadline = performance.now() + 10000;
+        let state;
+        do {
+          state = {
+            document: document.readyState,
+            rumblePanel: !!document.querySelector('#rumble input[name=enabled]'),
+            drumPreset: !!document.querySelector('#drum-kit-select option[value=turkish]'),
+            midi: typeof navigator.requestMIDIAccess === 'function' && !!window.TihuluStudioMIDI,
+            controllers: typeof window.TihuluGamepads?.update === 'function'
+          };
+          if (state.rumblePanel && state.drumPreset && state.midi && state.controllers) return 'gamepad-ready';
+          await new Promise(resolve => setTimeout(resolve, 150));
+        } while (performance.now() < deadline);
+        return JSON.stringify({...state, errors:window.__tihuluSmokeErrors || []});
+        """#
+        web.callAsyncJavaScript(probe, arguments: [:], in: nil, in: .page) { [weak self, weak web] response in
+            guard let self, let web, self.view === web, self.activeDocument else { return }
+            switch response {
+            case .success(let value):
+                if let message = value as? String, message == "gamepad-ready" {
+                    FileHandle.standardOutput.write(Data("gamepad-ready\n".utf8))
+                } else {
+                    FileHandle.standardOutput.write(Data(("gamepad-error: Gamepad window readiness: " + String(describing: value) + "\n").utf8))
+                }
+            case .failure(let error):
+                FileHandle.standardOutput.write(Data(("gamepad-error: Gamepad window evaluation failed: " + error.localizedDescription + "\n").utf8))
+            }
+        }
+    }
+
+    private func configure(_ entry: URL) throws {''')
+text = replace(text, '            scripts.addScriptMessageHandler(self, contentWorld: .page, name: "tihuluRumble")', r'''            if Self.verifyingGamepad {
+                let capture = #"""
+                (() => {
+                  const errors = [];
+                  Object.defineProperty(window, '__tihuluSmokeErrors', {value: errors});
+                  const record = value => {
+                    if (errors.length < 6) errors.push(String(value).replace(/https?:\/\/[^\s)]+/g, '[URL]').slice(0, 200));
+                  };
+                  addEventListener('error', event => {
+                    const path = event.target?.src || event.target?.href || event.filename;
+                    let filename = '';
+                    if (path) { try { filename = new URL(path, location.href).pathname.split('/').pop(); } catch {} }
+                    record((event.message || 'Resource load failed') + (filename ? ' (' + filename + ')' : ''));
+                  }, true);
+                  addEventListener('unhandledrejection', event => record(event.reason?.message || event.reason));
+                })();
+                """#
+                scripts.addUserScript(WKUserScript(source: capture, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            }
+            scripts.addScriptMessageHandler(self, contentWorld: .page, name: "tihuluRumble")''')
+text = replace(text, '    private func setNotice(_ message: String, retry: Bool) {', r'''    private func setNotice(_ message: String, retry: Bool) {
+        if Self.verifyingGamepad && studio == .gamepad {
+            let output: FileHandle = retry ? .standardOutput : .standardError
+            let prefix = retry ? "gamepad-error: " : "Gamepad window: "
+            output.write(Data((prefix + message + "\n").utf8))
+        }''')
 text = replace(text, '        input.start()', '''        input.start()
         Self.syncGamepadLanguage()
-        if CommandLine.arguments.contains("--verify-gamepad-window") {
-            webView.evaluateJavaScript("Boolean(document.querySelector('#rumble input[name=enabled]') && typeof navigator.requestMIDIAccess === 'function' && window.TihuluGamepads)") { result, _ in
-                if result as? Bool == true { FileHandle.standardOutput.write(Data("gamepad-ready\\n".utf8)) }
-            }
-        }''')
+        if Self.verifyingGamepad { verifyGamepadWindow(webView) }''')
 path.write_text(text)
 
 path = sources / 'NativeEditor.swift'

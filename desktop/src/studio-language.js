@@ -453,6 +453,46 @@ Note / Chord pads|Noten- und Akkord-Pads
 Where should sound play?|Wo soll der Klang ausgegeben werden?
 Sound plays directly from this browser.|Der Klang wird direkt auf diesem Gerät erzeugt.
 Built-in drum sound|Interner Schlagzeugklang
+Drum pad preset|Drum-Pad-Belegung
+Styles|Stile
+This player’s kits|Kits dieses Spielers
+Custom assignments|Eigene Belegung
+Save kit…|Kit speichern…
+Delete kit…|Kit löschen…
+Choosing a style replaces this player’s drum assignments and built-in sound. Save your own layout by name to recall it later.|Ein Stilwechsel ersetzt die Tastenbelegung und den internen Schlagzeugklang dieses Spielers. Speichere deine eigene Belegung unter einem Namen, um sie später wieder zu laden.
+Load matching pad assignments when I choose a drum style|Beim Wechsel des Schlagzeugstils die passende Pad-Belegung laden
+Save drum kit|Drumkit speichern
+Save kit|Kit speichern
+Kit name|Kit-Name
+Saves this player’s button assignments, MIDI notes and built-in drum sound.|Speichert die Tastenbelegung, die MIDI-Noten und den internen Schlagzeugklang dieses Spielers.
+This name is in use. Save again to replace that kit.|Dieser Name ist bereits vergeben. Klicke erneut auf „Kit speichern“, um das vorhandene Kit zu ersetzen.
+You can save up to 24 kits. Delete an unused kit or reuse an existing name.|Du kannst bis zu 24 Kits speichern. Lösche ein ungenutztes Kit oder verwende einen vorhandenen Namen.
+Delete saved kit|Gespeichertes Kit löschen
+This removes the saved kit. You can keep playing the current assignments.|Das gespeicherte Kit wird gelöscht. Mit der aktuellen Tastenbelegung kannst du weiterspielen.
+Delete kit|Kit löschen
+Kit saved|Kit gespeichert
+Classic studio|Klassisches Studio-Kit
+Rock backbeat|Rock-Backbeat
+Half-time hip-hop|Halftime-Hip-Hop
+Reggae one-drop|Reggae One Drop
+Jazz funk|Jazz-Funk
+Turkish darbuka & tambourine|Türkische Darbuka und Tamburin
+Anatolian percussion|Anatolische Perkussion
+Electronic|Elektronisch
+Latin|Lateinamerikanisch
+Clap|Handclap
+Rim|Randschlag
+Tambourine|Tamburin
+Claves|Klanghölzer
+High bongo|Hohe Bongo
+Low bongo|Tiefe Bongo
+Open high conga|Hohe Conga, offen
+Low conga|Tiefe Conga
+High agogô|Hohe Agogô-Glocke
+Darbuka dum|Darbuka-Düm
+Darbuka tek|Darbuka-Tek
+Darbuka ka|Darbuka-Ka
+Darbuka · 4/4|Darbuka · 4/4
 Electronic kit|Elektronisches Kit
 Lo-fi kit|Lo-Fi-Kit
 Jazz · resonant|Jazz · resonant
@@ -609,6 +649,7 @@ Starting…|Wird gestartet …
     if (german.has(source)) return german.get(source);
     if (!source || !/[A-Za-z]/.test(source)) return source;
     const patterns = [
+      [/^Kit saved · (.+)$/, (_, name) => 'Kit gespeichert · ' + name],
       [/^(\d+) \/ (\d+) loaded$/, '$1 von $2 geladen'],
       [/^(\d+)\/(\d+) connected$/, '$1/$2 verbunden'],
       [/^PLAYER (\d+)(?: \/ DRUM KIT)?$/, (_, n) => 'SPIELER ' + n + (source.includes('/') ? ' / DRUMSET' : '')],
@@ -631,7 +672,7 @@ Starting…|Wird gestartet …
   }
   const key = 'tihulu.desktop.language';
   const languages = new Set(['en','tr','de']);
-  const attrs = ['title', 'placeholder', 'aria-label'];
+  const attrs = ['title', 'placeholder', 'aria-label', 'label'];
   // Device names, user-named chords, saved presets, score text and playable note
   // labels are musician data. Their displayed text and wire values must survive.
   const excluded = [
@@ -640,6 +681,7 @@ Starting…|Wird gestartet …
     '#songProgression','#fingerLegend','#songFingerBank','#songCurrentChord','#songNextChord',
     '#scaleSource','#scaleNote','.chordPreview','.pitchName','.fingerChord',
     '.player-name','.name-edit','.route-card h2','#keys','.key','.pad-name',
+    '#drum-kit-select option[value^="user-"]','[translate="no"]',
     'option[value^="personal."]','option[value^="user."]','option[value^="custom."]',
     'select[id*="port" i] option:not([value=""])','select[id*="destination" i] option:not([value=""])',
     'select[id*="midi-input" i] option:not([value=""])','#keyboardInput option:not([value=""])',
