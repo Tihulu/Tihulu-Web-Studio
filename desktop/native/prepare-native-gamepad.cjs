@@ -12,7 +12,7 @@ async function bundleGamepad(source, output) {
   const entry = /(<script type="module" src="\.\/app\.js)(?:\?[^"]*)?("><\/script>)/;
   if (!entry.test(html)) throw new Error('Missing Gamepad Studio entry point');
   await fs.mkdir(output, {recursive:true});
-  await fs.writeFile(path.join(output, 'index.html'), html.replace(entry, '$1$2'));
+  await fs.writeFile(path.join(output, 'index.html'), html.replace(entry, '$1$2').replace(/(href="\.\/styles\.css)\?[^"\s]+(")/, '$1$2'));
   for (const asset of ['styles.css','calibration.css','live-window.css','favicon.svg','LICENSE.txt']) {
     await fs.copyFile(path.join(source,asset), path.join(output,asset));
   }

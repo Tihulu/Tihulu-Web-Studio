@@ -11,6 +11,8 @@ Play the six Tihulu instruments together on macOS, Windows or Linux. Open Gamepa
 
 ## Xbox, MIDI and Logic
 
+In Gamepad Studio, select a drummer and choose a drum kit to assign the controller buttons and internal sound together. The ten factory layouts include Bossa nova and Turkish darbuka. Each player can save a named layout, choose a different kit tone, or follow the drum sequencer’s style. MIDI output uses the assigned note numbers on the selected channel.
+
 In Gamepad Studio, enable **Controller vibration**. Local hits normally go to the performing player's controller. Turn on sharing and select P1 through P4 for an ensemble. **Intensity** controls the strength. Bass and kick emphasize the strong motor. Snares and hats emphasize the weak motor. MIDI velocity determines the size of each pulse. Overlapping bass and drum onsets are combined within a short interval. Digital buttons use the configured velocity; analog triggers, drum patterns and incoming MIDI can supply different levels.
 
 To play Logic’s drum instrument, enable the IAC Driver in macOS Audio MIDI Setup and create two named buses, for example **Tihulu to Logic** and **Logic to Tihulu**. In the Gamepad Studio Routing view choose MIDI or Both for the drummer, send to **Tihulu to Logic**, and let a Logic software instrument track receive it. Load Drum Kit Designer or another velocity-sensitive instrument. Set the player’s channel to match the track. Use channel 10 for GM drums if that matches your setup.

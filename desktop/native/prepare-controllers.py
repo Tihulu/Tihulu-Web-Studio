@@ -76,7 +76,7 @@ text = replace(text, '    static func closeAll() {', '''    static func syncGame
 text = replace(text, '        input.start()', '''        input.start()
         Self.syncGamepadLanguage()
         if CommandLine.arguments.contains("--verify-gamepad-window") {
-            webView.evaluateJavaScript("Boolean(document.querySelector('#rumble input[name=enabled]') && typeof navigator.requestMIDIAccess === 'function' && window.TihuluGamepads)") { result, _ in
+            webView.evaluateJavaScript("Boolean(document.querySelector('#rumble input[name=enabled]') && document.querySelector('#drum-kit-select option[value=turkish]') && typeof navigator.requestMIDIAccess === 'function' && window.TihuluGamepads)") { result, _ in
                 if result as? Bool == true { FileHandle.standardOutput.write(Data("gamepad-ready\\n".utf8)) }
             }
         }''')

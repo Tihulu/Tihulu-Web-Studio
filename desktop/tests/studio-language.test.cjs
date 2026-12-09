@@ -12,3 +12,11 @@ test('German covers each instrument’s primary play control and live status', (
     '0/4 connected':'0/4 verbunden', 'Rast · 53-comma':'Rast · 53-comma'
   })) assert.equal(germanText(source), german);
 });
+
+test('German drum-kit controls distinguish a factory action from a user-supplied kit name', () => {
+  assert.equal(germanText('Drum pad preset'), 'Drum-Pad-Belegung');
+  assert.equal(germanText('This player’s kits'), 'Kits dieses Spielers');
+  assert.equal(germanText('Save kit…'), 'Kit speichern…');
+  assert.equal(germanText('Turkish darbuka & tambourine'), 'Türkische Darbuka und Tamburin');
+  assert.equal(germanText('Kit saved · House · Save kit'), 'Kit gespeichert · House · Save kit');
+});
