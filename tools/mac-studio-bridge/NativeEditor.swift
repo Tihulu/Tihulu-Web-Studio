@@ -50,8 +50,13 @@ final class MacStudioDeviceEditor: NSObject, NSWindowDelegate {
         editor.center()
         editor.makeKeyAndOrderFront(nil)
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self, weak studio] event in
-            guard let self, let eventWindow = event.window,
-                  eventWindow === self.window || eventWindow === self.routesWindow else { return event }
+            guard let self, let eventWindow = event.window else { return event }
+            let ownsInstrumentWindow = self.navigation.map { navigation in
+                navigation.studioWindows.openRooms.contains { room in
+                    navigation.studioWindows.window(for: room) === eventWindow
+                }
+            } ?? false
+            guard eventWindow === self.window || eventWindow === self.routesWindow || ownsInstrumentWindow else { return event }
             if event.keyCode == 53 { studio?.panicStop(); return nil }
             if event.modifierFlags.contains(.command), event.charactersIgnoringModifiers == "." {
                 studio?.stopPlayback()
@@ -115,6 +120,71 @@ final class MacStudioDeviceEditor: NSObject, NSWindowDelegate {
         window = nil
         NSApp.touchBar = nil
     }
+
+    /// Exercise the distributed adapter through AppKit without arming an input.
+    /// The command-line inspection gate also disables StudioController startup hardware.
+    func verifyDetachedWindowShortcuts() -> Bool {
+        guard CommandLine.arguments.contains("--verify-mac-studio-editors") else { return false }
+        guard open(section: 0), let studio = controller, let navigation, studio.uiInspection else { return false }
+        defer { close() }
+        navigation.studioWindows.open(.scale, studio: studio, navigation: navigation,
+                                      showMain: { [weak self] in self?.showMainWindow() })
+        guard let child = navigation.studioWindows.window(for: .scale) else { return false }
+        child.makeKeyAndOrderFront(nil)
+        child.makeMain()
+        child.contentView?.layoutSubtreeIfNeeded()
+
+        @MainActor func sendKey(to target: NSWindow, code: UInt16, characters: String,
+                     modifiers: NSEvent.ModifierFlags = []) -> Bool {
+            guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero,
+                                               modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime,
+                                               windowNumber: target.windowNumber, context: nil,
+                                               characters: characters, charactersIgnoringModifiers: characters,
+                                               isARepeat: false, keyCode: code) else { return false }
+            NSApp.postEvent(event, atStart: true)
+            let deadline = Date(timeIntervalSinceNow: 0.1)
+            while Date() < deadline {
+                if let pending = NSApp.nextEvent(matching: .any, until: deadline, inMode: .default, dequeue: true) {
+                    NSApp.sendEvent(pending)
+                }
+            }
+            return true
+        }
+
+        let revision = studio.capturePanicRevision
+        guard sendKey(to: child, code: 53, characters: "\u{1b}"),
+              studio.capturePanicRevision == revision &+ 1 else {
+            print("FAIL detached Scale window did not route Escape to Panic Stop")
+            return false
+        }
+        studio.isPlaying = true // An observable sentinel; no playback is started.
+        guard sendKey(to: child, code: 47, characters: ".", modifiers: .command), !studio.isPlaying else {
+            print("FAIL detached Scale window did not route Command-period to Stop Playback")
+            return false
+        }
+
+        let unrelated = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 160),
+                                 styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        unrelated.isReleasedWhenClosed = false
+        unrelated.makeKeyAndOrderFront(nil)
+        unrelated.makeMain()
+        defer { unrelated.close() }
+        let unaffectedRevision = studio.capturePanicRevision
+        studio.isPlaying = true
+        guard sendKey(to: unrelated, code: 53, characters: "\u{1b}"),
+              sendKey(to: unrelated, code: 47, characters: ".", modifiers: .command),
+              studio.capturePanicRevision == unaffectedRevision, studio.isPlaying else {
+            print("FAIL editor shortcuts intercepted an unrelated window")
+            return false
+        }
+        close()
+        guard !child.isVisible, navigation.studioWindows.openRooms.isEmpty,
+              controller == nil, keyMonitor == nil, unrelated.isVisible else {
+            print("FAIL closing the editor did not retire only its owned instrument windows")
+            return false
+        }
+        return true
+    }
 }
 
 /// Share the same navigation and live-route owner as the original editor.
@@ -167,3 +237,8 @@ struct MacStudioTiltScroll<Content: View>: View {
 }
 @_cdecl("tihulu_mac_close_device_editor")
 @MainActor public func tihuluCloseDeviceEditor() { MacStudioDeviceEditor.shared.close() }
+
+@_cdecl("tihulu_mac_verify_editor_shortcuts")
+@MainActor public func tihuluVerifyEditorShortcuts() -> Int32 {
+    MacStudioDeviceEditor.shared.verifyDetachedWindowShortcuts() ? 1 : 0
+}
