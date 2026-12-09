@@ -19,6 +19,10 @@ def change(text, old, new):
 
 
 host = (bridge / 'main.m').read_text()
+host = '#import "BluetoothMIDIPanel.h"\n' + host
+host = change(host, 'int main(int argc,const char **argv) {',
+              'int main(int argc,const char **argv) {\n    if (argc == 2 && !strcmp(argv[1], "--bluetooth-midi-panel")) { @autoreleasepool { return runDesktopBluetoothMIDI(); } }')
+
 host = change(host, '#import "StudioNavigation.h"', '#import "DesktopNavigation.h"')
 host = change(host, '[config.userContentController addScriptMessageHandler:self name:@"macStudio"];',
               'installDesktopSettings(config);\n    [config.userContentController addScriptMessageHandler:self name:@"macStudio"];')

@@ -14,10 +14,11 @@ temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 cp "$bridge/Info.plist" "$app/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier org.tihulu.desktopstudio.hardware' "$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c 'Add :NSBluetoothAlwaysUsageDescription string Configure the Bluetooth MIDI connection you select for Pocket Studio and your DAW.' "$app/Contents/Info.plist"
 python3 "$here/prepare.py" "$root" "$temp" "$app/Contents/Resources/DesktopHardware"
 xcrun --sdk macosx clang -O2 -fobjc-arc -fblocks -mmacosx-version-min=13.0 -Wall -Wextra \
   -Wno-unused-parameter -Wno-deprecated-declarations -Werror=implicit-function-declaration \
-  -I"$bridge" -I"$here" -framework AppKit -framework WebKit -framework CoreGraphics -framework IOKit -framework CoreMIDI \
+  -I"$bridge" -I"$here" -framework AppKit -framework WebKit -framework CoreGraphics -framework IOKit -framework CoreMIDI -framework CoreAudioKit \
   "$temp/main.m" "$bridge/Hardware.m" "$bridge/TouchBar.m" "$bridge/MIDI.m" -o "$app/Contents/MacOS/TihuluMacStudio"
 (
   cd "$bridge"
@@ -35,5 +36,6 @@ PYHOOK
   bash build-native-editor.sh "$app"
 )
 node "$here/prepare-native-gamepad.cjs" "$here/../instruments/gamepad-studio" "$app/Contents/Resources/gamepad-studio"
+node "$here/prepare-native-hand.cjs" "$here/../instruments/camera" "$app/Contents/Resources/gesture-player"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
