@@ -51,6 +51,9 @@ async function bundleHand(source, output) {
   // Keep the transport reachable on short desktop screens when the shared
   // panel adds controls above the camera. The native HTML uses the same classes.
   await fs.copyFile(path.join(source,'style.css'),path.join(output,'style.css'));
+  // Shared import/search modules request this unbundled catalogue through the
+  // native server. It must match the new player instead of the Air Drums archive.
+  await fs.copyFile(path.join(source,'scale-catalog.mjs'),path.join(output,'scale-catalog.mjs'));
   const panelCSS = await fs.readFile(path.join(source,'..','mobile-studio','midi-panel.css'),'utf8');
   await fs.appendFile(path.join(output,'style.css'),'\n/* Shared instrument MIDI panel */\n'+panelCSS);
 }

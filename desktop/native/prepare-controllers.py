@@ -1,4 +1,6 @@
-"""Install the GameController actuator in the pinned, bundled Swift editor."""
+"""Adapt the pinned Swift editor's world catalogue and GameController actuator."""
+import hashlib
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -12,6 +14,25 @@ def replace(text, old, new):
     if text.count(old) != 1:
         raise ValueError(f'Update native controller adapter for source change: {old[:80]}')
     return text.replace(old, new)
+
+
+# Keep the hardware host pinned while compiling the same current world tunings
+# used by its SwiftUI picker and the prepared browser instruments. Validate both
+# Git blob identities before replacing the archived host's catalogue source.
+catalog_pin = json.loads((here / 'world-tuning-source.json').read_text())
+catalog_source = (here / 'WorldTuningLibrary.swift').read_bytes()
+catalog_target = studio / 'Sources' / 'NoSpeakerCore' / 'WorldTuningLibrary.swift'
+
+
+def git_blob(data):
+    return hashlib.sha1(b'blob ' + str(len(data)).encode('ascii') + b'\0' + data).hexdigest()
+
+
+if git_blob(catalog_source) != catalog_pin['blob']:
+    raise ValueError('The desktop world catalogue does not match its pinned native source.')
+if git_blob(catalog_target.read_bytes()) != catalog_pin['hostBlob']:
+    raise ValueError('Review the world catalogue overlay for the pinned native hardware host.')
+catalog_target.write_bytes(catalog_source)
 
 
 # The bundled Hand and Gamepad pages share the same import and search modules.

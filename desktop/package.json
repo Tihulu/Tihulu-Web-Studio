@@ -1,7 +1,7 @@
 {
   "name": "tihulu-desktop-studio",
   "productName": "Tihulu Desktop Studio",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "description": "Multi-window instruments, MIDI and dictation for the Tihulu Studios.",
   "author": "Tihulu",
