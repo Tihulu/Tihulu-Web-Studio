@@ -113,12 +113,33 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
     private func verifyHandTempo(_ web: WKWebView) {
         let probe = #"""
         const get = id => document.getElementById(id);
+        const describe = phase => JSON.stringify({
+          phase, document: document.readyState,
+          presetOptions: get('presetTradition')?.options.length,
+          group: get('presetGroup')?.value, choice: get('presetChoice')?.value,
+          dialog: get('presetDialog')?.open, disabled: get('songWorkspace')?.disabled,
+          songHidden: get('songPanel')?.hidden, songTempo: get('songTempo')?.value,
+          accompanimentTempo: get('accompanimentBpm')?.value,
+          midi: !!window.TihuluStudioMIDI,
+          notice: get('presetNotice')?.textContent,
+          errors: window.__tihuluSmokeErrors || []
+        });
+        // This select starts empty in HTML and is populated when the preset
+        // module mounts, after the song workspace and both clocks exist.
+        const readyDeadline = performance.now() + 10000;
+        while (!(get('presetTradition')?.options.length > 1 && window.TihuluStudioMIDI)) {
+          if (performance.now() >= readyDeadline) return describe('Hand modules did not become ready');
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
         const choose = (id, value) => {
           const el = get(id); el.value = value; el.dispatchEvent(new Event('change'));
         };
         get('openPresets').click();
+        if (!get('presetDialog').open) return describe('Song presets did not open');
         choose('presetGroup', 'popular');
         choose('presetChoice', 'cranberries-zombie');
+        if (get('presetChoice').value !== 'cranberries-zombie' || get('songWorkspace').disabled)
+          return describe('Zombie was unavailable');
         get('songWorkspace').click();
         const deadline = performance.now() + 8000;
         do {
@@ -126,7 +147,7 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
               get('accompanimentBpm').value === '83' && window.TihuluStudioMIDI) return 'hand-ready';
           await new Promise(resolve => setTimeout(resolve, 100));
         } while (performance.now() < deadline);
-        return get('presetNotice').textContent || 'Zombie did not set both native Hand clocks to 83 BPM';
+        return describe('Zombie did not set both native Hand clocks to 83 BPM');
         """#
         web.callAsyncJavaScript(probe, arguments: [:], in: nil, in: .page) { response in
             let result: String
@@ -141,26 +162,26 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
     }
 
     private func configure(_ entry: URL) throws {''')
-text = replace(text, '            scripts.addScriptMessageHandler(self, contentWorld: .page, name: "tihuluRumble")', r'''            if Self.verifyingGamepad {
-                let capture = #"""
-                (() => {
-                  const errors = [];
-                  Object.defineProperty(window, '__tihuluSmokeErrors', {value: errors});
-                  const record = value => {
-                    if (errors.length < 6) errors.push(String(value).replace(/https?:\/\/[^\s)]+/g, '[URL]').slice(0, 200));
-                  };
-                  addEventListener('error', event => {
-                    const path = event.target?.src || event.target?.href || event.filename;
-                    let filename = '';
-                    if (path) { try { filename = new URL(path, location.href).pathname.split('/').pop(); } catch {} }
-                    record((event.message || 'Resource load failed') + (filename ? ' (' + filename + ')' : ''));
-                  }, true);
-                  addEventListener('unhandledrejection', event => record(event.reason?.message || event.reason));
-                })();
-                """#
-                scripts.addUserScript(WKUserScript(source: capture, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-            }
-            scripts.addScriptMessageHandler(self, contentWorld: .page, name: "tihuluRumble")''')
+text = replace(text, '        let scripts = config.userContentController', r'''        let scripts = config.userContentController
+        if Self.verifyingGamepad {
+            let capture = #"""
+            (() => {
+              const errors = [];
+              Object.defineProperty(window, '__tihuluSmokeErrors', {value: errors});
+              const record = value => {
+                if (errors.length < 6) errors.push(String(value).replace(/https?:\/\/[^\s)]+/g, '[URL]').slice(0, 200));
+              };
+              addEventListener('error', event => {
+                const path = event.target?.src || event.target?.href || event.filename;
+                let filename = '';
+                if (path) { try { filename = new URL(path, location.href).pathname.split('/').pop(); } catch {} }
+                record((event.message || 'Resource load failed') + (filename ? ' (' + filename + ')' : ''));
+              }, true);
+              addEventListener('unhandledrejection', event => record(event.reason?.message || event.reason));
+            })();
+            """#
+            scripts.addUserScript(WKUserScript(source: capture, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }''')
 text = replace(text, '    private func setNotice(_ message: String, retry: Bool) {', r'''    private func setNotice(_ message: String, retry: Bool) {
         if Self.verifyingGamepad && studio == .gamepad {
             let output: FileHandle = retry ? .standardOutput : .standardError
