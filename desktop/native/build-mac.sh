@@ -28,8 +28,9 @@ path = Path('build-native-editor.sh')
 text = path.read_text()
 line = 'cp NativeEditor.swift "$work/studio/Sources/NoSpeakerStudio/"'
 assert text.count(line) == 1
-path.write_text(text.replace(line, line + '\npython3 "$TIHULU_DESKTOP_RUMBLE_PATCH" "$work/studio"'))
+path.write_text(text.replace(line, line + '\npython3 "$TIHULU_DESKTOP_SWIFT_VIEWS" "$work/studio"\npython3 "$TIHULU_DESKTOP_RUMBLE_PATCH" "$work/studio"'))
 PYHOOK
+  export TIHULU_DESKTOP_SWIFT_VIEWS="$here/prepare-swift-views.py"
   export TIHULU_DESKTOP_RUMBLE_PATCH="$here/prepare-controllers.py"
   bash build-native-editor.sh "$app"
 )

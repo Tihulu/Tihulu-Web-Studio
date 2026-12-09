@@ -29,6 +29,14 @@ app.whenReady().then(async()=>{
   assert.equal((await call('state')).language,'en');
   for(const id of ['gamepad','hand','piano','pocket','drums','stage','connect','dictation'])await call('open',id);
   assert.equal((await call('state')).tools.filter(t=>t.open).length,8);
+  const stage=(await find('/?view=stage')).webContents;
+  for(let n=0;n<200;n++) {
+    if(await stage.executeJavaScript("document.querySelector('#studio-count')?.textContent==='4 / 4 loaded'"))break;
+    await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  assert.equal(await stage.executeJavaScript("document.querySelector('#studio-count')?.textContent"),'4 / 4 loaded');
+  const instruments=stage.mainFrame.framesInSubtree.filter(frame=>frame!==stage.mainFrame);
+  assert.deepEqual(instruments.map(frame=>new URL(frame.url).pathname).sort(),['/camera/','/gamepad-studio/','/mobile-studio/','/scale-piano/']);
   // Match the dedicated camera page even if the drum camera was opened more recently.
   const hand=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='tihulu://studio/camera/').webContents;
   await hand.executeJavaScript("navigator.mediaDevices.getUserMedia({video:true}).then(s=>{window.smokeStream=s;})");
@@ -51,18 +59,11 @@ app.whenReady().then(async()=>{
     return panel.open && held && released && latched && lock.getAttribute('aria-pressed') === 'false'
       && Boolean(panel.querySelector('#panel-pitch'));
   })()`,true),true);
-  const stage=(await find('/?view=stage')).webContents;
-  assert.equal(await stage.executeJavaScript(`(async () => {
-    for (let n = 0; n < 100; n++) {
-      const frame = document.querySelector('iframe[data-studio="pocket"]');
-      const panel = frame?.contentDocument?.querySelector('body[data-pocket-ready="true"] #pocket-midi-panel');
-      if (panel) {
-        if (!panel.open) panel.querySelector('summary').click();
-        return panel.open && Boolean(panel.querySelector('#panel-sustain'));
-      }
-      await new Promise(resolve => setTimeout(resolve, 30));
-    }
-    return false;
+  assert.equal(await stage.executeJavaScript(`(() => {
+    const frame = document.querySelector('iframe[data-studio="pocket"]');
+    const panel = frame.contentDocument.querySelector('#pocket-midi-panel');
+    if (!panel.open) panel.querySelector('summary').click();
+    return panel.open && Boolean(panel.querySelector('#panel-sustain'));
   })()`),true);
   await call('open','gamepad','rumble');
   assert.equal(await (await find('/gamepad-studio/')).webContents.executeJavaScript("document.querySelector('#rumble').open"),true);
