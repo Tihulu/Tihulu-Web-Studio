@@ -27,13 +27,14 @@ The prepared instrument snapshot records each source separately:
 
 | Source | Pinned commit |
 | --- | --- |
-| Public instrument snapshot | `8c04cd3a8aa845c20ef335531fb792a5481164ec` |
-| Hand shared MIDI panel (`sourceRevision`) | `c0c5bcf0ecc622d340f247523176380c7c5280e7` |
+| Public instrument snapshot | `6b6499ce9ab1eb199feee7c4532a087cc81ed095` |
+| Hand songs and shared MIDI panel (`sourceRevision`) | `a1e5b638b2d4c47fcc233fca7b3ff56a30391059` |
+| Native song catalogue (`nativeSourceRevision`) | `5c528847960cdfd82cab751a7b351a0579f79733` |
 | Native fallback (`upstreamSourceRevision`) | `e85cb240e5adbb5e7cef636b3401a967005843f5` |
 | Air Drums and paired Air Stick (`airDrumsSourceRevision`) | `7b8beb28b55fde99c1f0ce516369e905b24fbc9d` |
 
 Air Drums assets and the paired Air Stick browser templates come from an exact Git revision recorded in the prepared camera manifest. The build selects `airDrumsSourceRevision`, then `upstreamSourceRevision`, then `sourceRevision`, using the first non-null value and requiring a complete 40-character commit ID. A separate Hand panel publication can therefore identify its public source while retaining the native Air Drums source. Before compiling the pinned native editor, the build copies only those paired page/script templates and their Air Drums capability flag. The surrounding native host and its controller, Pocket MIDI and hardware adapters keep their existing source. The template preparation rejects a source that is missing the shared detector or the expected transport guards before writing the target file.
 
-After the native assets are prepared, the build bundles the Hand and Gamepad shared MIDI panels from the prepared public snapshot into the native server's existing resource names. The Hand bundle retains the prepared Air Drums resources and the native camera worker/model paths. Hand and Gamepad panel preferences are included in the native preference bridge.
+After the native assets are prepared, the build bundles the Hand and Gamepad shared MIDI panels from the prepared public snapshot into the native server's existing resource names. The Hand bundle retains the prepared Air Drums resources and the native camera worker/model paths. Hand and Gamepad panel preferences are included in the native preference bridge. The Hand repertoire dialogs are updated with their player, while its native header and camera shell stay intact. Shared song import and search modules keep their own URLs so the importer stylesheet resolves from the shared directory. Imported songs use a common persistent bank for the two native studios; importing a bank cannot overwrite live changes already made in another open native window.
 
 The physical controller, lid reporting, Touch Bar, motor strength and timing, and DAW routing require the relevant Mac hardware. A Mac build can verify the native module with `node native/smoke-mac.cjs`. Physical actuation stays off during that smoke test.
