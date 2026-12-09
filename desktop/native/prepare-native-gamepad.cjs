@@ -26,7 +26,7 @@ async function bundleGamepad(source, output) {
   await build({
     entryPoints:['app.js','gamepad-polling.js'].map(name=>path.join(source,name)),
     // The timer module starts a worker from its own URL while the window is hidden.
-    external:['./performance-timers.mjs'],
+    external:['./performance-timers.mjs','../shared/song-import.mjs','../shared/song-search.mjs'],
     bundle:true, format:'esm', target:'safari16', outdir:output
   });
   const locale = await fs.readFile(path.join(__dirname,'..','src','studio-language.js'),'utf8');

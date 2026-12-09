@@ -12,6 +12,20 @@ async function bundleHand(source, output) {
   if (!html.includes('src="./player.mjs"') || !html.includes('class="workspace"')) {
     throw new Error('The original native Hand player shell has changed.');
   }
+  const publicHTML = await fs.readFile(path.join(source,'index.html'),'utf8');
+  let nativeHTML = html;
+  // Keep the native header, routes and camera shell while bringing the search,
+  // import and performance controls along with their updated player module.
+  for (const section of [/<dialog id="presetDialog"[\s\S]*?<\/dialog>/,
+    /<section id="repertoireStage"[\s\S]*?(?=<div class="workspace">)/]) {
+    const updated = publicHTML.match(section)?.[0];
+    if (!updated || !section.test(nativeHTML)) throw new Error('Missing native Hand repertoire controls.');
+    nativeHTML = nativeHTML.replace(section,() => updated);
+  }
+  if (!nativeHTML.includes('id="presetSearch"') || !nativeHTML.includes('id="presetImport"')) {
+    throw new Error('Prepare the shared song library before bundling native Hand Studio.');
+  }
+  await fs.writeFile(path.join(output,'index.html'),nativeHTML);
   const entry = await fs.readFile(path.join(source,'player.mjs'),'utf8');
   if (!entry.includes('mountMidiPanel')) throw new Error('Prepare the current desktop Hand Studio first.');
   const camera = path.resolve(source) + path.sep;
@@ -19,14 +33,16 @@ async function bundleHand(source, output) {
     entryPoints:[path.join(source,'player.mjs')],
     outfile:path.join(output,'player.mjs'),
     bundle:true, format:'esm', target:'safari16',
-    external:['./performance-timers.mjs','./hand-tracker.mjs'],
+    external:['./performance-timers.mjs','./hand-tracker.mjs','../shared/song-import.mjs','../shared/song-search.mjs'],
     plugins:[{
       name:'native-camera-asset-names',
       setup(builder) {
         builder.onLoad({filter:/\.(?:mjs|js)$/}, async args => {
           if (!args.path.startsWith(camera)) return;
           // Public immutable camera URLs are not names in the native server.
-          const contents = (await fs.readFile(args.path,'utf8')).replace(/\.[a-f0-9]{40}(?=\.(?:mjs|js|css))/g,'');
+          const contents = (await fs.readFile(args.path,'utf8'))
+            .replace(/\.[a-f0-9]{40}(?=\.(?:mjs|js|css))/g,'')
+            .replace(/(["'])\.\/song-(import|search)\.mjs\1/g,'$1../shared/song-$2.mjs$1');
           return {contents,loader:'js'};
         });
       }
