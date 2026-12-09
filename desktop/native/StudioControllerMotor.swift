@@ -18,7 +18,7 @@ final class StudioControllerMotor {
 
     func play(strong: Double, weak: Double, milliseconds: Double) -> Bool {
         guard strong.isFinite, weak.isFinite, milliseconds.isFinite,
-              (0...1).contains(strong), (0...1).contains(weak), (1...250).contains(milliseconds) else { return false }
+              (0...1).contains(strong), (0...1).contains(weak), (1...550).contains(milliseconds) else { return false }
         let duration = milliseconds / 1000
         let available = haptics.supportedLocalities
         do {
