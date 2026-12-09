@@ -65,11 +65,29 @@ static void watchDesktop(NSWindow *window, WKWebView *web) {
     });
 }
 
+// The packaged smoke child is the only consumer of these stdout records.
+static BOOL verifiesDesktopGamepad(void) {
+    return [NSProcessInfo.processInfo.arguments containsObject:@"--verify-gamepad-window"];
+}
+static void desktopGamepadRecord(NSString *kind, NSString *message) {
+    if (!verifiesDesktopGamepad()) return;
+    fprintf(stdout, "%s: %s\n", kind.UTF8String, message.UTF8String);
+    fflush(stdout);
+}
 static BOOL openDesktopGamepad(void) {
     if (!MacStudioEditorHandle) MacStudioEditorHandle=dlopen(MacStudioEditorLibrary().fileSystemRepresentation, RTLD_NOW|RTLD_LOCAL);
-    if (!MacStudioEditorHandle) return NO;
+    if (!MacStudioEditorHandle) {
+        const char *reason = dlerror();
+        desktopGamepadRecord(@"gamepad-error", [NSString stringWithFormat:@"Cannot load native editor: %s", reason ?: "unknown loader error"]);
+        return NO;
+    }
     void (*show)(void) = dlsym(MacStudioEditorHandle, "tihulu_desktop_open_gamepad");
-    if (!show) return NO;
+    if (!show) {
+        desktopGamepadRecord(@"gamepad-error", @"The native editor does not export tihulu_desktop_open_gamepad.");
+        return NO;
+    }
+    desktopGamepadRecord(@"gamepad-stage", @"Launcher bridge received Open Native Gamepad Studio.");
     show();
+    desktopGamepadRecord(@"gamepad-stage", @"Swift window open returned; waiting for its document and input adapters.");
     return YES;
 }

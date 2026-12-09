@@ -59,12 +59,36 @@ app.whenReady().then(async()=>{
     return panel.open && held && released && latched && lock.getAttribute('aria-pressed') === 'false'
       && Boolean(panel.querySelector('#panel-pitch'));
   })()`,true),true);
-  assert.equal(await stage.executeJavaScript(`(() => {
-    const frame = document.querySelector('iframe[data-studio="pocket"]');
-    const panel = frame.contentDocument.querySelector('#pocket-midi-panel');
+  // Exercise the same parameter and reset implementation in the standalone
+  // Pocket window and the embedded Performance Studio instrument.
+  const checkInstrumentPanel = async frame => frame.executeJavaScript(`(() => {
+    const panel = document.getElementById('pocket-midi-panel');
     if (!panel.open) panel.querySelector('summary').click();
-    return panel.open && Boolean(panel.querySelector('#panel-sustain'));
-  })()`),true);
+    const group = panel.querySelector('#panel-group');
+    const select = id => { group.value = id; group.dispatchEvent(new Event('change')); };
+    const slider = action => panel.querySelector('#panel-' + action);
+    const set = (action, value) => {
+      const field = slider(action);
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+    };
+    select('strings');
+    set('bowPressure', 88);
+    set('bowPosition', 56);
+    panel.querySelector('#panel-reset-bowPressure').click();
+    const isolated = slider('bowPressure').value === '0' && slider('bowPosition').value === '56';
+    select('winds');
+    set('breath', 26);
+    panel.querySelector('#panel-reset-breath').click();
+    const breath = slider('breath').value === '127';
+    select('synth');
+    const synth = Boolean(slider('filterLfo') && slider('subOsc'));
+    select('play');
+    return isolated && breath && synth && Boolean(slider('pitch'));
+  })()`, true);
+  assert.ok(await checkInstrumentPanel(pocket));
+  const pocketFrame = instruments.find(frame => new URL(frame.url).pathname === '/mobile-studio/');
+  assert.ok(await checkInstrumentPanel(pocketFrame));
   await call('open','gamepad','rumble');
   assert.equal(await (await find('/gamepad-studio/')).webContents.executeJavaScript("document.querySelector('#rumble').open"),true);
   await call('tile');await call('pin','piano',true);await call('saveLayout');await call('close','piano');await call('restoreLayout');
