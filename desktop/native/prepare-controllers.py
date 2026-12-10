@@ -39,6 +39,8 @@ catalog_target.write_bytes(catalog_source)
 # Extend the pinned server with their exact package paths.
 path = studio / 'Sources' / 'NoSpeakerCore' / 'RemotePageRequest.swift'
 text = path.read_text()
+text = replace(text, '    case output = "output.mjs"', '''    case output = "output.mjs"
+    case handVoices = "hand-voices.mjs"''')
 text = replace(text, 'studioWorldScales, rejected', 'studioWorldScales, studioSharedSong(String), rejected')
 text = replace(text, '            } else if gamepadStudio && fields[1] == "/shared/world-scales.js" {', '''            } else if [
                 "/shared/song-import.mjs", "/shared/song-import-core.mjs",
@@ -206,6 +208,16 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
           await new Promise(resolve => setTimeout(resolve, 100));
         }
         if (!ready()) return JSON.stringify({stage:'preset controls', ...snapshot()});
+        if (!get('previewChord') || !get('toneSearch') ||
+            !get('tone')?.querySelector('option[value="kanun"]') ||
+            !get('accompanimentKit')?.querySelector('option[value="darbuka"]'))
+          return JSON.stringify({stage:'Hand voice and drum controls', ...snapshot()});
+        choose('tone', 'kanun');
+        choose('accompanimentKit', 'darbuka');
+        const banksReady = () => get('tone').value === 'kanun' && get('accompanimentKit').value === 'darbuka' &&
+          localStorage.getItem('tihulu.handStudio.tone.v1') === 'kanun' &&
+          JSON.parse(localStorage.getItem('tihulu.handStudio.accompaniment.v1'))?.kit === 'darbuka';
+        if (!banksReady()) return JSON.stringify({stage:'Hand instrument selection', ...snapshot()});
         get('openPresets').click();
         choose('presetGroup', 'all');
         get('presetSearch').value = 'GULNIHAL';
@@ -232,6 +244,7 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
           await new Promise(resolve => setTimeout(resolve, 100));
         } while (performance.now() < scoreDeadline);
         if (!scoreReady) return JSON.stringify({stage:'Ayriliq score cents', ...snapshot()});
+        if (!banksReady()) return JSON.stringify({stage:'Hand timbre after loading Ayriliq', ...snapshot()});
         get('openPresets').click();
         get('presetSearch').value = '';
         get('presetSearch').dispatchEvent(new Event('input'));
@@ -315,6 +328,12 @@ text = replace(text, "gamepad ? key === 'tihulu-gamepad-studio-v1'", "gamepad ? 
 text = replace(text, '? key == "tihulu-gamepad-studio-v1"', '? key.hasPrefix("tihulu-gamepad-panel-") || key == "tihulu.gamepad.rumble.v1" || key == "tihulu-gamepad-studio-v1"')
 text = replace(text, "(key === 'tihulu.handStudio.fingerBank.v1'", "(key.startsWith('tihulu-hand-panel-') || key === 'tihulu.handStudio.fingerBank.v1'")
 text = replace(text, ': key == "tihulu.handStudio.fingerBank.v1"', ': key.hasPrefix("tihulu-hand-panel-") || key == "tihulu.handStudio.fingerBank.v1"')
+# The native server changes origin on relaunch. Whitelist only the new
+# musical settings in both the injected Storage bridge and its Swift receiver.
+hand_keys = ('tihulu.airDrums.penKit.v1', 'tihulu.airDrums.savedKits.v1',
+             'tihulu.airDrums.feel.v1', 'tihulu.handStudio.tone.v1')
+text = replace(text, "['tihulu.airDrums.penKit.v1',", '[' + ','.join(map(repr, hand_keys)) + ',')
+text = replace(text, '["tihulu.airDrums.penKit.v1",', '[' + ', '.join(map(json.dumps, hand_keys)) + ',')
 text = replace(text, '    static let handlerName = "studioPreferences"', '''    static let handlerName = "studioPreferences"
     private static let songImportDefaultsKey = "TihuluInstrument.ImportedSongs.v1"
     private static let songImportInstallation = UUID().uuidString''')

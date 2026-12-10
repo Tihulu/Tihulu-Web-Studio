@@ -315,6 +315,13 @@ Scale or makam|Tonleiter oder Makam
 This device · synth|Dieses Gerät · Synthesizer
 MIDI · DAW or hardware instrument|MIDI · DAW oder Hardware-Instrument
 Test synth sound|Synthesizer testen
+Sound bank|Klangbank
+Search instruments|Instrumente suchen
+Preview chord|Akkord anhören
+No matching instruments|Keine passenden Instrumente
+No chord in the selected note range|Im gewählten Tonbereich ist kein Akkord verfügbar
+The sound could not be changed.|Der Klang konnte nicht gewechselt werden.
+Basic waves|Grundwellenformen
 Triangle|Dreieck
 Sine|Sinus
 Sawtooth|Sägezahn
@@ -375,6 +382,18 @@ Playing surface|Spielfläche
 Open lanes|Offene Bahnen
 Movable drum kit|Verschiebbares Drumset
 Kit sound|Kit-Klang
+Camera, pads and phone share this kit.|Kamera, Pads und Smartphone verwenden dieses Drumset.
+Original kits|Ursprüngliche Kits
+Acoustic & jazz|Akustik und Jazz
+Electronic & hip-hop|Elektronik und Hip-Hop
+Anatolia & Levant|Anatolien und Levante
+World percussion|Perkussion aus aller Welt
+Dry funk|Trockener Funk
+Davul & spoons|Davul und Löffel
+Riq & finger cymbals|Riq und Fingerzimbeln
+Conga & bongo|Conga und Bongo
+Djembe circle|Djembe-Kreis
+Cajón & palmas|Cajón und Palmas
 Studio kit|Studio-Kit
 Jazz trio|Jazztrio
 Hand percussion|Handperkussion
@@ -790,6 +809,7 @@ Low taiko|Tiefe Taiko
       [/^PLAYER (\d+)(?: \/ DRUM KIT)?$/, (_, n) => 'SPIELER ' + n + (source.includes('/') ? ' / DRUMSET' : '')],
       [/^(\d+) LIVE PADS$/, '$1 LIVE-PADS'],
       [/^(\d+) fingers?$/, '$1 Finger'],
+      [/^((?:\d+ \/ )?\d+) sounds$/, '$1 Klänge'],
       [/^(\d+) controllers? ready\.$/, '$1 Controller bereit.'],
       [/^MIDI channel (\d+)$/i, 'MIDI-Kanal $1'],
       [/^channel (\d+)$/i, 'Kanal $1'],
@@ -816,7 +836,7 @@ Low taiko|Tiefe Taiko
     '#songProgression','#fingerLegend','#songFingerBank','#songCurrentChord','#songNextChord',
     '#scaleSource','#scaleNote','.chordPreview','.pitchName','.fingerChord',
     '.player-name','.name-edit','.route-card h2','#keys','.key','.pad-name',
-    '#drum-kit-select option[value^="user-"]','[translate="no"]',
+    '#drum-kit-select option[value^="user-"]','#savedPenKit option:not([value=""])','[translate="no"]',
     'option[value^="personal."]','option[value^="user."]','option[value^="custom."]',
     'select[id*="port" i] option:not([value=""])','select[id*="destination" i] option:not([value=""])',
     'select[id*="midi-input" i] option:not([value=""])','#keyboardInput option:not([value=""])',

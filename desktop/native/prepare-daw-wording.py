@@ -77,6 +77,11 @@ def prepare(studio):
         path = sources / name
         text = path.read_text(encoding="utf-8")
         for old, new, count in changes:
+            # The paired Air Stick templates supplied by newer Air Drums
+            # revisions can already contain the approved DAW wording.
+            if (name == "NoSpeakerMac/RemoteLoopbackPageServer.swift"
+                    and old not in text and text.count(new) == count):
+                continue
             if text.count(old) != count:
                 raise ValueError(f"Review native DAW wording for pinned source: {name}: {old}")
             text = text.replace(old, new)

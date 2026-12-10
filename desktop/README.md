@@ -57,7 +57,15 @@ One-scan pairing needs internet access during setup. The QR carries the invitati
 
 In **Mixer → Pair with a MIDI receiver**, choose **Connect Bluetooth MIDI device** for a peripheral advertising the standard BLE MIDI service. Select its port as a part's output if it accepts writes. Incoming BLE channel messages can drive the selected physical receiver output. System-paired BLE MIDI ports also appear in Web MIDI when the operating system exposes them. Phone browsers using Pocket Studio can pair over Wi-Fi. If the computer initiates the connection, the phone must advertise the BLE MIDI service through a compatible app. For the reverse direction, macOS Audio MIDI Setup can advertise the Mac. Choose Window → Show MIDI Studio → Configure Bluetooth → Advertise, then select that Mac in a phone version of Pocket Studio with Web Bluetooth support. Devices needing a typed Bluetooth passcode can be paired in OS settings.
 
+## Hand Studio sounds
+
+In Hand Studio, choose **This device · synth** as the output. Open **Sound bank** or type in **Search instruments** to explore 52 sounds in 11 families. Search works with Turkish or English names and accepts unaccented spelling. Try **Kanun**, **Bağlama**, **Ney**, **Oud**, electric piano or a string ensemble. Choose **Finger chords**, load a song and press **Preview chord** to hear the voicing without starting the camera.
+
+The sounds are synthesized locally and work offline. You can switch sounds as you play. Held notes finish with their original sound, and new attacks use the new one. Each chord note keeps its own tuning. The latest sound and the kit selected in **Accompaniment → Drum kit** survive reopening Hand Studio. For MIDI output, choose the instrument on the receiving device or DAW track.
+
 ## Air Drums
+
+**Kit sound** offers 20 kits, including jazz brushes, rock, analog 808, darbuka, davul and spoons, bendir, samba and cajón. The selection applies to the camera, quick pads and phone controls in Air Drums. In **Edit kit**, choose any of 80 percussion sounds for a piece or lane. A named kit remembers the sound assignments with the layout and mixer. Hand Studio's accompaniment uses the same kit library and has its own selection.
 
 Open **Air Drums**, enable sound and start the pen camera. For thin or reflective pens, use **Mark both pens** to identify each free tip and its shaft. The numbered readouts show whether each tip is tracked, briefly obscured or being searched for. A predicted cursor cannot trigger a hit. For repeated hits, make a small downstroke, lift and strike again. The camera frame rate and tracking time describe image processing; they do not measure audio latency.
 
