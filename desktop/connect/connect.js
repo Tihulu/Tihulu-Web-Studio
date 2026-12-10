@@ -5,14 +5,22 @@ const profiles = {
     title: 'Device setup', scan: 'Open Pocket Studio on your phone', copy: 'Copy phone link', copied: 'Phone link copied.', selectCopy: 'The link is selected. Use your system copy command.',
     failure: 'The studio could not open.', routing: 'Open MIDI routing',
     wifi: {
-      tab: 'Wi-Fi MIDI', title: 'Play from your phone', route: 'Phone → Pocket Studio receiver → MIDI output', launch: 'Open Wi-Fi pairing',
+      tab: 'Wi-Fi QR', title: 'Play the computer’s sounds from your phone', route: 'Same Wi-Fi · Computer sound bank or MIDI', launch: 'Open Wi-Fi pairing',
       steps: [
-        'Connect both devices to the same Wi-Fi network. Open Wi-Fi pairing below and connect MIDI in Pocket Studio’s Mixer.',
-        'Choose the receiver’s MIDI output and select Connect phone.',
-        'Scan the QR once with your phone’s camera and open the link. Keep Pocket Studio open on both devices.',
-        'On the phone, set each part you want to send to MIDI or Both and choose Paired MIDI receiver as its port. Play a pad to check the destination.',
+        'Join the same Wi-Fi network on both devices. Open pairing below and enable this computer’s sound bank in the Pocket mixer.',
+        'Choose Connect phone, then scan the QR with your phone and open the link. Keep Pocket Studio open on both devices.',
+        'Choose an instrument on your phone and play a pad. The computer plays it from its own sound bank. Switch instruments on the phone to change the sound.',
       ],
-      note: 'One scan uses ntfy.sh to deliver an encrypted reply over the internet. MIDI goes directly between your devices. With Pocket Studio open on both devices, you can also pair offline using two QR codes or manual codes.',
+      note: 'One scan uses ntfy.sh for an encrypted reply. Playing is direct over Wi-Fi. Offline, open Pocket on both devices and use two QR codes or manual codes. To play a DAW, select a MIDI output on the computer and route the phone’s parts to the paired MIDI receiver.',
+    },
+    internet: {
+      tab: 'Internet QR', title: 'Play across different networks', route: 'Internet · Experimental · Encrypted via EMQX', launch: 'Open Internet pairing',
+      steps: [
+        'Open pairing below and enable this computer’s sound bank. You can use mobile data on your phone.',
+        'Choose Internet QR in Pocket Studio. Scan the new QR with your phone and open the link. Keep the invitation private.',
+        'Keep both devices online. Choose an instrument on the phone, then play a pad to hear it on the computer.',
+      ],
+      note: 'An experimental public relay carries encrypted performance data for the whole session. Timing depends on both networks. For the lowest latency, use Wi-Fi QR when both devices are on the same network.',
     },
     ble: {
       tab: 'Bluetooth MIDI', title: 'Pair Pocket Studio with a DAW', route: 'Pocket Studio → Bluetooth MIDI → DAW instrument', launch: 'Open Bluetooth / DAW pairing',
@@ -39,14 +47,22 @@ const profiles = {
     title: 'Aygıt kurulumu', scan: 'Pocket Studio’yu telefonda aç', copy: 'Telefon bağlantısını kopyala', copied: 'Telefon bağlantısı kopyalandı.', selectCopy: 'Bağlantı seçildi. Sistemin kopyala komutunu kullan.',
     failure: 'Stüdyo açılamadı.', routing: 'MIDI yönlendirmesini aç',
     wifi: {
-      tab: 'Wi-Fi MIDI', title: 'Telefonundan çal', route: 'Telefon → Pocket Studio alıcısı → MIDI çıkışı', launch: 'Wi-Fi eşleştirmesini aç',
+      tab: 'Wi-Fi QR', title: 'Bilgisayardaki sesleri telefonundan çal', route: 'Aynı Wi-Fi ağı · Bilgisayarın ses bankası veya MIDI', launch: 'Wi-Fi eşleştirmesini aç',
       steps: [
-        'İki cihazı aynı Wi-Fi ağına bağla. Aşağıdaki düğmeyle Wi-Fi eşleştirmesini aç ve Pocket Studio’nun mikserinde MIDI’yi bağla.',
-        'Alıcının MIDI çıkışını seç ve “Telefon bağla” düğmesine bas.',
-        'QR kodunu telefonun kamerasıyla bir kez tara ve bağlantıyı aç. Her iki cihazda da Pocket Studio açık kalsın.',
-        'Telefonda göndereceğin her partinin çıkışını MIDI veya Her ikisi olarak ayarla. Port olarak Eşleşen MIDI alıcısı’nı seç ve bir pade dokunarak dene.',
+        'İki cihazı aynı Wi-Fi ağına bağla. Aşağıdaki düğmeyle eşleştirmeyi açıp Pocket mikserinde bilgisayarın ses bankasını etkinleştir.',
+        '“Telefon bağla” düğmesine bas. QR kodunu telefonun kamerasıyla tara ve bağlantıyı aç. İki cihazda da Pocket Studio açık kalsın.',
+        'Telefonda bir enstrüman seçip bir pade dokun. Bilgisayar o sesi kendi bankasından çalar. Sesi değiştirmek için telefonda başka bir enstrüman seç.',
       ],
-      note: 'Tek taramada ntfy.sh, şifreli eşleşme yanıtını internet üzerinden iletir. MIDI verileri doğrudan iki cihaz arasında aktarılır. Pocket Studio iki cihazda da açıksa internet olmadan iki QR koduyla veya kodları elle aktararak eşleştirebilirsin.',
+      note: 'Tek taramada ntfy.sh şifreli yanıtı iletir. Çalarken cihazlar doğrudan Wi-Fi üzerinden haberleşir. İnternet yoksa iki cihazda da Pocket açıkken iki QR veya elle kod kullan. DAW için bilgisayarda MIDI çıkışını seçip telefondaki partileri eşleşen MIDI alıcısına yönlendir.',
+    },
+    internet: {
+      tab: 'İnternet QR', title: 'Farklı ağlardan çal', route: 'İnternet · Deneysel · EMQX üzerinden şifreli aktarım', launch: 'İnternet eşleştirmesini aç',
+      steps: [
+        'Aşağıdaki düğmeyle eşleştirmeyi aç ve bilgisayarın ses bankasını etkinleştir. Telefonunda mobil veri kullanabilirsin.',
+        'Pocket Studio’da “İnternet QR” seçeneğine bas. Yeni QR kodunu telefonunla tarayıp bağlantıyı aç. Daveti başkalarıyla paylaşma.',
+        'İki cihaz da internete bağlı kalsın. Telefonda bir enstrüman seçip bir pade dokunarak sesi bilgisayardan dinle.',
+      ],
+      note: 'Bu deneysel modda şifreli çalım verileri oturum boyunca herkese açık bir aktarma sunucusundan geçer. Gecikme her iki ağın hızına bağlıdır. Aynı ağdaysan daha düşük gecikme için Wi-Fi QR’ı kullan.',
     },
     ble: {
       tab: 'Bluetooth MIDI', title: 'Pocket Studio’yu DAW ile eşleştir', route: 'Pocket Studio → Bluetooth MIDI → DAW enstrümanı', launch: 'Bluetooth / DAW eşleştirmesini aç',
@@ -73,14 +89,22 @@ const profiles = {
     title: 'Geräte einrichten', scan: 'Pocket Studio auf dem Handy öffnen', copy: 'Handy-Link kopieren', copied: 'Handy-Link kopiert.', selectCopy: 'Der Link ist markiert. Verwende den Kopierbefehl deines Systems.',
     failure: 'Das Studio konnte nicht geöffnet werden.', routing: 'MIDI-Routing öffnen',
     wifi: {
-      tab: 'WLAN-MIDI', title: 'Mit dem Handy spielen', route: 'Handy → Pocket-Studio-Empfänger → MIDI-Ausgang', launch: 'WLAN-Kopplung öffnen',
+      tab: 'WLAN-QR', title: 'Die Klänge des Computers vom Handy aus spielen', route: 'Gleiches WLAN · Klangbank des Computers oder MIDI', launch: 'WLAN-Kopplung öffnen',
       steps: [
-        'Verbinde beide Geräte mit demselben WLAN. Öffne unten die WLAN-Kopplung und verbinde MIDI im Mixer von Pocket Studio.',
-        'Wähle den MIDI-Ausgang des Empfängers und klicke auf „Telefon verbinden“.',
-        'Scanne den QR-Code einmal mit der Handykamera und öffne den Link. Lass Pocket Studio auf beiden Geräten geöffnet.',
-        'Stelle auf dem Handy den Ausgang der gewünschten Stimmen auf MIDI oder beides und wähle den gekoppelten MIDI-Empfänger als Port. Spiele zum Test ein Pad.',
+        'Verbinde beide Geräte mit demselben WLAN. Öffne unten die Kopplung und aktiviere im Pocket-Mixer die Klangbank des Computers.',
+        'Klicke auf „Telefon verbinden“. Scanne den QR-Code mit der Handykamera und öffne den Link. Lass Pocket Studio auf beiden Geräten geöffnet.',
+        'Wähle ein Instrument auf dem Handy und spiele ein Pad. Der Computer spielt den Klang aus seiner eigenen Bank. Wechsle das Instrument auf dem Handy, um den Klang zu ändern.',
       ],
-      note: 'Bei einem Scan übermittelt ntfy.sh die verschlüsselte Antwort über das Internet. MIDI läuft direkt zwischen deinen Geräten. Wenn Pocket Studio auf beiden Geräten geöffnet ist, kannst du offline zwei QR-Codes verwenden oder die Codes manuell austauschen.',
+      note: 'Bei einem Scan übermittelt ntfy.sh die verschlüsselte Antwort. Beim Spielen läuft die Verbindung direkt über WLAN. Offline kannst du in Pocket zwei QR-Codes oder manuelle Codes nutzen. Für eine DAW wähle am Computer einen MIDI-Ausgang und auf dem Handy den gekoppelten MIDI-Empfänger.',
+    },
+    internet: {
+      tab: 'Internet-QR', title: 'Über verschiedene Netze spielen', route: 'Internet · Experimentell · Verschlüsselt über EMQX', launch: 'Internet-Kopplung öffnen',
+      steps: [
+        'Öffne unten die Kopplung und aktiviere die Klangbank des Computers. Auf dem Handy kannst du mobile Daten verwenden.',
+        'Wähle in Pocket Studio „Internet-QR“. Scanne den neuen QR-Code mit dem Handy und öffne den Link. Halte die Einladung privat.',
+        'Lass beide Geräte online. Wähle ein Instrument auf dem Handy und spiele ein Pad, um den Klang am Computer zu hören.',
+      ],
+      note: 'Ein öffentlicher Server überträgt die verschlüsselten Spieldaten während der gesamten Sitzung. Die Verzögerung hängt von beiden Netzen ab. Für geringe Latenz im selben Netz wähle WLAN-QR.',
     },
     ble: {
       tab: 'Bluetooth-MIDI', title: 'Pocket Studio mit einer DAW koppeln', route: 'Pocket Studio → Bluetooth-MIDI → DAW-Instrument', launch: 'Bluetooth-/DAW-Kopplung öffnen',
@@ -106,8 +130,8 @@ const profiles = {
 };
 
 const $ = id => document.getElementById(id);
-const tabModes = ['wifi', 'ble', 'pads'];
-const destinations = {wifi:['pocket','pairing'], ble:['pocket','bluetooth'], pads:['gamepad','rumble']};
+const tabModes = ['wifi', 'internet', 'ble', 'pads'];
+const destinations = {wifi:['pocket','pairing'], internet:['pocket','internet'], ble:['pocket','bluetooth'], pads:['gamepad','rumble']};
 let lang = 'en';
 let mode = 'wifi';
 
@@ -134,7 +158,7 @@ function render() {
   $('open').textContent = profile.launch + ' ↗';
   $('open-routing').textContent = language.routing + ' ↗';
   $('open-routing').hidden = mode !== 'pads';
-  // Wi-Fi invitations are created in the receiving Mixer, after choosing an output.
+  // Only the mixer can issue a private invitation for the selected network.
   $('phone').hidden = mode !== 'ble';
   $('scan').textContent = language.scan;
   $('copy').textContent = language.copy;
@@ -157,7 +181,8 @@ for (const tab of document.querySelectorAll('[role=tab]')) {
   tab.addEventListener('click', () => changeMode(tab.dataset.mode));
   tab.addEventListener('keydown', event => {
     const position = tabModes.indexOf(mode);
-    const target = {Home: 0, End: 2, ArrowLeft: (position + 2) % 3, ArrowRight: (position + 1) % 3}[event.key];
+    const n = tabModes.length;
+    const target = {Home: 0, End: n - 1, ArrowLeft: (position + n - 1) % n, ArrowRight: (position + 1) % n}[event.key];
     if (target === undefined) return;
     event.preventDefault();
     changeMode(tabModes[target]);

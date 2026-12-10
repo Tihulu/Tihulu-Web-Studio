@@ -257,11 +257,13 @@ Master volume|Gesamtlautstärke
 Part outputs|Ausgänge der Stimmen
 Pair with a MIDI receiver|Mit einem MIDI-Empfänger koppeln
 Pair over Wi-Fi · QR|Per WLAN koppeln · QR
+Pair phone · Wi-Fi / Internet QR|Telefon koppeln · WLAN- oder Internet-QR
 Receiver MIDI output|MIDI-Ausgang des Empfängers
 Receiver instrument set|Instrument-Set des Empfängers
 Automatic · host name / MIDI program|Automatisch · Spurname / MIDI-Programm
 For a DAW on a Mac, choose an enabled IAC bus here and use it as the DAW track input. Keep the receiver and the phone studio open.|Wähle auf einem Mac hier einen aktiven IAC-Bus und verwende ihn als Eingang der DAW-Spur. Lass den Empfänger und Pocket Studio auf dem Telefon geöffnet.
 Connect MIDI and select the receiving computer’s output first.|Verbinde zuerst MIDI und wähle den Ausgang des empfangenden Computers.
+Connect MIDI and choose an output or enable the computer’s sound bank.|Verbinde MIDI und wähle einen Ausgang oder aktiviere die Klangbank des Computers.
 Preparing connection…|Verbindung wird vorbereitet …
 Waiting for the other device|Warte auf das andere Gerät
 Receiving MIDI|MIDI-Empfang aktiv

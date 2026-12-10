@@ -48,12 +48,19 @@ function trusted(id,e){
   return !!w && w.webContents===e.sender && e.senderFrame===e.sender.mainFrame && correctFile(id,e.senderFrame.url);
 }
 function section(id,part,w) {
-  const selector=({pocket:{pairing:'#pairing',bluetooth:'#daw-pairing'},gamepad:{rumble:'#rumble',routing:'[data-view="routing"]'}})[id]?.[part];
+  const selector=({pocket:{pairing:'#pairing',internet:'#pairing',bluetooth:'#daw-pairing'},gamepad:{rumble:'#rumble',routing:'[data-view="routing"]'}})[id]?.[part];
   if(!selector || w.isDestroyed())return;
   const js=id==='pocket' ? "if(!document.querySelector('#mixer')?.open)document.querySelector('#mixer-open')?.click();" : '';
   const route=part==='routing' ? 'e?.click();' : '';
-  const focus=part==='pairing'
-    ? "e?.scrollIntoView({block:'start'});e?.querySelector('summary')?.focus({preventScroll:true});"
+  // Show the relevant control without starting audio or contacting a relay.
+  // A pending invitation must survive reopening the mixer from Connections.
+  const button=part==='internet'?'#peer-internet':'#peer-quick';
+  const focus=selector==='#pairing'
+    ? `const qr=e?.querySelector('#peer-qr-card:not([hidden])');
+       const target=qr?.querySelector('#peer-link') || e?.querySelector('${button}:enabled') || e?.querySelector('summary');
+       (qr || e)?.scrollIntoView({block:qr?'center':'start'});
+       target?.focus({preventScroll:true});
+       if(!qr)target?.scrollIntoView({block:'nearest'});`
     : "e?.scrollIntoView({block:'center'});e?.focus();";
   w.webContents.executeJavaScript(`(()=>{${js}const e=document.querySelector(${JSON.stringify(selector)});if(e?.tagName==='DETAILS')e.open=true;${route}${focus}})()`).catch(()=>{});
 }

@@ -20,3 +20,9 @@ test('German drum-kit controls distinguish a factory action from a user-supplied
   assert.equal(germanText('Turkish darbuka & tambourine'), 'Türkische Darbuka und Tamburin');
   assert.equal(germanText('Kit saved · House · Save kit'), 'Kit gespeichert · House · Save kit');
 });
+
+test('Pocket pairing describes both network choices and playing without MIDI', () => {
+  assert.equal(germanText('Pair phone · Wi-Fi / Internet QR'), 'Telefon koppeln · WLAN- oder Internet-QR');
+  assert.equal(germanText('Connect MIDI and choose an output or enable the computer’s sound bank.'),
+    'Verbinde MIDI und wähle einen Ausgang oder aktiviere die Klangbank des Computers.');
+});

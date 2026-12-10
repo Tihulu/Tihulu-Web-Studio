@@ -32,8 +32,10 @@ async function checkPocketPairing() {
   const backup=get('peer-backup');
   check(get('peer-quick') && !backup.open && !backup.contains(get('peer-quick')) &&
     backup.contains(get('peer-offer')),'one scan must be the primary action');
-  const required=['peer-scan','peer-image','peer-image-file','peer-manual','peer-paste','peer-accept'];
-  check(required.every(get),'offline controls are missing');
+  const required=['peer-scan','peer-image','peer-image-file','peer-manual','peer-paste','peer-accept',
+    'peer-bank','peer-internet','peer-monitor','peer-bank-name'];
+  check(required.every(get),'missing Wi-Fi, Internet or bank controls');
+  check(get('peer-bank').checked && !get('receiver-output').value,'the sound bank must work without MIDI');
   check(isSecureContext && crypto.subtle && typeof WebSocket==='function','secure APIs are unavailable');
   const codec=await import('./pairing-qr.js');
   const auto=await import('./pairing-auto.js');
@@ -77,6 +79,85 @@ async function checkPocketPairing() {
     await auto.sendAutoReply(await codec.readPairingCode(scanned),answer,auto.readAutoTicket(scanned),{env,signal});
     check(accepted===answer && closed,'reply must decrypt and close the subscription');
   } finally {controller.abort();}
+  return true;
+}
+
+// Two isolated Pocket engines on the packaged origin. The simulated MQTT
+// transport forwards only the encrypted wire frames and never leaves the test.
+async function checkInternetSound() {
+  const check=(v,message)=>{if(!v)throw Error('Internet QR: '+message);};
+  const [network,codec,{PeerSound},{MusicEngine},{MidiPeer}]=await Promise.all([
+    import('./pairing-internet.js'),import('./pairing-qr.js'),import('./peer-sound.js'),import('./music.js'),import('./peer.js'),
+  ]);
+  const sockets=new Set(),failures=[];
+  const env={
+    crypto,isSecureContext,setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window),
+    setInterval:window.setInterval.bind(window),clearInterval:window.clearInterval.bind(window),
+    WebSocket:class {
+      readyState=1; bufferedAmount=0;
+      constructor(url,protocol) {
+        check(url==='wss://broker.emqx.io:8084/mqtt' && protocol==='mqtt','unexpected endpoint');
+        sockets.add(this);queueMicrotask(()=>this.onopen?.());
+      }
+      deliver(bytes){queueMicrotask(()=>this.onmessage?.({data:Uint8Array.from(bytes).buffer}));}
+      send(bytes) {
+        if(bytes[0]===16)return this.deliver([32,2,0,0]);
+        if(bytes[0]===130)return this.deliver([144,3,0,1,0]);
+        if(bytes[0]===192)return this.deliver([208,0]);
+        check(bytes[0]===48,'unexpected MQTT publish flags');
+        const wire=new TextDecoder().decode(bytes);
+        check(!['felt-piano','bouzouki','chords','TI1.'].some(token=>wire.includes(token)),'unencrypted performance data');
+        for(const socket of sockets)if(socket!==this)socket.deliver(bytes);
+      }
+      close(){sockets.delete(this);}
+    },
+  };
+  const wait=async(condition,detail)=>{
+    for(let n=0;n<200;n++) {
+      check(!failures.length,failures[0]);
+      if(condition())return;
+      await new Promise(resolve=>setTimeout(resolve,15));
+    }
+    throw Error('Internet QR timeout: '+detail);
+  };
+  const computer=new MusicEngine(),phone=new MusicEngine();
+  const receiver=new PeerSound(computer),sender=new PeerSound(phone);
+  const opts={env,onState:state=>{if(state==='failed')failures.push(state);}};
+  const host=new MidiPeer({...opts,onSound:data=>receiver.receive(data),onClose:()=>receiver.close()});
+  const client=new MidiPeer({...opts,onBank:enabled=>sender.sendTo(enabled?event=>client.sendSound(event):null)});
+  try {
+    check(await receiver.start() && await phone.start(),'Web Audio is unavailable');
+    host.setBank(true);
+    const invite=await host.internet();
+    const canvas=document.createElement('canvas');
+    await codec.drawPairingQR(canvas,network.internetLink(invite));
+    const link=await codec.decodeQRImage(canvas);
+    check(link?.startsWith(codec.PUBLIC_POCKET_URL+'#internet='),'expected a public mobile link');
+    const ticket=network.readInternetTicket(link);
+    check(ticket===invite,'invalid QR');
+    await client.internet(ticket);
+    await wait(()=>host.state==='connected' && client.state==='connected' && receiver.current,'connection and sound bank');
+    sender.setMonitor(false);
+    const pitches=[60.125,63.875,67];
+    const held=()=>[...computer.remoteAudio._players[0].keys.values()];
+    const matches=patch=>receiver.current?.id===patch && held().length===3 &&
+      held().every(voice=>voice.sound.id===patch && pitches.includes(voice.note));
+    phone.setPartSound('chords','felt-piano');
+    phone.chordOn('desktop-qr',pitches);
+    await wait(()=>matches('felt-piano') && computer.remoteAudio.getLevel()>0,'receiver sound');
+    phone.setPartSound('chords','bouzouki');
+    await wait(()=>matches('bouzouki'),'change held instrument');
+    phone.chordOff('desktop-qr');
+    await wait(()=>!held().length,'note release');
+    phone.chordOn('disconnect-test',[61.25]);
+    await wait(()=>held().length===1,'held note before disconnect');
+    client.close();
+    await wait(()=>host.state==='closed' && !receiver.activeVoiceCount && !computer.remoteAudio,'disconnect');
+  } finally {
+    client.close();host.close();sender.close();receiver.close();
+    phone.panic();phone.seq.stop();
+    await phone.audio.context?.close();
+  }
   return true;
 }
 
@@ -531,9 +612,30 @@ app.whenReady().then(async()=>{
     }
     return false;
   })()`),'Wi-Fi setup must open the receiving Mixer directly');
-  for(const frame of [pocket,pocketFrame])
+  assert.ok(await setup.executeJavaScript(`(() => {
+    const get=id=>document.getElementById(id);
+    get('tab-internet').click();
+    if(!get('phone').hidden || !get('route').textContent.includes('EMQX'))return false;
+    get('open').click();
+    return true;
+  })()`,true),'Internet QR explains relay usage and issues no static invitation');
+  assert.ok(await pocket.executeJavaScript(`(async () => {
+    for(let n=0;n<100;n++) {
+      if(document.getElementById('mixer').open && document.activeElement?.id==='peer-internet') {
+        const idle=document.getElementById('peer-close').disabled && document.getElementById('peer-qr-card').hidden;
+        document.getElementById('mixer-close').click();
+        return idle;
+      }
+      await new Promise(resolve=>setTimeout(resolve,20));
+    }
+    return false;
+  })()`),'Opening Internet QR focuses its button without starting a connection');
+  for(const frame of [pocket,pocketFrame]) {
     assert.ok(await frame.executeJavaScript('('+checkPocketPairing+')()'));
+    assert.ok(await frame.executeJavaScript('('+checkInternetSound+')()',true));
+  }
   console.log('Pocket and Stage passed one-scan encrypted replies using a simulated relay and offline QR round trips.');
+  console.log('Pocket and Stage passed Internet QR with simulated MQTT, live sound-bank switching and microtonal note release.');
   const checkPresetPanel = (frame, name) => frame.executeJavaScript(`(async () => {
     for (let n=0;n<100 && !document.querySelector('#panel-pitch-mode');n++)
       await new Promise(resolve=>setTimeout(resolve,20));
@@ -600,9 +702,13 @@ app.whenReady().then(async()=>{
       return false;
     })()`);
     assert.ok(changed,'Open Pocket MIDI panel follows desktop language ' + language);
+    const internetLabel={tr:'İnternet QR',de:'Internet-QR',en:'Internet QR'}[language];
+    const bankLabel={tr:'ses bankası',de:'Klangbank',en:'sound bank'}[language];
     const localized=await Promise.all([pocket,pocketFrame].map(frame=>frame.executeJavaScript(`(async () => {
       for(let n=0;n<100;n++) {
-        if(document.getElementById('peer-quick').textContent.trim()===${JSON.stringify(connectLabel)})return true;
+        if(document.getElementById('peer-quick').textContent.trim()===${JSON.stringify(connectLabel)} &&
+           document.getElementById('peer-internet').textContent.includes(${JSON.stringify(internetLabel)}) &&
+           document.querySelector('[data-qr-t="bank"]').textContent.includes(${JSON.stringify(bankLabel)}))return true;
         await new Promise(resolve=>setTimeout(resolve,20));
       }
       return false;

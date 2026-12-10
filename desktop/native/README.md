@@ -27,8 +27,8 @@ The prepared instrument snapshot records each source separately:
 
 | Source | Pinned commit |
 | --- | --- |
-| Public instrument snapshot | `93ad3429404e7de2f828a977afaf036fd1cba18c` |
-| Hand songs and shared MIDI panel (`sourceRevision`) | `7dbe2071dd3bbdc057786f08867303088d54d0d3` |
+| Public instrument snapshot | `19a5ce13dee15a3f22d4b2507a1770d4d51cb525` |
+| Hand songs and shared MIDI panel (`sourceRevision`) | `2a1ae9428054363c4006938aa3a511e3ff05904d` |
 | Native song catalogue (`nativeSourceRevision`) | `33741e00779f7290767c12852936c378bb28a33d` |
 | Compiled SwiftUI World tuning catalogue | `2deb55e3ef9c1436d3432c9560e271ca7ebdb50c` |
 | Native fallback (`upstreamSourceRevision`) | `e85cb240e5adbb5e7cef636b3401a967005843f5` |
