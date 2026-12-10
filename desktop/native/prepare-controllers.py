@@ -1,10 +1,13 @@
-"""Install the GameController actuator in the pinned, bundled Swift editor."""
+"""Adapt the pinned Swift editor's world catalogue and GameController actuator."""
+import hashlib
+import json
 import shutil
 import sys
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
-sources = Path(sys.argv[1]) / 'Sources' / 'NoSpeakerStudio'
+studio = Path(sys.argv[1])
+sources = studio / 'Sources' / 'NoSpeakerStudio'
 
 
 def replace(text, old, new):
@@ -12,6 +15,55 @@ def replace(text, old, new):
         raise ValueError(f'Update native controller adapter for source change: {old[:80]}')
     return text.replace(old, new)
 
+
+# Keep the hardware host pinned while compiling the same current world tunings
+# used by its SwiftUI picker and the prepared browser instruments. Validate both
+# Git blob identities before replacing the archived host's catalogue source.
+catalog_pin = json.loads((here / 'world-tuning-source.json').read_text())
+catalog_source = (here / 'WorldTuningLibrary.swift').read_bytes()
+catalog_target = studio / 'Sources' / 'NoSpeakerCore' / 'WorldTuningLibrary.swift'
+
+
+def git_blob(data):
+    return hashlib.sha1(b'blob ' + str(len(data)).encode('ascii') + b'\0' + data).hexdigest()
+
+
+if git_blob(catalog_source) != catalog_pin['blob']:
+    raise ValueError('The desktop world catalogue does not match its pinned native source.')
+if git_blob(catalog_target.read_bytes()) != catalog_pin['hostBlob']:
+    raise ValueError('Review the world catalogue overlay for the pinned native hardware host.')
+catalog_target.write_bytes(catalog_source)
+
+
+# The bundled Hand and Gamepad pages share the same import and search modules.
+# Extend the pinned server with their exact package paths.
+path = studio / 'Sources' / 'NoSpeakerCore' / 'RemotePageRequest.swift'
+text = path.read_text()
+text = replace(text, 'studioWorldScales, rejected', 'studioWorldScales, studioSharedSong(String), rejected')
+text = replace(text, '            } else if gamepadStudio && fields[1] == "/shared/world-scales.js" {', '''            } else if [
+                "/shared/song-import.mjs", "/shared/song-import-core.mjs",
+                "/shared/song-search.mjs", "/shared/song-import.css"
+            ].contains(fields[1]) {
+                asset = .studioSharedSong(String(fields[1].dropFirst()))
+            } else if fields[1] == "/shared/world-scales.js" {''')
+for asset in ('song-repertoire.mjs', 'scale-catalog.mjs'):
+    text = replace(text, f'gamepadStudio && fields[1] == "/camera/{asset}"', f'fields[1] == "/camera/{asset}"')
+path.write_text(text)
+path = studio / 'Sources' / 'NoSpeakerMac' / 'RemoteLoopbackPageServer.swift'
+text = path.read_text()
+text = replace(text, '            case .studioWorldScales:', '''            case .studioSharedSong(let path):
+                guard let directory = Bundle.main.resourceURL,
+                      let data = try? Data(contentsOf: directory.appendingPathComponent(path))
+                else { self.close(id); return }
+                let type = path.hasSuffix(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8"
+                self.respond(id, body: data, type: type, handStudio: true)
+            case .studioWorldScales:''')
+text = replace(text, 'case .studioWorldScales:\n                guard let directory = self.gamepadStudioDirectory,',
+               'case .studioWorldScales:\n                guard let directory = self.gamepadStudioDirectory ?? self.handStudioDirectory,')
+text = replace(text, '''        if handStudio { connectSources = "'self'" }''', r'''        let songImportSource = "https://tihulu.github.io https://api.github.com https://raw.githubusercontent.com"
+        if handStudio { connectSources = "'self' \(songImportSource)" }''')
+text = replace(text, "connect-src 'self'; frame-ancestors", r"connect-src 'self' \(songImportSource); frame-ancestors")
+path.write_text(text)
 
 shutil.copyfile(here / 'StudioControllerMotor.swift', sources / 'StudioControllerMotor.swift')
 path = sources / 'StudioGamepadInput.swift'
@@ -86,10 +138,29 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
             document: document.readyState,
             rumblePanel: !!document.querySelector('#rumble input[name=enabled]'),
             drumPreset: !!document.querySelector('#drum-kit-select option[value=turkish]'),
+            midiPanel: !!document.querySelector('#panel-pitch-mode'),
             midi: typeof navigator.requestMIDIAccess === 'function' && !!window.TihuluStudioMIDI,
             controllers: typeof window.TihuluGamepads?.update === 'function'
           };
-          if (state.rumblePanel && state.drumPreset && state.midi && state.controllers) return 'gamepad-ready';
+          if (state.rumblePanel && state.drumPreset && state.midiPanel && state.midi && state.controllers) {
+            const get = id => document.getElementById(id);
+            const choose = (id, value, event = 'change') => {
+              const field = get(id); field.value = value; field.dispatchEvent(new Event(event));
+            };
+            get('song-presets').click();
+            choose('song-collection', 'all');
+            choose('song-search', 'ayrilik', 'input');
+            choose('song-choice', 'ayriliq');
+            if (get('song-load').disabled) return JSON.stringify({stage:'Ayriliq selection', ...state});
+            get('song-load').click();
+            const saved = JSON.parse(localStorage.getItem('tihulu-gamepad-studio-v1'));
+            const player = saved?.players[saved.selected];
+            const close = (actual, koma) => Number.isFinite(actual) && Math.abs(actual - (57 + 12*koma/53)) < 1e-7;
+            if (player?.worldBank.scale !== 'az.ayriliq-symbtr53' ||
+                !close(player.buttons[4]?.notes?.[1], 17) || !close(player.buttons[3]?.notes?.[1], 48) ||
+                get('bpm').value !== '132') return JSON.stringify({stage:'Ayriliq score cents', ...state});
+            return 'gamepad-ready';
+          }
           await new Promise(resolve => setTimeout(resolve, 150));
         } while (performance.now() < deadline);
         return JSON.stringify({...state, errors:window.__tihuluSmokeErrors || []});
@@ -136,6 +207,34 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
         }
         if (!ready()) return JSON.stringify({stage:'preset controls', ...snapshot()});
         get('openPresets').click();
+        choose('presetGroup', 'all');
+        get('presetSearch').value = 'GULNIHAL';
+        get('presetSearch').dispatchEvent(new Event('input'));
+        if (![...get('presetChoice').options].some(option => option.value === 'yine-bir-gulnihal') ||
+            !get('presetImport').querySelector('[data-song-import-open]')) {
+          return JSON.stringify({stage:'song search and importer', ...snapshot()});
+        }
+        get('presetSearch').value = 'ayrilik';
+        get('presetSearch').dispatchEvent(new Event('input'));
+        choose('presetChoice', 'ayriliq');
+        get('loadPreset').click();
+        const scoreDeadline = performance.now() + 8000;
+        let scoreReady = false;
+        do {
+          const bank = JSON.parse(localStorage.getItem('tihulu.handStudio.fingerBank.v1'));
+          const pitch = note => note ? note.midi + note.cents/100 : NaN;
+          const close = (actual, koma) => Number.isFinite(actual) && Math.abs(actual - (57 + 12*koma/53)) < 1e-7;
+          scoreReady = bank?.scale === 'az.ayriliq-symbtr53' && bank.root === 57 &&
+            close(pitch(bank.definitions?.[4]?.notes?.[1]), 17) &&
+            close(pitch(bank.definitions?.[3]?.notes?.[1]), 48) && get('accompanimentBpm').value === '132' &&
+            !get('presetDialog').open && !get('loadPreset').disabled;
+          if (scoreReady) break;
+          await new Promise(resolve => setTimeout(resolve, 100));
+        } while (performance.now() < scoreDeadline);
+        if (!scoreReady) return JSON.stringify({stage:'Ayriliq score cents', ...snapshot()});
+        get('openPresets').click();
+        get('presetSearch').value = '';
+        get('presetSearch').dispatchEvent(new Event('input'));
         choose('presetGroup', 'popular');
         choose('presetChoice', 'cranberries-zombie');
         get('songWorkspace').click();
@@ -212,6 +311,43 @@ with path.open('a') as entry:
 # page's dedicated rumble settings alongside its existing player preferences.
 path = sources / 'StudioWebPreferences.swift'
 text = path.read_text()
-text = replace(text, "gamepad ? key === 'tihulu-gamepad-studio-v1'", "gamepad ? key === 'tihulu.gamepad.rumble.v1' || key === 'tihulu-gamepad-studio-v1'")
-text = replace(text, '? key == "tihulu-gamepad-studio-v1"', '? key == "tihulu.gamepad.rumble.v1" || key == "tihulu-gamepad-studio-v1"')
+text = replace(text, "gamepad ? key === 'tihulu-gamepad-studio-v1'", "gamepad ? key.startsWith('tihulu-gamepad-panel-') || key === 'tihulu.gamepad.rumble.v1' || key === 'tihulu-gamepad-studio-v1'")
+text = replace(text, '? key == "tihulu-gamepad-studio-v1"', '? key.hasPrefix("tihulu-gamepad-panel-") || key == "tihulu.gamepad.rumble.v1" || key == "tihulu-gamepad-studio-v1"')
+text = replace(text, "(key === 'tihulu.handStudio.fingerBank.v1'", "(key.startsWith('tihulu-hand-panel-') || key === 'tihulu.handStudio.fingerBank.v1'")
+text = replace(text, ': key == "tihulu.handStudio.fingerBank.v1"', ': key.hasPrefix("tihulu-hand-panel-") || key == "tihulu.handStudio.fingerBank.v1"')
+text = replace(text, '    static let handlerName = "studioPreferences"', '''    static let handlerName = "studioPreferences"
+    private static let songImportDefaultsKey = "TihuluInstrument.ImportedSongs.v1"
+    private static let songImportInstallation = UUID().uuidString''')
+text = replace(text, '        let saved = UserDefaults.standard.dictionary(forKey: defaultsKey) as? [String: String] ?? [:]', '''        var saved = UserDefaults.standard.dictionary(forKey: defaultsKey) as? [String: String] ?? [:]
+        let songs = UserDefaults.standard.dictionary(forKey: Self.songImportDefaultsKey) as? [String: String] ?? [:]
+        saved = saved.filter { !$0.key.hasPrefix("tihulu.songImport.v1.") }
+        saved.merge(songs) { _, latest in latest }''')
+text = replace(text, 'const owns = key => gamepad ?', "const owns = key => key.startsWith('tihulu.songImport.v1.') || (gamepad ?")
+text = replace(text, "key.startsWith('tihulu.handStudio.presets.v1.'));", "key.startsWith('tihulu.handStudio.presets.v1.')));")
+text = replace(text, '          const names = () => Object.keys(local).filter(owns);', '''          const names = () => Object.keys(local).filter(owns);
+          const songPrefix = 'tihulu.songImport.v1.';
+          const songStamp = 'tihulu.native.songImport.session';''')
+text = replace(text, '''            for (const [key, value] of Object.entries(saved)) {
+              if (owns(key)) setItem.call(local, key, value);
+            }''', r'''            const restoreSongs = local.getItem(songStamp) !== '\#(Self.songImportInstallation)';
+            if (restoreSongs) {
+              for (const key of names().filter(key => key.startsWith(songPrefix))) removeItem.call(local,key);
+            }
+            for (const [key, value] of Object.entries(saved)) {
+              if (owns(key) && (!key.startsWith(songPrefix) || restoreSongs)) setItem.call(local, key, value);
+            }
+            if (restoreSongs) setItem.call(local,songStamp,'\#(Self.songImportInstallation)');''')
+text = replace(text, '            const name = String(key), text = String(value);', '''            const name = String(key), text = String(value);
+            const song = name.startsWith(songPrefix);
+            const storedKeys = names().filter(key => key.startsWith(songPrefix) === song);''')
+text = replace(text, 'names().length >= 128', 'storedKeys.length >= 128')
+text = replace(text, '        let allowed = studio == "gamepad"', '        let allowed = key.hasPrefix("tihulu.songImport.v1.") || (studio == "gamepad"')
+text = replace(text, '''|| key.hasPrefix("tihulu.handStudio.presets.v1.")
+        guard allowed''', '''|| key.hasPrefix("tihulu.handStudio.presets.v1."))
+        guard allowed''')
+text = replace(text, '''        guard allowed else { return }
+        var saved = UserDefaults.standard.dictionary(forKey: defaultsKey) as? [String: String] ?? [:]''', '''        guard allowed else { return }
+        let destination = key.hasPrefix("tihulu.songImport.v1.") ? Self.songImportDefaultsKey : defaultsKey
+        var saved = UserDefaults.standard.dictionary(forKey: destination) as? [String: String] ?? [:]''')
+text = replace(text, 'UserDefaults.standard.set(saved, forKey: defaultsKey)', 'UserDefaults.standard.set(saved, forKey: destination)')
 path.write_text(text)

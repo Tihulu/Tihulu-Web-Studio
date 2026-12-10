@@ -9,6 +9,7 @@ const {deviceChooser,pairing}=require('./bluetooth.cjs');
 const {createDawPairing}=require('./daw-pairing.cjs');
 const {origin,install}=require('./protocol.cjs');
 const {allowInstrumentMidi}=require('./midi-permissions.cjs');
+const {externalLink}=require('./external-links.cjs');
 const {paths,ids,names,normalizePrefs,fit,tileRects}=require('./workspace.cjs');
 
 const root=path.join(__dirname,'..');
@@ -17,7 +18,7 @@ const files={home:'renderer/index.html',dictation:'dictation/index.html',connect
 const homeURL=id=>pathToFileURL(path.join(root,files[id])).href;
 const correctFile=(id,url)=>url?.split(/[?#]/)[0]===homeURL(id);
 const studioURL=url=>{try {const u=new URL(url);return u.protocol==='tihulu:' && u.host==='studio';}catch{return false;}};
-const isExternal=url=>{try{const u=new URL(url);return u.protocol==='https:' && ['github.com','tihulu.github.io','unsplash.com'].includes(u.hostname);}catch{return false;}};
+const cameraWindows=new Map([[origin+'/'+paths.hand,'hand'],[origin+'/camera/index.html','hand'],[origin+'/'+paths.drums,'drums']]);
 protocol.registerSchemesAsPrivileged([{scheme:'tihulu',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true,codeCache:true}}]);
 if(process.platform==='linux')app.commandLine.appendSwitch('enable-features','WebBluetooth');
 const mac=createMacHost({app,onClose:publish});
@@ -54,7 +55,18 @@ function section(id,part,w) {
   w.webContents.executeJavaScript(`(()=>{${js}const e=document.querySelector(${JSON.stringify(selector)});if(e?.tagName==='DETAILS')e.open=true;${route}e?.scrollIntoView({block:'center'});e?.focus();})()`).catch(()=>{});
 }
 function protect(w,id) {
+  function cameraLink(target) {
+    if(!['hand','drums','stage'].includes(id) || !studioURL(w.webContents.getURL()))return null;
+    const tool=cameraWindows.get(target);
+    return tool && tool!==id ? tool : null;
+  }
+  function openCamera(tool) {
+    open(tool).catch(error=>dialog.showErrorBox(names[tool],error.message));
+  }
+  const isExternal=url=>externalLink(url,!files[id]);
   function navigation(e,target) {
+    const camera=cameraLink(target);
+    if(camera){e.preventDefault();openCamera(camera);return;}
     if((files[id] && correctFile(id,target)) || (!files[id] && studioURL(target)))return;
     e.preventDefault();
     if(isExternal(target))shell.openExternal(target).catch(()=>{});
@@ -63,9 +75,20 @@ function protect(w,id) {
   w.webContents.on('will-redirect',navigation);
   w.webContents.on('will-frame-navigate',event=>{
     if(event.isMainFrame || event.url==='about:blank')return;
+    // The public embed redirects http(s) links into another browser tab. Its
+    // bundled tihulu: links must also leave the mounted Hand frame in place.
+    // Only intercept a camera frame already loaded; initial Stage mounts and
+    // same-instrument reloads still navigate normally.
+    const current=cameraWindows.get(event.frame?.url?.split(/[?#]/)[0]);
+    const camera=id==='stage' && current && cameraLink(event.url);
+    if(camera && camera!==current){event.preventDefault();openCamera(camera);return;}
     if(files[id] || !studioURL(event.url))event.preventDefault();
   });
   w.webContents.setWindowOpenHandler(({url})=>{
+    const camera=cameraLink(url);
+    // Reuse a managed, sandboxed instrument window; never grant a raw popup
+    // arbitrary tihulu: destinations or renderer-supplied window preferences.
+    if(camera){openCamera(camera);return {action:'deny'};}
     if(!files[id] && (id==='gamepad'||id==='stage') && url==='about:blank')
       return {action:'allow',overrideBrowserWindowOptions:{webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,backgroundThrottling:false}}};
     if(isExternal(url))shell.openExternal(url).catch(()=>{});

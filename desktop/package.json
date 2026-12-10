@@ -1,7 +1,7 @@
 {
   "name": "tihulu-desktop-studio",
   "productName": "Tihulu Desktop Studio",
-  "version": "0.1.2",
+  "version": "0.1.8",
   "private": true,
   "description": "Multi-window instruments, MIDI and dictation for the Tihulu Studios.",
   "author": "Tihulu",
@@ -32,7 +32,7 @@
         {"from":"dictation/bin/tihulu-speech","to":"dictation/tihulu-speech"}
       ],
       "extendInfo": {
-        "NSCameraUsageDescription":"Track hand movements and drumsticks in the camera instruments.",
+        "NSCameraUsageDescription":"Track hand movements and drumsticks, or scan the pairing QR you select.",
         "NSMicrophoneUsageDescription":"Record speech when you start dictation.",
         "NSSpeechRecognitionUsageDescription":"Transcribe your recorded speech.",
         "NSBluetoothAlwaysUsageDescription":"Connect the Bluetooth MIDI device you select in Pocket Studio."

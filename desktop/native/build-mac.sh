@@ -29,13 +29,16 @@ path = Path('build-native-editor.sh')
 text = path.read_text()
 line = 'cp NativeEditor.swift "$work/studio/Sources/NoSpeakerStudio/"'
 assert text.count(line) == 1
-path.write_text(text.replace(line, line + '\npython3 "$TIHULU_DESKTOP_SWIFT_VIEWS" "$work/studio"\npython3 "$TIHULU_DESKTOP_RUMBLE_PATCH" "$work/studio"'))
+path.write_text(text.replace(line, line + '\npython3 "$TIHULU_DESKTOP_SWIFT_VIEWS" "$work/studio"\npython3 "$TIHULU_DESKTOP_RUMBLE_PATCH" "$work/studio"\nbash "$TIHULU_DESKTOP_HAND_PREPARE" "$TIHULU_DESKTOP_HAND_MANIFEST" "$work/studio/Resources/gesture-player" "$work/studio/Sources/NoSpeakerMac/RemoteLoopbackPageServer.swift"\npython3 "$TIHULU_DESKTOP_DAW_WORDING" "$work/studio"'))
 PYHOOK
   export TIHULU_DESKTOP_SWIFT_VIEWS="$here/prepare-swift-views.py"
   export TIHULU_DESKTOP_RUMBLE_PATCH="$here/prepare-controllers.py"
+  export TIHULU_DESKTOP_DAW_WORDING="$here/prepare-daw-wording.py"
+  export TIHULU_DESKTOP_HAND_PREPARE="$here/prepare-native-hand.sh"
+  export TIHULU_DESKTOP_HAND_MANIFEST="$here/../instruments/camera/source.json"
   bash build-native-editor.sh "$app"
 )
 node "$here/prepare-native-gamepad.cjs" "$here/../instruments/gamepad-studio" "$app/Contents/Resources/gamepad-studio"
-bash "$here/prepare-native-hand.sh" "$here/../instruments/camera/source.json" "$app/Contents/Resources/gesture-player"
+node "$here/prepare-native-hand.cjs" "$here/../instruments/camera" "$app/Contents/Resources/gesture-player"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"

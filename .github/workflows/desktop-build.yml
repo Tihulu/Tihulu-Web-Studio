@@ -71,6 +71,9 @@ jobs:
       - name: Exercise simultaneous desktop instruments
         if: runner.os == 'Linux'
         run: xvfb-run -a ./node_modules/.bin/electron --no-sandbox --disable-gpu scripts/smoke-desktop.cjs
+      - name: Verify spring pitch gestures and presets in desktop views
+        if: runner.os == 'Linux'
+        run: xvfb-run -a ./node_modules/.bin/electron --no-sandbox --disable-gpu scripts/smoke-pitch-spring.cjs
       - name: Check platform tools and prepare Mac hardware
         if: runner.os == 'macOS'
         run: |
@@ -137,4 +140,4 @@ jobs:
           test -s "$native/Contents/Resources/NativeEditor-Licenses/LICENSE"
           node native/smoke-mac.cjs "$resources"
           xcrun clang -fobjc-arc -framework AppKit ../tools/mac-studio-bridge/verify-editor.m -o "$RUNNER_TEMP/check-editors"
-          "$RUNNER_TEMP/check-editors" "$native/Contents/Frameworks/libMacStudioDeviceEditor.dylib" --verify-mac-studio-editors
+          "$RUNNER_TEMP/check-editors" "$native/Contents/Frameworks/libMacStudioDeviceEditor.dylib" --verify-mac-studio-editors "$native/Contents/Resources/gesture-player/scale-catalog.mjs"
