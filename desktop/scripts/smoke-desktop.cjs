@@ -24,6 +24,62 @@ async function find(fragment) {
   throw Error('Window did not load '+fragment);
 }
 
+// Exercise the packaged QR codec and Chromium's Web Crypto on tihulu://studio.
+// Only the relay is simulated. No invitation, key or MIDI leaves this test.
+async function checkPocketPairing() {
+  const check=(ok,detail)=>{if(!ok)throw Error('Pocket pairing: '+detail);};
+  const get=id=>document.getElementById(id);
+  const backup=get('peer-backup');
+  check(get('peer-quick') && !backup.open && !backup.contains(get('peer-quick')) &&
+    backup.contains(get('peer-offer')),'one scan must be the primary action');
+  const required=['peer-scan','peer-image','peer-image-file','peer-manual','peer-paste','peer-accept'];
+  check(required.every(get),'offline controls are missing');
+  check(isSecureContext && crypto.subtle && typeof WebSocket==='function','secure APIs are unavailable');
+  const codec=await import('./pairing-qr.js');
+  const auto=await import('./pairing-auto.js');
+  const offer='TM1.O.'+'a'.repeat(24)+'.'+btoa('v=0\r\ns=-\r\nt=0 0\r\n').replace(/=/g,'');
+  const answer=offer.replace('TM1.O.','TM1.A.');
+  const link=await codec.pairingLink(offer);
+  check(link.startsWith(codec.PUBLIC_POCKET_URL+'#pair=TQ1.'),'the phone needs a public HTTPS link');
+  const canvas=document.createElement('canvas');
+  await codec.drawPairingQR(canvas,link);
+  const read=await codec.decodeQRImage(canvas);
+  check(read===link && await codec.readPairingCode(read)===offer,'offline QR round trip');
+  let socket,topic,accepted,closed=false;
+  const env={
+    crypto,isSecureContext,setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window),
+    WebSocket:class {
+      constructor(address) {
+        const url=new URL(address);
+        topic=url.pathname.split('/')[1];
+        check(url.origin==='wss://ntfy.sh' && url.pathname==='/'+topic+'/ws','unexpected subscription');
+        socket=this;
+        queueMicrotask(()=>this.onmessage({data:JSON.stringify({event:'open',topic})}));
+      }
+      close(){closed=true;}
+    },
+    async fetch(address,{method,body}) {
+      const url=new URL(address);
+      check(method==='POST' && url.origin==='https://ntfy.sh' && url.pathname==='/'+topic &&
+        url.searchParams.get('cache')==='no' && url.searchParams.get('firebase')==='no','unexpected reply route');
+      check(body.startsWith('TA1.') && !body.includes(answer),'reply must be encrypted');
+      await socket.onmessage({data:JSON.stringify({event:'message',topic,message:body})});
+      return {ok:true};
+    },
+  };
+  const controller=new AbortController(),signal=controller.signal;
+  try {
+    const {ticket}=await auto.createAutoInvite(offer,{env,signal,onAnswer:value=>{accepted=value;},
+      onFailure:reason=>{throw Error('Relay failed: '+reason);}});
+    await codec.drawPairingQR(canvas,link+'&auto='+ticket);
+    const scanned=await codec.decodeQRImage(canvas);
+    check(auto.readAutoTicket(scanned)===ticket,'ticket was lost in the QR');
+    await auto.sendAutoReply(await codec.readPairingCode(scanned),answer,auto.readAutoTicket(scanned),{env,signal});
+    check(accepted===answer && closed,'reply must decrypt and close the subscription');
+  } finally {controller.abort();}
+  return true;
+}
+
 async function playControllerKicks() {
   const get=id=>document.getElementById(id);
   const wait=async(test,label)=>{
@@ -389,21 +445,30 @@ app.whenReady().then(async()=>{
   assert.ok(await checkInstrumentPanel(pocket));
   const pocketFrame = instruments.find(frame => new URL(frame.url).pathname === '/mobile-studio/');
   assert.ok(await checkInstrumentPanel(pocketFrame));
-  // The custom desktop protocol must serve all three lazy QR dependencies,
-  // including when Pocket runs inside Stage. No camera or network is required.
-  const checkOfflinePairing = frame => frame.executeJavaScript(`(async () => {
-    const required = ['peer-scan','peer-image','peer-image-file','peer-manual','peer-paste','peer-accept'];
-    if (!required.every(id => document.getElementById(id))) return false;
-    const codec = await import('./pairing-qr.js');
-    const signal = 'TM1.O.' + 'a'.repeat(24) + '.' + btoa(['v=0','s=-','t=0 0',''].join(String.fromCharCode(13,10))).replace(/=/g,'');
-    const link = await codec.pairingLink(signal);
-    const canvas = document.createElement('canvas');
-    await codec.drawPairingQR(canvas,link);
-    const read = await codec.decodeQRImage(canvas);
-    return read === link && await codec.readPairingCode(read) === signal;
-  })()`);
-  assert.ok(await checkOfflinePairing(pocket));
-  assert.ok(await checkOfflinePairing(pocketFrame));
+  const setup=(await find('/connect/index.html')).webContents;
+  assert.ok(await setup.executeJavaScript(`(() => {
+    const get=id=>document.getElementById(id);
+    if(!get('phone').hidden)return false;
+    get('tab-ble').click();
+    if(get('phone').hidden || !get('phone-url').value.endsWith('#daw-pairing'))return false;
+    get('tab-wifi').click();
+    get('open').click();
+    return get('phone').hidden;
+  })()`,true),'Only Bluetooth shows a static launcher QR');
+  assert.ok(await pocket.executeJavaScript(`(async () => {
+    for(let n=0;n<100;n++) {
+      if(document.getElementById('mixer').open && document.getElementById('pairing').open) {
+        const visible=document.getElementById('peer-quick').getClientRects().length>0;
+        document.getElementById('mixer-close').click();
+        return visible;
+      }
+      await new Promise(resolve=>setTimeout(resolve,20));
+    }
+    return false;
+  })()`),'Wi-Fi setup must open the receiving Mixer directly');
+  for(const frame of [pocket,pocketFrame])
+    assert.ok(await frame.executeJavaScript('('+checkPocketPairing+')()'));
+  console.log('Pocket and Stage passed one-scan encrypted replies using a simulated relay and offline QR round trips.');
   const checkPresetPanel = (frame, name) => frame.executeJavaScript(`(async () => {
     for (let n=0;n<100 && !document.querySelector('#panel-pitch-mode');n++)
       await new Promise(resolve=>setTimeout(resolve,20));
@@ -459,7 +524,7 @@ app.whenReady().then(async()=>{
   assert.equal(await (await find('/gamepad-studio/')).webContents.executeJavaScript("document.querySelector('#rumble').open"),true);
   await call('tile');await call('pin','piano',true);await call('saveLayout');await call('close','piano');await call('restoreLayout');
   assert.equal((await call('state')).tools.find(t=>t.id==='piano').pinned,true);
-  for (const [language, pitchLabel] of [['tr','Perde bükme'], ['de','Pitchbend'], ['en','Pitch bend'], ['de','Pitchbend']]) {
+  for (const [language, pitchLabel, connectLabel] of [['tr','Perde bükme','Telefon bağla'], ['de','Pitchbend','Telefon verbinden'], ['en','Pitch bend','Connect phone'], ['de','Pitchbend','Telefon verbinden']]) {
     await call('language',language);
     const changed = await pocket.executeJavaScript(`(async () => {
       for (let n = 0; n < 100; n++) {
@@ -470,6 +535,14 @@ app.whenReady().then(async()=>{
       return false;
     })()`);
     assert.ok(changed,'Open Pocket MIDI panel follows desktop language ' + language);
+    const localized=await Promise.all([pocket,pocketFrame].map(frame=>frame.executeJavaScript(`(async () => {
+      for(let n=0;n<100;n++) {
+        if(document.getElementById('peer-quick').textContent.trim()===${JSON.stringify(connectLabel)})return true;
+        await new Promise(resolve=>setTimeout(resolve,20));
+      }
+      return false;
+    })()`)));
+    assert.deepEqual(localized,[true,true],'Pocket and Stage pairing follow desktop language '+language);
   }
   assert.equal((await call('state')).language,'de');
   assert.equal(await hand.executeJavaScript("smokeStream.getVideoTracks()[0].readyState"),'live');
