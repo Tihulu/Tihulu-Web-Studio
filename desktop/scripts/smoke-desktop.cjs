@@ -155,6 +155,99 @@ async function checkSongLibrary(kind, importedID) {
   }
   return id;
 }
+
+// Exercise the factory selection and the controls populated from it. These
+// expectations come from the cited SymbTr Koma53 positions, not a second import
+// of the bundled song catalogue: a stale 12-TET default must fail this check.
+async function checkAyriliq(kind, load) {
+  const config={
+    gamepad:['song-presets','song-search','song-collection','song-choice','song-load','bpm'],
+    pocket:['open-pad-library','library-search','library-family','library-item','library-load','tempo'],
+    hand:['openPresets','presetSearch','presetGroup','presetChoice','loadPreset','accompanimentBpm'],
+    piano:['openSongs','songSearch','songCollection','songChoice','loadSong',null]
+  }[kind];
+  const get=id=>document.getElementById(id);
+  const check=(ok,message)=>{if(!ok)throw Error(kind+' Ayriliq: '+message);};
+  const wait=async(test,label)=>{
+    for(let n=0;n<200;n++) {if(test())return;await new Promise(resolve=>setTimeout(resolve,25));}
+    throw Error(kind+' Ayriliq: '+label);
+  };
+  const set=(id,value,event='change')=>{get(id).value=value;get(id).dispatchEvent(new Event(event,{bubbles:true}));};
+  await wait(()=>kind==='hand' ? get('presetGroup')?.options.length>1 : kind==='gamepad'
+    ? Boolean(get(config[0])) : typeof get(config[0])?.onclick==='function','instrument did not initialize');
+  if(kind==='pocket')document.querySelector('[data-tab="chords"]').click();
+  if(load) {
+    get(config[0]).click();
+    await wait(()=>get(config[1])?.closest('dialog')?.open && get(config[2])?.options.length>1,'song dialog did not open');
+    set(config[2],'all');set(config[1],'ayrilik','input');
+    const ids=[...get(config[3]).options].map(option=>option.value);
+    for(const id of ['ayriliq','ayriliq-buselik-score53','ayriliq-bayati-shiraz-12tet'])
+      check(ids.includes(id),'missing searchable score/comparison bank '+id);
+    set(config[3],'ayriliq');
+    check(!get(config[4]).disabled,'main factory song could not load');
+    const tempos=[];const listener=event=>tempos.push(event.detail.bpm);
+    addEventListener('tihulu-song-tempo',listener);
+    try {get(config[4]).click();await wait(()=>tempos.includes(132),'score tempo was not applied');}
+    finally {removeEventListener('tihulu-song-tempo',listener);}
+  }
+  if(config[5] && load)check(Number(get(config[5]).value)===132,'displayed score tempo differs');
+  const scale='az.ayriliq-symbtr53';
+  const expected=[[0,31],[0,13,31],[22,53],[31,48,62],[0,17,31]]
+    .map(chord=>chord.map(koma=>57+12*koma/53));
+  const checkNotes=chords=>{
+    check(Array.isArray(chords) && chords.length===5,'five saved assignments were not retained');
+    chords.forEach((notes,pad)=>{
+      check(Array.isArray(notes) && notes.length===expected[pad].length,'voice count differs on pad '+(pad+1));
+      notes.forEach((pitch,voice)=>check(Number.isFinite(pitch) && Math.abs(pitch-expected[pad][voice])<1e-7,
+        'score pitch changed on pad '+(pad+1)+', voice '+(voice+1)+': '+pitch));
+    });
+  };
+  const saved=key=>JSON.parse(localStorage.getItem(key));
+  if(kind==='piano') {
+    const state=saved('tihulu-scale-piano-v1');
+    check(state.songId==='ayriliq' && state.scale===scale && state.tonic===57,'saved song and keyboard scale disagree');
+    check(get('scale').value===scale && get('tonic').value==='57','keyboard did not restore the score tuning');
+    check(get('songPads').children.length===5,'song pads did not restore');
+    const labels=[...get('songPads').querySelectorAll('small')].map(node=>node.textContent).join(' ');
+    check(labels.includes('−15.094') && labels.includes('−13.208'),'song pads do not display the C-sharp and G-sharp offsets');
+    for(const [pitchClass,cents] of [[1,'−15.094'],[8,'−13.208']]) {
+      // Arrange windows can leave the keyboard at its one-octave layout.
+      const key=[...get('keys').children].find(button=>Number(button.dataset.note)%12===pitchClass);
+      check(key?.getAttribute('aria-label').includes(cents),
+        'keyboard cents differ from the song: '+(key?.getAttribute('aria-label') ?? 'missing pitch class '+pitchClass));
+    }
+  } else if(kind==='pocket') {
+    const state=saved('tihulu-pocket-instrument-v1');
+    check(state.scale===scale && state.activeBank.scale===scale && state.activeBank.tonic===57,'saved pad scale differs');
+    check(get('scale').value===scale,'rendered chord bank did not restore the score scale');
+    checkNotes(expected.map((_,index)=>state.activeBank.pads[index]?.notes));
+    // The normal pad editor reads the active performance bank after reload.
+    get('pad-edit').click();
+    for(const [pad,cents] of [[4,-15.09],[3,-13.21]]) {
+      set('pad-slot',String(pad));
+      const inputs=[...get('voice-rows').querySelectorAll('input')].map(field=>Number(field.value));
+      check(inputs.includes(cents),'pad editor lost the displayed offset '+cents);
+    }
+    get('pad-editor-close').click();
+  } else if(kind==='gamepad') {
+    const state=saved('tihulu-gamepad-studio-v1'),player=state.players[state.selected];
+    check(player.worldBank.scale===scale && player.worldBank.tonic===57,'saved player tuning differs');
+    check(get('world-scale').value===scale,'rendered player bank did not restore the score scale');
+    checkNotes(expected.map((_,index)=>player.buttons[index]?.notes));
+    for(const [pad,pitch] of [[4,expected[4][1]],[3,expected[3][1]]])
+      check(document.querySelector('[data-pad="'+pad+'"] .pad-bottom')?.textContent.includes(String(Number(pitch.toFixed(4)))),
+        'visible player assignment rounded the score pitch on pad '+(pad+1));
+  } else {
+    const state=saved('tihulu.handStudio.fingerBank.v1');
+    check(state.scale===scale && state.root===57 && state.bank==='custom','saved finger-bank tuning differs');
+    check(get('scale').value===scale,'rendered finger bank did not restore the score scale');
+    checkNotes(state.definitions.map(chord=>chord.notes.map(note=>note.midi+note.cents/100)));
+    const cents=[...document.querySelectorAll('input[aria-label$=" cents"]')].map(field=>Number(field.value));
+    for(const pitch of [expected[4][1],expected[3][1]])
+      check(cents.some(value=>Math.abs(value-(pitch-Math.round(pitch))*100)<1e-6),'finger editor lost a contextual sharp offset');
+  }
+  return true;
+}
 app.whenReady().then(async()=>{
   const home=await find('/renderer/index.html');
   const call=(name,...args)=>home.webContents.executeJavaScript(`window.studio[${JSON.stringify(name)}](...${JSON.stringify(args)})`);
@@ -381,6 +474,23 @@ app.whenReady().then(async()=>{
   assert.equal((await call('state')).language,'de');
   assert.equal(await hand.executeJavaScript("smokeStream.getVideoTracks()[0].readyState"),'live');
   await hand.executeJavaScript("smokeStream.getTracks().forEach(t=>t.stop())");
+  // Reload after the background-camera check, so its intentionally live stream
+  // is not destroyed before that separate assertion. The restored Piano window
+  // is looked up again because the layout exercise replaced its WebContents.
+  await call('language','en');
+  for(const [kind,pathname] of [['piano','/scale-piano/'],['pocket','/mobile-studio/'],['gamepad','/gamepad-studio/'],['hand','/camera/']]) {
+    const contents=BrowserWindow.getAllWindows().find(window=>window.webContents.getURL()==='tihulu://studio'+pathname)?.webContents;
+    assert.ok(contents,'Dedicated Ayriliq instrument '+kind);
+    const probe=load=>contents.executeJavaScript('('+checkAyriliq+')('+JSON.stringify(kind)+','+load+')',true);
+    assert.ok(await probe(true),'Factory Ayriliq loads its score tuning in '+kind);
+    const reloaded=new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('Ayriliq reload timed out in '+kind)),10000);
+      contents.once('did-finish-load',()=>{clearTimeout(timer);resolve();});
+    });
+    contents.reload();await reloaded;
+    assert.ok(await probe(false),'Factory Ayriliq retains its exact cents after '+kind+' reload');
+  }
+  console.log('Ayriliq source-derived pitches, contextual C-sharp/G-sharp cents and reload passed in all four instruments.');
   assert.deepEqual(errors,[]);
   console.log('Eight concurrent windows, Air Drums kits, safe Stage links, MIDI/preset panels, shared song imports/search, exact tuning, reference tempos, layout restore, three languages, Pocket routing and background camera passed.');
   app.exit(0);
