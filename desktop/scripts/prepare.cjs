@@ -5,7 +5,7 @@ const os=require('node:os');
 const {execFileSync}=require('node:child_process');
 
 const root=path.join(__dirname,'..');
-const revision='e3f2d456b7286c134cb8e0249ad255fcbd31d35a';
+const revision='84a3e315a2cf5925072238adccaf8ef3eb203765';
 const repo='https://github.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument.git';
 const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'tihulu-studios-'));
 const git=(cwd,...args)=>execFileSync('git',['-C',cwd,...args],{stdio:['ignore','pipe','inherit'],encoding:'utf8'}).trim();
