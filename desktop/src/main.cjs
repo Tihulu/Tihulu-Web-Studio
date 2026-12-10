@@ -50,9 +50,12 @@ function trusted(id,e){
 function section(id,part,w) {
   const selector=({pocket:{pairing:'#pairing',bluetooth:'#daw-pairing'},gamepad:{rumble:'#rumble',routing:'[data-view="routing"]'}})[id]?.[part];
   if(!selector || w.isDestroyed())return;
-  const js=id==='pocket' ? `if(!document.querySelector('#mixer')?.open)document.querySelector('#mixer-open')?.click();${part==='pairing'?"const p=document.querySelector('#pairing');if(p)p.open=true;":''}` : '';
+  const js=id==='pocket' ? "if(!document.querySelector('#mixer')?.open)document.querySelector('#mixer-open')?.click();" : '';
   const route=part==='routing' ? 'e?.click();' : '';
-  w.webContents.executeJavaScript(`(()=>{${js}const e=document.querySelector(${JSON.stringify(selector)});if(e?.tagName==='DETAILS')e.open=true;${route}e?.scrollIntoView({block:'center'});e?.focus();})()`).catch(()=>{});
+  const focus=part==='pairing'
+    ? "e?.scrollIntoView({block:'start'});e?.querySelector('summary')?.focus({preventScroll:true});"
+    : "e?.scrollIntoView({block:'center'});e?.focus();";
+  w.webContents.executeJavaScript(`(()=>{${js}const e=document.querySelector(${JSON.stringify(selector)});if(e?.tagName==='DETAILS')e.open=true;${route}${focus}})()`).catch(()=>{});
 }
 function protect(w,id) {
   function cameraLink(target) {

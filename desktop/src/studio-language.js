@@ -256,7 +256,21 @@ Mirror|Spiegeln
 Master volume|Gesamtlautstärke
 Part outputs|Ausgänge der Stimmen
 Pair with a MIDI receiver|Mit einem MIDI-Empfänger koppeln
+Pair over Wi-Fi · QR|Per WLAN koppeln · QR
 Receiver MIDI output|MIDI-Ausgang des Empfängers
+Receiver instrument set|Instrument-Set des Empfängers
+Automatic · host name / MIDI program|Automatisch · Spurname / MIDI-Programm
+For a DAW on a Mac, choose an enabled IAC bus here and use it as the DAW track input. Keep the receiver and the phone studio open.|Wähle auf einem Mac hier einen aktiven IAC-Bus und verwende ihn als Eingang der DAW-Spur. Lass den Empfänger und Pocket Studio auf dem Telefon geöffnet.
+Connect MIDI and select the receiving computer’s output first.|Verbinde zuerst MIDI und wähle den Ausgang des empfangenden Computers.
+Preparing connection…|Verbindung wird vorbereitet …
+Waiting for the other device|Warte auf das andere Gerät
+Receiving MIDI|MIDI-Empfang aktiv
+Paired MIDI receiver|Gekoppelter MIDI-Empfänger
+Paired. Choose Paired MIDI receiver for the parts you want to send.|Gekoppelt. Wähle für die gewünschten Stimmen den Anschluss „Gekoppelter MIDI-Empfänger“.
+Pairing ended|Kopplung beendet
+Pairing failed. Check the code and use the same local network.|Kopplung fehlgeschlagen. Überprüfe den Code und verbinde beide Geräte mit demselben lokalen Netzwerk.
+Invite received. Create a reply QR to continue.|Einladung empfangen. Erstelle einen Antwort-QR, um fortzufahren.
+Scan this reply in the same receiving window that created the invite. If that window was closed, create a new invite.|Scanne die Antwort im selben Fenster, in dem du die Einladung erstellt hast. Falls du es geschlossen hast, erstelle eine neue Einladung.
 Create invite|Einladung erstellen
 Reply to invite|Auf Einladung antworten
 Accept reply|Antwort annehmen
