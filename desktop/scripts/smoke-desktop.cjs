@@ -125,14 +125,22 @@ async function playSavedDrumKit() {
   const change=(id,value,event='change')=>{
     get(id).value=value;get(id).dispatchEvent(new Event(event,{bubbles:true}));
   };
-  change('penSurface','kit');get('penEdit').click();change('zoneChoice','snare');
+  const styles=new Set([...get('penKitSound').options].map(option=>option.value));
+  if(styles.size<20)throw Error('Air Drums kit bank is incomplete');
+  for(const style of ['studio','house','jazz','hand','brushes','analog808','darbuka','davul','bendir','samba']) {
+    if(!styles.has(style))throw Error('Missing Air Drums kit: '+style);
+  }
+  change('penSurface','kit');change('penKitSound','darbuka');get('penEdit').click();change('zoneChoice','snare');
+  if(new Set([...get('zoneSound').options].map(option=>option.value)).size<80)
+    throw Error('Air Drums percussion library is incomplete');
   change('zoneLevel','50');
   get('drumDynamics').open=true;change('drumCurve','fixed');change('drumFixedVelocity','100','input');
   change('sensitivity','6');change('motionResponse','quiet');
   get('penPresetLibrary').open=true;get('penKitName').value='Electron rehearsal';get('savePenKit').click();
   // Loading a named kit must restore its mix and enter silent edit mode.
-  change('zoneLevel','120');get('loadPenKit').click();
-  const loaded={level:get('zoneLevel').value,editing:get('penEdit').getAttribute('aria-pressed')};
+  change('zoneLevel','120');change('penKitSound','studio');get('loadPenKit').click();
+  const loaded={level:get('zoneLevel').value,editing:get('penEdit').getAttribute('aria-pressed'),
+    kit:get('penKitSound').value,sound:get('zoneSound').value,kick:document.querySelector('#pads .pad').dataset.sound};
   get('enableSound').click();
   for(let n=0;n<200 && document.querySelector('#pads button').disabled;n++)
     await new Promise(resolve=>setTimeout(resolve,25));
@@ -146,6 +154,56 @@ async function playSavedDrumKit() {
   return {loaded,muted,hits:get('drumHitCount').textContent,velocity:get('drumVelocity').value,
     kit:JSON.parse(localStorage.getItem('tihulu.airDrums.savedKits.v1'))[0],
     feel:JSON.parse(localStorage.getItem('tihulu.airDrums.feel.v1'))};
+}
+
+async function playHandChord() {
+  const get=id=>document.getElementById(id);
+  const change=(id,value,type='change')=>{
+    get(id).value=value;get(id).dispatchEvent(new Event(type,{bubbles:true}));
+  };
+  const voices=new Set([...get('tone').options].map(option=>option.value));
+  if(voices.size<52 || get('tone').querySelectorAll('optgroup').length<11)
+    throw Error('Hand sound bank is incomplete');
+  if(new Set([...get('accompanimentKit').options].map(option=>option.value)).size<20)
+    throw Error('Hand drum kit bank is incomplete');
+  for(const id of ['triangle','sine','sawtooth','baglama','kanun','ney','grand-piano','warm-pad']) {
+    if(!voices.has(id))throw Error('Hand instrument missing: '+id);
+  }
+  change('toneSearch','kanun','input');
+  const result=get('toneMatches').querySelector('button[data-tone="kanun"]');
+  if(!result || get('toneMatches').hidden)throw Error('Hand sound search did not find Kanun');
+  result.click();
+  change('accompanimentKit','darbuka');
+  if(get('tone').value!=='kanun' || get('previewChord').disabled)throw Error('Cannot preview the selected Hand sound');
+  // Tap the final output in parallel. A mounted picker and a successful click
+  // alone would not catch a bundled voice that silently fails to sound.
+  const connect=AudioNode.prototype.connect,meters=[];
+  AudioNode.prototype.connect=function(destination,...args) {
+    const result=connect.call(this,destination,...args);
+    if(destination===this.context.destination) {
+      const meter=this.context.createAnalyser();
+      connect.call(this,meter);meters.push(meter);
+    }
+    return result;
+  };
+  let heard=false,chord=false;
+  try {
+    get('previewChord').click();
+    const samples=new Float32Array(2048);
+    for(let n=0;n<200;n++) {
+      await new Promise(resolve=>setTimeout(resolve,25));
+      for(const meter of meters) {
+        meter.getFloatTimeDomainData(samples);
+        if(samples.some(value=>Math.abs(value)>0.0001))heard=true;
+      }
+      if(get('tonePreviewNotes').textContent.includes(' · '))chord=true;
+      if(heard && chord && !get('start').disabled && !get('previewChord').disabled)return true;
+    }
+    throw Error(!heard?'Hand chord preview was silent':!chord?'Hand preview lacked a chord':'Hand chord did not release');
+  } finally {
+    AudioNode.prototype.connect=connect;
+    for(const meter of meters)meter.disconnect();
+  }
 }
 
 async function checkSongLibrary(kind, importedID) {
@@ -295,6 +353,10 @@ async function checkAyriliq(kind, load) {
         'visible player assignment rounded the score pitch on pad '+(pad+1));
   } else {
     const state=saved('tihulu.handStudio.fingerBank.v1');
+    check(get('tone').value==='kanun' && localStorage.getItem('tihulu.handStudio.tone.v1')==='kanun',
+      'song load or reload lost the selected Hand instrument');
+    check(get('accompanimentKit').value==='darbuka' && saved('tihulu.handStudio.accompaniment.v1')?.kit==='darbuka',
+      'song load or reload lost the selected accompaniment kit');
     check(state.scale===scale && state.root===57 && state.bank==='custom','saved finger-bank tuning differs');
     check(get('scale').value===scale,'rendered finger bank did not restore the score scale');
     checkNotes(state.definitions.map(chord=>chord.notes.map(note=>note.midi+note.cents/100)));
@@ -340,21 +402,24 @@ app.whenReady().then(async()=>{
   const windowCount=BrowserWindow.getAllWindows().length;
   await handFrame.executeJavaScript("void window.open('tihulu://studio/camera/unavailable.html','_blank');void window.open('file:///etc/hosts','_blank')",true);
   const drumResult=await drums.executeJavaScript('('+playSavedDrumKit+')()',true);
-  assert.deepEqual(drumResult.loaded,{level:'50',editing:'true'});
+  assert.deepEqual(drumResult.loaded,{level:'50',editing:'true',kit:'darbuka',sound:'darbukaTek',kick:'darbukaDum'});
   assert.equal(drumResult.muted,'0');assert.equal(drumResult.hits,'1');assert.equal(drumResult.velocity,50);
   assert.equal(drumResult.kit.name,'Electron rehearsal');
+  assert.equal(drumResult.kit.kit.voicing,'darbuka');
   assert.deepEqual(drumResult.kit.kit.mixer.snare,{gain:.5,muted:false});
   assert.deepEqual(drumResult.feel,{curve:'fixed',fixed:100,sensitivity:6,response:'quiet'});
   const reloaded=new Promise(resolve=>drums.once('did-finish-load',resolve));
   drums.reload();await reloaded;
   assert.deepEqual(await drums.executeJavaScript(`(() => {
+    const restoredSound=document.getElementById('penKitSound').value;
     document.getElementById('penEdit').click();
     const piece=document.getElementById('zoneChoice');piece.value='snare';piece.dispatchEvent(new Event('change'));
     const kits=document.getElementById('savedPenKit');kits.value='0';document.getElementById('loadPenKit').click();
-    return {name:document.getElementById('penKitName').value,count:kits.options.length,
+    return {restoredSound,stroke:document.getElementById('zoneSound').value,
+      name:document.getElementById('penKitName').value,count:kits.options.length,
       level:document.getElementById('zoneLevel').value,curve:document.getElementById('drumCurve').value,
       fixed:document.getElementById('drumFixedVelocity').value,response:document.getElementById('motionResponse').value};
-  })()`),{name:'Electron rehearsal',count:2,level:'50',curve:'fixed',fixed:'100',response:'quiet'});
+  })()`),{restoredSound:'darbuka',stroke:'darbukaTek',name:'Electron rehearsal',count:2,level:'50',curve:'fixed',fixed:'100',response:'quiet'});
   assert.equal(BrowserWindow.getAllWindows().length,windowCount,'Unknown internal and file popups remain blocked');
   console.log('Air Drums named kit, mix, dynamics, reload and safe Stage/window routing passed.');
   const loadZombie = `(() => {
@@ -543,6 +608,9 @@ app.whenReady().then(async()=>{
       return false;
     })()`)));
     assert.deepEqual(localized,[true,true],'Pocket and Stage pairing follow desktop language '+language);
+    const searchLabel={tr:'Enstrüman ara',de:'Instrumente suchen',en:'Search instruments'}[language];
+    assert.equal(await hand.executeJavaScript("document.getElementById('toneSearch').placeholder"),searchLabel,
+      'Hand instrument search follows desktop language '+language);
   }
   assert.equal((await call('state')).language,'de');
   assert.equal(await hand.executeJavaScript("smokeStream.getVideoTracks()[0].readyState"),'live');
@@ -551,6 +619,7 @@ app.whenReady().then(async()=>{
   // is not destroyed before that separate assertion. The restored Piano window
   // is looked up again because the layout exercise replaced its WebContents.
   await call('language','en');
+  assert.ok(await hand.executeJavaScript('('+playHandChord+')()',true));
   for(const [kind,pathname] of [['piano','/scale-piano/'],['pocket','/mobile-studio/'],['gamepad','/gamepad-studio/'],['hand','/camera/']]) {
     const contents=BrowserWindow.getAllWindows().find(window=>window.webContents.getURL()==='tihulu://studio'+pathname)?.webContents;
     assert.ok(contents,'Dedicated Ayriliq instrument '+kind);
@@ -563,6 +632,7 @@ app.whenReady().then(async()=>{
     contents.reload();await reloaded;
     assert.ok(await probe(false),'Factory Ayriliq retains its exact cents after '+kind+' reload');
   }
+  console.log('Hand kanun chord audio, accompaniment, Air Drums darbuka assignments and reload passed.');
   console.log('Ayriliq source-derived pitches, contextual C-sharp/G-sharp cents and reload passed in all four instruments.');
   assert.deepEqual(errors,[]);
   console.log('Eight concurrent windows, Air Drums kits, safe Stage links, MIDI/preset panels, shared song imports/search, exact tuning, reference tempos, layout restore, three languages, Pocket routing and background camera passed.');

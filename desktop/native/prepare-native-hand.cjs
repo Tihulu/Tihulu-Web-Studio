@@ -13,15 +13,17 @@ async function bundleHand(source, output) {
     throw new Error('The original native Hand player shell has changed.');
   }
   const publicHTML = await fs.readFile(path.join(source,'index.html'),'utf8');
-  let nativeHTML = html;
-  // The archived native shell keeps its controls while sharing the DAW label
-  // and translation key from the current public instrument.
-  const oldOutputLabel = 'MIDI · Logic or another instrument';
+  // The pinned server exposes style.css, which includes the panel stylesheet
+  // below. The standalone native app also links a separate copy.
+  let nativeHTML = html.replace('<link rel="stylesheet" href="./midi-panel.css">','');
+  // The native drum archive also supplies the Hand shell. Its sound picker
+  // and the public player must ship together on the Mac's loopback route.
   const outputLabel = 'MIDI · DAW or hardware instrument';
-  if (!publicHTML.includes(outputLabel) || !nativeHTML.includes(oldOutputLabel)) {
-    throw new Error('Review the native Hand MIDI output label.');
+  for (const marker of [outputLabel,'id="toneSearch"','id="tone"','id="previewChord"','id="accompanimentKit"']) {
+    if (!publicHTML.includes(marker) || !nativeHTML.includes(marker)) {
+      throw new Error('Review the native Hand sound controls: '+marker);
+    }
   }
-  nativeHTML = nativeHTML.replace(oldOutputLabel, outputLabel);
   // Keep the native header, routes and camera shell while bringing the search,
   // import and performance controls along with their updated player module.
   for (const section of [/<dialog id="presetDialog"[\s\S]*?<\/dialog>/,
@@ -37,10 +39,10 @@ async function bundleHand(source, output) {
   const entry = await fs.readFile(path.join(source,'player.mjs'),'utf8');
   if (!entry.includes('mountMidiPanel')) throw new Error('Prepare the current desktop Hand Studio first.');
   const camera = path.resolve(source) + path.sep;
-  await build({
+  const result = await build({
     entryPoints:[path.join(source,'player.mjs')],
     outfile:path.join(output,'player.mjs'),
-    bundle:true, format:'esm', target:'safari16',
+    bundle:true, format:'esm', target:'safari16', metafile:true,
     external:['./performance-timers.mjs','./hand-tracker.mjs','../shared/song-import.mjs','../shared/song-search.mjs'],
     plugins:[{
       name:'native-camera-asset-names',
@@ -56,6 +58,13 @@ async function bundleHand(source, output) {
       }
     }]
   });
+  // This older Swift server only exposes an allowlist of resource URLs.
+  // The voice library must travel inside player.mjs, never as a new fetch.
+  const bundle = Object.values(result.metafile.outputs)[0];
+  if (!Object.entries(bundle.inputs).some(([file, entry]) =>
+      path.basename(file) === 'hand-voices.mjs' && entry.bytesInOutput > 0)) {
+    throw new Error('The native Hand player is missing the instrument sound bank.');
+  }
   // Keep the transport reachable on short desktop screens when the shared
   // panel adds controls above the camera. The native HTML uses the same classes.
   await fs.copyFile(path.join(source,'style.css'),path.join(output,'style.css'));

@@ -27,16 +27,18 @@ The prepared instrument snapshot records each source separately:
 
 | Source | Pinned commit |
 | --- | --- |
-| Public instrument snapshot | `84a3e315a2cf5925072238adccaf8ef3eb203765` |
-| Hand songs and shared MIDI panel (`sourceRevision`) | `733771ee9bc73cee6de173886aa89f550238f4fd` |
-| Native song catalogue (`nativeSourceRevision`) | `2275bffb115b839ed79f9194525c8f0cbaa8832c` |
+| Public instrument snapshot | `93ad3429404e7de2f828a977afaf036fd1cba18c` |
+| Hand songs and shared MIDI panel (`sourceRevision`) | `7dbe2071dd3bbdc057786f08867303088d54d0d3` |
+| Native song catalogue (`nativeSourceRevision`) | `33741e00779f7290767c12852936c378bb28a33d` |
 | Compiled SwiftUI World tuning catalogue | `2deb55e3ef9c1436d3432c9560e271ca7ebdb50c` |
 | Native fallback (`upstreamSourceRevision`) | `e85cb240e5adbb5e7cef636b3401a967005843f5` |
-| Air Drums and paired Air Stick (`airDrumsSourceRevision`) | `7b8beb28b55fde99c1f0ce516369e905b24fbc9d` |
+| Air Drums and paired Air Stick (`airDrumsSourceRevision`) | `33741e00779f7290767c12852936c378bb28a33d` |
 
 Air Drums assets and the paired Air Stick browser templates come from an exact Git revision recorded in the prepared camera manifest. The build selects `airDrumsSourceRevision`, then `upstreamSourceRevision`, then `sourceRevision`, using the first non-null value and requiring a complete 40-character commit ID. A separate Hand panel publication can therefore identify its public source while retaining the native Air Drums source. Before compiling the pinned native editor, the build copies only those paired page/script templates and their Air Drums capability flag. The surrounding native host and its controller, Pocket MIDI and hardware adapters keep their existing source. The template preparation rejects a source that is missing the shared detector or the expected transport guards before writing the target file.
 
 After the native assets are prepared, the build bundles the Hand and Gamepad shared MIDI panels from the prepared public snapshot into the native server's existing resource names. The Hand bundle retains the prepared Air Drums resources and the native camera worker/model paths. Hand and Gamepad panel preferences are included in the native preference bridge. The Hand repertoire dialogs are updated with their player, while its native header and camera shell stay intact. Shared song import and search modules keep their own URLs so the importer stylesheet resolves from the shared directory. Imported songs use a common persistent bank for the two native studios; importing a bank cannot overwrite live changes already made in another open native window.
+
+The Hand player bundles its 52 sounds for offline playback. The native camera server also admits the exact `hand-voices.mjs` asset used by the standalone output module. Both the embedded storage bridge and the native receiver preserve the selected instrument, named Air Drums kits and dynamics across loopback port changes. The packaged Mac checks select Kanun and the darbuka accompaniment kit, then load Ayrılıq and check the retained settings and per-note tuning.
 
 The original SwiftUI editor's **Scales & Tuning → World** picker compiles the separately pinned `WorldTuningLibrary.swift` recorded in `world-tuning-source.json`. Its 100 World tunings join the 16 classical and 17 jazz entries to form the same 133-entry catalogue used by the browser instruments. This updates Turkish / Anatolian and Eastern Rome labels and includes Greek / Bouzouki, Azerbaijani and Georgian references while preserving existing preset IDs and pitches. The native Hand server's unbundled scale catalogue is also refreshed from the prepared public snapshot so shared import controls use the same data. The Mac package check reads the catalogue from the extracted native editor library and compares every ID, group, metadata field and pitch with that installed catalogue, alongside the existing editor-route checks.
 
