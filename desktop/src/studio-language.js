@@ -646,6 +646,124 @@ Find MIDI outputs|MIDI-Ausgänge suchen
 MIDI output to DAW|MIDI-Ausgang zur DAW
 Master built-in volume|Gesamtlautstärke des internen Klangs
 Starting…|Wird gestartet …
+Use bank sound|Bankklang verwenden
+Kit tone|Schlagzeugklang
+Pad instrument|Pad-Instrument
+Built-in sounds only. MIDI uses the instrument on the receiving track.|Nur interne Klänge. MIDI verwendet das Instrument der empfangenden Spur.
+Built-in note sound|Interner Notenklang
+Built-in chord sound|Interner Akkordklang
+Built-in sound for this pad|Interner Klang für dieses Pad
+Player sound|Spielerklang
+Same as notes|Wie Noten
+Use a pad’s pencil to give it a different sound.|Wähle mit dem Stift am Pad einen eigenen Klang aus.
+Choose Built-in or Both to hear these sounds. Set your MIDI instrument in the DAW.|Wähle Intern oder Beides für diese Klänge. Das MIDI-Instrument stellst du in der DAW ein.
+Chord pad sound|Akkord-Pad-Klang
+Follow keyboard|Wie die Klaviatur
+Kit layout|Kit-Belegung
+Cinematic drums|Filmtrommeln
+Choose a layout, then try a different tone with the same pads.|Wähle eine Belegung und probiere mit den gleichen Pads verschiedene Klänge aus.
+Percussion uses MIDI channel 10. Your receiving instrument sets the sound.|Das Schlagzeug verwendet MIDI-Kanal 10. Das empfangende Instrument bestimmt den Klang.
+Classic keys|Klassische Tasten
+Air|Luft
+Classic bass|Klassischer Bass
+Classic synth|Klassischer Synth
+Felt piano|Filzklavier
+FM tine piano|FM-E-Piano
+Hollow-body guitar|Jazzgitarre
+12-string guitar|12-saitige Gitarre
+Tape choir|Bandchor
+Velvet choir|Samtchor
+Cinematic strings|Filmstreicher
+Synth brass|Synth-Bläser
+Neon pad|Neon-Pad
+Kanun · modeled|Kanun · Modell
+Analog lead|Analoger Lead
+Bright piano|Helles Klavier
+Upright piano|Klavier
+Reed electric piano|Zungen-E-Piano
+Harpsichord|Cembalo
+Church organ|Kirchenorgel
+Reed organ|Harmonium
+Accordion|Akkordeon
+Nylon-string guitar|Konzertgitarre
+Steel-string guitar|Westerngitarre
+Muted guitar|Gedämpfte Gitarre
+Harp|Harfe
+Mandolin|Mandoline
+Violin|Violine
+Viola|Bratsche
+String ensemble|Streichensemble
+Flute|Flöte
+Clarinet|Klarinette
+Bassoon|Fagott
+Trumpet|Trompete
+French horn|Waldhorn
+Trombone|Posaune
+Vibraphone|Vibrafon
+Tubular bell|Röhrenglocke
+Fingered electric bass|Gezupfter E-Bass
+Picked electric bass|Plektrum-Bass
+Acoustic bass|Kontrabass
+Glass pad|Glas-Pad
+Soft lead|Sanfter Lead
+Saw ensemble pad|Sägezahn-Pad
+Classic|Klassisch
+Chord textures|Akkordklänge
+Pianos & keys|Klavier und Tasten
+Organs & reeds|Orgeln und Zungeninstrumente
+Turkish instruments|Türkische Instrumente
+Plucked strings|Zupfinstrumente
+Bowed strings|Streicher
+Woodwinds|Holzbläser
+Brass|Blechbläser
+Mallets & bells|Stabspiele und Glocken
+Bass|Bässe
+Synth leads & pads|Synth-Leads und Pads
+Lo-fi|Lo-Fi
+Hip-hop|Hip-Hop
+Jazz brushes|Jazzbesen
+Davul & darbuka|Davul & Darbuka
+Bendir & kudum|Bendir & Kudüm
+Bossa nova|Bossa Nova
+Brush trio|Besen-Trio
+808 · sub & snap|808 · Sub & Snap
+909 · club|909 · Club
+Synthwave · gated|Synthwave · Gated
+Metal · double kick|Metal · Double Bass
+Breakbeat · chopped|Breakbeat · Chopped
+Tabla · bayan & dayan|Tabla · Bayan & Dayan
+Cajón · unplugged|Cajón · Akustik
+Samba · batucada|Samba · Batucada
+Taiko & gong|Taiko & Gong
+Kick|Bassdrum
+Crash|Crash-Becken
+Ride|Ride-Becken
+Pedal hi-hat|Pedal-Hi-Hat
+Ride bell|Ride-Kuppe
+Splash|Splash-Becken
+China|China-Becken
+Brush tap|Besenanschlag
+Brush sweep|Besenwischer
+808 sub kick|808 Sub-Kick
+Punch kick|Druckvolle Kick
+Gated snare|Gated Snare
+Finger snap|Fingerschnipsen
+Synth tom|Synth-Tom
+Woodblock|Holzblock
+Open triangle|Offene Triangel
+Davul mallet|Davul Schlägel
+Davul stick|Davul Stock
+Bendir dum|Bendir Dum
+Bendir tek|Bendir Tek
+Low kudüm|Tiefe Kudüm
+High kudüm|Hohe Kudüm
+Finger cymbals|Fingerzimbeln
+Tabla · bayan|Tabla · Bayan
+Tabla · dayan|Tabla · Dayan
+Cajón bass|Cajón Bass
+Cajón slap|Cajón Slap
+High timbale|Hohe Timbale
+Low taiko|Tiefe Taiko
 `.trim().split('\n').map(line => line.split('|')));
 
   function germanText(source) {
