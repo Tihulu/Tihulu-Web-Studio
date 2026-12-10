@@ -373,7 +373,7 @@ for(const id of ['output-mode','midi-port','midi-channel','route-tuned'])$(id).o
 };
 $('midi-connect').onclick=async()=>{
   try{const p=await engine.connectMIDI();receivePorts(p);notify(p.outputs.length?txt('MIDI connected.','MIDI bağlandı.'):txt('MIDI is enabled. Connect an output device.','MIDI açık. Bir çıkış aygıtı bağla.'));}
-  catch(e){notify(e.code==='unsupported'?txt('This browser does not provide Web MIDI. For Logic, open this page in Chrome and choose an enabled IAC bus.','Bu tarayıcı Web MIDI sunmuyor. Logic için sayfayı Chrome’da aç ve etkin bir IAC portunu seç.'):txt('MIDI could not connect. Check the browser permission and try again.','MIDI bağlanamadı. Tarayıcı iznini kontrol edip tekrar dene.'));}
+  catch(e){notify(e.code==='unsupported'?txt('This browser does not provide Web MIDI. For your DAW, open this page in Chrome and choose an enabled IAC bus.','Bu tarayıcı Web MIDI sunmuyor. DAW için sayfayı Chrome’da aç ve etkin bir IAC portunu seç.'):txt('MIDI could not connect. Check the browser permission and try again.','MIDI bağlanamadı. Tarayıcı iznini kontrol edip tekrar dene.'));}
 };
 $('midi-input').onchange=async e=>{
   const id=e.target.value;

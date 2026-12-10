@@ -14,6 +14,14 @@ async function bundleHand(source, output) {
   }
   const publicHTML = await fs.readFile(path.join(source,'index.html'),'utf8');
   let nativeHTML = html;
+  // The archived native shell keeps its controls while sharing the DAW label
+  // and translation key from the current public instrument.
+  const oldOutputLabel = 'MIDI · Logic or another instrument';
+  const outputLabel = 'MIDI · DAW or hardware instrument';
+  if (!publicHTML.includes(outputLabel) || !nativeHTML.includes(oldOutputLabel)) {
+    throw new Error('Review the native Hand MIDI output label.');
+  }
+  nativeHTML = nativeHTML.replace(oldOutputLabel, outputLabel);
   // Keep the native header, routes and camera shell while bringing the search,
   // import and performance controls along with their updated player module.
   for (const section of [/<dialog id="presetDialog"[\s\S]*?<\/dialog>/,
