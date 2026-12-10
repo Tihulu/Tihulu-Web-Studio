@@ -27,7 +27,7 @@ Practice tempo|Übungstempo
 Loading a built-in song sets the tempo in Pocket, Hand and Gamepad Studio. You can choose a different BPM for all three here.|Wenn du einen integrierten Song lädst, übernehmen Pocket, Hand und Gamepad Studio dessen Tempo. Hier kannst du für alle drei ein anderes Tempo wählen.
 Apply to all three|Für alle drei übernehmen
 MIDI routing|MIDI-Routing
-Choose each instrument’s output in its own panel. For independent parts in Logic, use separate ports or non-overlapping MIDI channels.|Wähle den Ausgang jedes Instruments in seinem Bedienfeld. Verwende für unabhängige Stimmen in Logic separate Anschlüsse oder getrennte MIDI-Kanäle.
+Choose each instrument’s output in its own panel. For independent parts in your DAW, use separate ports or non-overlapping MIDI channels.|Wähle den Ausgang jedes Instruments in seinem Bedienfeld. Verwende für unabhängige Stimmen in deiner DAW separate Anschlüsse oder getrennte MIDI-Kanäle.
 Pads & loops|Pads und Loops
 Camera & gestures|Kamera und Gesten
 Xbox controllers|Xbox-Controller
@@ -137,10 +137,10 @@ Sound & MIDI|Klang und MIDI
 Instrument only|Nur Instrument
 Instrument + MIDI|Instrument + MIDI
 On-screen keyboard|Bildschirmklaviatur
-Connect MIDI to choose a physical keyboard or Logic destination.|Verbinde MIDI, um ein Keyboard oder ein Ziel in Logic auszuwählen.
+Connect MIDI to choose a physical keyboard or DAW destination.|Verbinde MIDI, um ein Keyboard oder ein DAW-Ziel auszuwählen.
 Tuning edits are saved on this device.|Änderungen an der Stimmung werden auf diesem Gerät gespeichert.
 Kanun recording credits|Mitwirkende der Kanun-Aufnahmen
-Test tuning in Logic|Stimmung in Logic testen
+Test tuning in DAW|Stimmung in der DAW testen
 Listen to two A notes from your MIDI instrument. The second should be 40 cents higher. Release your keys and sustain pedal first.|Höre zwei A-Töne deines MIDI-Instruments an. Der zweite sollte 40 Cent höher klingen. Lass vorher Tasten und Haltepedal los.
 Key tuning|Tastenstimmung
 Physical key|Physische Taste
@@ -299,7 +299,7 @@ Play with|Spielen mit
 Scale collection|Tonleitersammlung
 Scale or makam|Tonleiter oder Makam
 This device · synth|Dieses Gerät · Synthesizer
-MIDI · Logic or another instrument|MIDI · Logic oder ein anderes Instrument
+MIDI · DAW or hardware instrument|MIDI · DAW oder Hardware-Instrument
 Test synth sound|Synthesizer testen
 Triangle|Dreieck
 Sine|Sinus
@@ -641,9 +641,9 @@ Your band, your session|Deine Band, deine Sitzung
 Mappings are automatically saved in this browser.|Zuweisungen werden auf diesem Gerät automatisch gespeichert.
 Name your player|Spieler benennen
 Player / instrument name|Spieler- oder Instrumentenname
-Apply Logic jam|Logic-Jam übernehmen
+Apply DAW jam|DAW-Jam übernehmen
 Find MIDI outputs|MIDI-Ausgänge suchen
-MIDI output to Logic|MIDI-Ausgang zu Logic
+MIDI output to DAW|MIDI-Ausgang zur DAW
 Master built-in volume|Gesamtlautstärke des internen Klangs
 Starting…|Wird gestartet …
 `.trim().split('\n').map(line => line.split('|')));
