@@ -2,6 +2,7 @@
 #import <AppKit/AppKit.h>
 #include <dlfcn.h>
 #include <math.h>
+#include <float.h>
 #include <string.h>
 
 static NSString *catalogDifference(id snapshot, id expectedValue) {
@@ -92,6 +93,85 @@ static BOOL verifyCompiledCatalog(void *library, const char *catalogPath) {
     return YES;
 }
 
+// NSJSONSerialization can produce decimal and binary NSNumbers for the same
+// recipe. Compare the actual finite Double values to a few representable steps.
+// Preserve dictionary keys, array order, labels, nulls, and all numeric fields.
+static NSString *soundDifference(id actual, id expected, NSString *path) {
+    if (!actual || !expected) return [path stringByAppendingString:@" missing field"];
+    if ([expected isKindOfClass:NSDictionary.class] && [actual isKindOfClass:NSDictionary.class]) {
+        NSDictionary *left = actual, *right = expected;
+        for (NSString *key in right) {
+            NSString *difference = soundDifference(left[key], right[key],
+                [path stringByAppendingFormat:@".%@", key]);
+            if (difference) return difference;
+        }
+        for (NSString *key in left) {
+            if (!right[key]) return [path stringByAppendingFormat:@".%@ unexpected field", key];
+        }
+        return nil;
+    }
+    if ([expected isKindOfClass:NSArray.class] && [actual isKindOfClass:NSArray.class]) {
+        NSArray *left = actual, *right = expected;
+        if (left.count != right.count)
+            return [path stringByAppendingFormat:@" count %lu != %lu",
+                    (unsigned long)left.count, (unsigned long)right.count];
+        for (NSUInteger i = 0; i < right.count; i++) {
+            NSString *difference = soundDifference(left[i], right[i],
+                [path stringByAppendingFormat:@"[%lu]", (unsigned long)i]);
+            if (difference) return difference;
+        }
+        return nil;
+    }
+    if ([expected isKindOfClass:NSNumber.class] && [actual isKindOfClass:NSNumber.class]) {
+        if (CFGetTypeID((__bridge CFTypeRef)actual) == CFBooleanGetTypeID() ||
+            CFGetTypeID((__bridge CFTypeRef)expected) == CFBooleanGetTypeID())
+            return [path stringByAppendingString:@" expected a number, got a boolean"];
+        double a = [actual doubleValue], b = [expected doubleValue];
+        if (isfinite(a) && isfinite(b) && fabs(a - b) <= 4 * DBL_EPSILON * fmax(fabs(a), fabs(b))) return nil;
+        return [path stringByAppendingFormat:@" compiled %.17g != installed %.17g", a, b];
+    }
+    if ([actual isEqual:expected]) return nil;
+    return [path stringByAppendingFormat:@" compiled %@ != installed %@", actual, expected];
+}
+
+static BOOL verifyCompiledSounds(void *library, const char *catalogPath) {
+    void *(*copySounds)(void) = dlsym(library, "tihulu_mac_copy_scale_sounds_json");
+    if (!copySounds) { fprintf(stderr, "Missing native Scale sound export\n"); return NO; }
+    NSData *compiled = (__bridge_transfer NSData *)copySounds();
+    NSData *bundled = [NSData dataWithContentsOfFile:[NSString stringWithUTF8String:catalogPath]];
+    if (!compiled || !bundled) { fprintf(stderr, "Cannot read Scale sound catalogs\n"); return NO; }
+    NSDictionary *actual = [NSJSONSerialization JSONObjectWithData:compiled options:0 error:NULL];
+    NSDictionary *expected = [NSJSONSerialization JSONObjectWithData:bundled options:0 error:NULL];
+    if (![actual isKindOfClass:NSDictionary.class] || ![expected isKindOfClass:NSDictionary.class] ||
+        ![actual[@"presets"] isKindOfClass:NSArray.class] || [actual[@"presets"] count] != 96 ||
+        ![actual[@"groups"] isKindOfClass:NSArray.class] || [actual[@"groups"] count] != 14) {
+        fprintf(stderr, "Invalid compiled Scale catalog or wrong preset/bank count\n");
+        return NO;
+    }
+    NSString *difference = soundDifference(actual, expected, @"scale");
+    if (difference) {
+        fprintf(stderr, "Compiled Scale catalog mismatch at %s\n", difference.UTF8String);
+        return NO;
+    }
+    // Alter a copy of an actual patch and a recording, never the installed files.
+    NSMutableDictionary *probe = [NSJSONSerialization JSONObjectWithData:compiled
+        options:NSJSONReadingMutableContainers error:NULL];
+    NSMutableDictionary *patch = [probe[@"presets"] firstObject];
+    NSMutableDictionary *root = [probe[@"sampleBanks"][@"kanun"] firstObject];
+    NSString *oldID = patch[@"id"];
+    patch[@"id"] = @"wrong-preset";
+    BOOL wrongID = [soundDifference(probe, expected, @"scale") hasPrefix:@"scale.presets[0].id "];
+    patch[@"id"] = oldID;
+    root[@"midi"] = @([root[@"midi"] doubleValue] + 0.00001);
+    BOOL wrongPitch = [soundDifference(probe, expected, @"scale") hasPrefix:@"scale.sampleBanks.kanun[0].midi "];
+    if (!wrongID || !wrongPitch || !soundDifference(@YES, @1, @"boolean")) {
+        fprintf(stderr, "The Scale comparison accepted an altered ID, recording pitch or type\n");
+        return NO;
+    }
+    puts("Verified all 96 compiled Scale patches, 14 banks and 18 recording roots. Wrong ID and pitch rejected.");
+    return YES;
+}
+
 static BOOL hasRenderedMarker(NSView *view, NSString *identifier) {
     if (!view || view.isHiddenOrHasHiddenAncestor) return NO;
     if ([view.identifier isEqual:identifier] && !NSIsEmptyRect(view.bounds)) return YES;
@@ -115,16 +195,17 @@ static NSWindow *findEditor(NSArray<NSString *> *markers) {
 
 int main(int argc, const char **argv) {
     @autoreleasepool {
-        if (argc != 4 || strcmp(argv[2], "--verify-mac-studio-editors") != 0) return 2;
+        if (argc != 5 || strcmp(argv[2], "--verify-mac-studio-editors") != 0) return 2;
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
         [NSApp finishLaunching];
         void *library = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
         if (!library) { fprintf(stderr, "%s\n", dlerror()); return 1; }
-        if (!verifyCompiledCatalog(library, argv[3])) return 1;
+        if (!verifyCompiledCatalog(library, argv[3]) || !verifyCompiledSounds(library, argv[4])) return 1;
         int32_t (*openEditor)(int32_t) = dlsym(library, "tihulu_mac_open_device_editor");
         void (*closeEditor)(void) = dlsym(library, "tihulu_mac_close_device_editor");
-        if (!openEditor || !closeEditor) return 1;
+        int32_t (*verifyShortcuts)(void) = dlsym(library, "tihulu_mac_verify_editor_shortcuts");
+        if (!openEditor || !closeEditor || !verifyShortcuts) return 1;
         NSArray *routes = @[
             @[@"studio.layout.page-touch", @"studio.layout.surface-Trackpad"],
             @[@"studio.layout.page-touch", @"studio.layout.surface-Magic Mouse"],
@@ -146,7 +227,12 @@ int main(int argc, const char **argv) {
             closeEditor();
             if (window.visible) { fprintf(stderr, "Route %d stayed open after closing\n", route); return 1; }
         }
+        if (verifyShortcuts() != 1) {
+            fprintf(stderr, "Detached instrument stop shortcuts or owned-window cleanup failed\n");
+            return 1;
+        }
         puts("Verified all five original SwiftUI editor routes, selected surfaces and expanded device controls.");
+        puts("Verified detached Scale Escape/Command-period, unrelated-window isolation and owner-close cleanup.");
         return 0;
     }
 }

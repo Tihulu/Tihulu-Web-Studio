@@ -23,7 +23,7 @@ begin = text.index('    private var sessionPanel: some View {')
 end = text.index('    private var sessionSoundSummary:', begin)
 panel = text[begin:end]
 groups = [
-    ('desktopSessionOverview', 'Text(setupDevice == .lidar'),
+    ('desktopSessionOverview', 'if setupDevice == .lidar'),
     ('desktopControllerBindings', 'DisclosureGroup("Input details'),
     ('desktopSessionOutput', 'gamepadOutputPanel'),
     ('desktopCameraSetup', 'if physical && syntheticSource != .camera'),

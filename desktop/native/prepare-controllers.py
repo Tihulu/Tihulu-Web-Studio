@@ -39,7 +39,7 @@ catalog_target.write_bytes(catalog_source)
 # Extend the pinned server with their exact package paths.
 path = studio / 'Sources' / 'NoSpeakerCore' / 'RemotePageRequest.swift'
 text = path.read_text()
-text = replace(text, 'studioWorldScales, rejected', 'studioWorldScales, studioSharedSong(String), rejected')
+text = replace(text, 'studioWorldScales, published(PublishedStudioAsset), rejected', 'studioWorldScales, studioSharedSong(String), published(PublishedStudioAsset), rejected')
 text = replace(text, '            } else if gamepadStudio && fields[1] == "/shared/world-scales.js" {', '''            } else if [
                 "/shared/song-import.mjs", "/shared/song-import-core.mjs",
                 "/shared/song-search.mjs", "/shared/song-import.css"
@@ -62,7 +62,11 @@ text = replace(text, 'case .studioWorldScales:\n                guard let direct
                'case .studioWorldScales:\n                guard let directory = self.gamepadStudioDirectory ?? self.handStudioDirectory,')
 text = replace(text, '''        if handStudio { connectSources = "'self'" }''', r'''        let songImportSource = "https://tihulu.github.io https://api.github.com https://raw.githubusercontent.com"
         if handStudio { connectSources = "'self' \(songImportSource)" }''')
-text = replace(text, "connect-src 'self'; frame-ancestors", r"connect-src 'self' \(songImportSource); frame-ancestors")
+for policy in (
+    "        let gamepadPolicy = \"default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\"",
+    "        let publishedPolicy = \"default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\"",
+):
+    text = replace(text, policy, policy.replace("connect-src 'self';", r"connect-src 'self' \(songImportSource);"))
 path.write_text(text)
 
 shutil.copyfile(here / 'StudioControllerMotor.swift', sources / 'StudioControllerMotor.swift')
@@ -114,11 +118,11 @@ text = path.read_text()
 text = replace(text, '            scripts.addUserScript(WKUserScript(source: StudioGamepadInput.pageAdapter',
                '''            scripts.addScriptMessageHandler(self, contentWorld: .page, name: "tihuluRumble")
             scripts.addUserScript(WKUserScript(source: StudioGamepadInput.pageAdapter''')
-text = replace(text, '        if message.name == "tihuluStudioWindow", studio == .camera,', '''        if message.name == "tihuluRumble", studio == .gamepad {
+text = replace(text, '        } else if message.name == "tihuluStudioWindow", studio == .camera,', '''        } else if message.name == "tihuluRumble", studio == .gamepad {
             let body = message.body as? [String: Any]
             replyHandler(body.flatMap { gamepads?.drive($0) } ?? false, nil)
         } else if message.name == "tihuluStudioWindow", studio == .camera,''')
-text = replace(text, '["tihuluMIDI", "tihuluStudioWindow", StudioWebPreferences.handlerName]', '["tihuluMIDI", "tihuluStudioWindow", "tihuluRumble", StudioWebPreferences.handlerName]')
+text = replace(text, '["tihuluMIDI", "tihuluStudioWindow", "tihuluPocketPairing", StudioWebPreferences.handlerName]', '["tihuluMIDI", "tihuluStudioWindow", "tihuluPocketPairing", "tihuluRumble", StudioWebPreferences.handlerName]')
 text = replace(text, '    static func closeAll() {', '''    static func syncGamepadLanguage() {
         let language = UserDefaults.standard.string(forKey: "DesktopWorkspaceLanguage") ?? "en"
         windows[.gamepad]?.emit("window.dispatchEvent(new CustomEvent('tihulu-desktop-language',{detail:lang}))", arguments:["lang":language])
@@ -147,6 +151,19 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
             const choose = (id, value, event = 'change') => {
               const field = get(id); field.value = value; field.dispatchEvent(new Event(event));
             };
+            // The fourth player has pitched pads by default. Inspect the
+            // actual esbuild bundle, then restore the player for the song test.
+            const selected = document.querySelector('[data-select-player][aria-pressed="true"]')?.dataset.selectPlayer;
+            document.querySelector('[data-select-player="3"]').click();
+            for (const field of ['note-sound-3', 'chord-sound-3']) {
+              const menu = get(field);
+              const ids = new Set(Array.from(menu?.options || [], option => option.value).filter(Boolean));
+              if (ids.size !== 110 || menu.querySelectorAll('optgroup').length !== 16 || ids.has('kanun-sampled') ||
+                  !['cumbus','tulum','felt-piano','felt-grand','kalimba','kalimba-bright','bouzouki','bouzouki-warm'].every(id => ids.has(id))) {
+                return JSON.stringify({stage:'Shared pad instruments', field, count:ids.size, ...state});
+              }
+            }
+            document.querySelector('[data-select-player="' + (selected ?? '0') + '"]').click();
             get('song-presets').click();
             choose('song-collection', 'all');
             choose('song-search', 'ayrilik', 'input');
@@ -285,10 +302,11 @@ text = replace(text, '    private func setNotice(_ message: String, retry: Bool)
             let prefix = retry ? "gamepad-error: " : "Gamepad window: "
             output.write(Data((prefix + message + "\n").utf8))
         }''')
-text = replace(text, '        guard webView === view, activeDocument, studio == .gamepad else { return }',
+text = replace(text, '''        guard webView === view, activeDocument else { return }
+        if studio == .pocket { revealPocketMIDIPanel(finishedLoading: true); return }''',
                '''        guard webView === view, activeDocument else { return }
         if Self.verifyingGamepad && studio == .camera { verifyHandTempo(webView) }
-        guard studio == .gamepad else { return }''')
+        if studio == .pocket { revealPocketMIDIPanel(finishedLoading: true); return }''')
 text = replace(text, '        input.start()', '''        input.start()
         Self.syncGamepadLanguage()
         if Self.verifyingGamepad { verifyGamepadWindow(webView) }''')
@@ -311,10 +329,10 @@ with path.open('a') as entry:
 # page's dedicated rumble settings alongside its existing player preferences.
 path = sources / 'StudioWebPreferences.swift'
 text = path.read_text()
-text = replace(text, "gamepad ? key === 'tihulu-gamepad-studio-v1'", "gamepad ? key.startsWith('tihulu-gamepad-panel-') || key === 'tihulu.gamepad.rumble.v1' || key === 'tihulu-gamepad-studio-v1'")
-text = replace(text, '? key == "tihulu-gamepad-studio-v1"', '? key.hasPrefix("tihulu-gamepad-panel-") || key == "tihulu.gamepad.rumble.v1" || key == "tihulu-gamepad-studio-v1"')
-text = replace(text, "(key === 'tihulu.handStudio.fingerBank.v1'", "(key.startsWith('tihulu-hand-panel-') || key === 'tihulu.handStudio.fingerBank.v1'")
-text = replace(text, ': key == "tihulu.handStudio.fingerBank.v1"', ': key.hasPrefix("tihulu-hand-panel-") || key == "tihulu.handStudio.fingerBank.v1"')
+text = replace(text, '["tihulu-gamepad-studio-v1"] + panel + nativePanel, ["tihulu-input-v1:", "tihulu-gamepad-song-v1:"]',
+               '["tihulu-gamepad-studio-v1", "tihulu.gamepad.rumble.v1"] + panel + nativePanel, ["tihulu-input-v1:", "tihulu-gamepad-song-v1:", "tihulu-gamepad-panel-"]')
+text = replace(text, '["tihulu.handStudio.helpers.v1.", "tihulu.handStudio.presets.v1."]',
+               '["tihulu.handStudio.helpers.v1.", "tihulu.handStudio.presets.v1.", "tihulu-hand-panel-"]')
 text = replace(text, '    static let handlerName = "studioPreferences"', '''    static let handlerName = "studioPreferences"
     private static let songImportDefaultsKey = "TihuluInstrument.ImportedSongs.v1"
     private static let songImportInstallation = UUID().uuidString''')
@@ -322,8 +340,8 @@ text = replace(text, '        let saved = UserDefaults.standard.dictionary(forKe
         let songs = UserDefaults.standard.dictionary(forKey: Self.songImportDefaultsKey) as? [String: String] ?? [:]
         saved = saved.filter { !$0.key.hasPrefix("tihulu.songImport.v1.") }
         saved.merge(songs) { _, latest in latest }''')
-text = replace(text, 'const owns = key => gamepad ?', "const owns = key => key.startsWith('tihulu.songImport.v1.') || (gamepad ?")
-text = replace(text, "key.startsWith('tihulu.handStudio.presets.v1.'));", "key.startsWith('tihulu.handStudio.presets.v1.')));")
+text = replace(text, 'const owns = key => exact.includes(key) || prefixes.some(prefix => key.startsWith(prefix));',
+               "const owns = key => key.startsWith('tihulu.songImport.v1.') || exact.includes(key) || prefixes.some(prefix => key.startsWith(prefix));")
 text = replace(text, '          const names = () => Object.keys(local).filter(owns);', '''          const names = () => Object.keys(local).filter(owns);
           const songPrefix = 'tihulu.songImport.v1.';
           const songStamp = 'tihulu.native.songImport.session';''')
@@ -341,12 +359,8 @@ text = replace(text, '            const name = String(key), text = String(value)
             const song = name.startsWith(songPrefix);
             const storedKeys = names().filter(key => key.startsWith(songPrefix) === song);''')
 text = replace(text, 'names().length >= 128', 'storedKeys.length >= 128')
-text = replace(text, '        let allowed = studio == "gamepad"', '        let allowed = key.hasPrefix("tihulu.songImport.v1.") || (studio == "gamepad"')
-text = replace(text, '''|| key.hasPrefix("tihulu.handStudio.presets.v1.")
-        guard allowed''', '''|| key.hasPrefix("tihulu.handStudio.presets.v1."))
-        guard allowed''')
-text = replace(text, '''        guard allowed else { return }
-        var saved = UserDefaults.standard.dictionary(forKey: defaultsKey) as? [String: String] ?? [:]''', '''        guard allowed else { return }
+text = replace(text, '''        guard rules.exact.contains(key) || rules.prefixes.contains(where: key.hasPrefix) else { return }
+        var saved = UserDefaults.standard.dictionary(forKey: defaultsKey) as? [String: String] ?? [:]''', '''        guard key.hasPrefix("tihulu.songImport.v1.") || rules.exact.contains(key) || rules.prefixes.contains(where: key.hasPrefix) else { return }
         let destination = key.hasPrefix("tihulu.songImport.v1.") ? Self.songImportDefaultsKey : defaultsKey
         var saved = UserDefaults.standard.dictionary(forKey: destination) as? [String: String] ?? [:]''')
 text = replace(text, 'UserDefaults.standard.set(saved, forKey: defaultsKey)', 'UserDefaults.standard.set(saved, forKey: destination)')

@@ -62,6 +62,9 @@ async function verifyGamepad(parent) {
   });
 }
 (async () => {
+  const nativeParent = resources ? path.join(resources,'native') : path.join(desktop,'native','build');
+  const {verifyScaleBank} = require('./verify-scale-bank.cjs');
+  verifyScaleBank(path.join(nativeParent,'Tihulu Mac Studio.app','Contents','Resources'));
   const host = createMacHost({app,resources});
   assert.ok(host.available(), 'Build the Mac Studio module first');
   try {
@@ -71,7 +74,7 @@ async function verifyGamepad(parent) {
     await host.open('de','lid');
   } finally { await host.close(); }
   assert.ok(!host.isOpen());
-  await verifyGamepad(resources ? path.join(resources,'native') : path.join(desktop,'native','build'));
+  await verifyGamepad(nativeParent);
   const {createDawPairing}=require('../src/daw-pairing.cjs');
   const pair=createDawPairing({app,resources});
   try { await pair.open(); console.log('The system Bluetooth MIDI configuration window opened from the Mac bundle.'); }

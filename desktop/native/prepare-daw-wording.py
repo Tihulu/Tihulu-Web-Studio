@@ -6,55 +6,16 @@ import sys
 
 def prepare(studio):
     sources = Path(studio) / "Sources"
+    # The editor now supplies its own DAW labels. The older paired Air Stick
+    # templates are copied in after the editor, so only they still need a patch.
+    for name, marker in (
+        ("NoSpeakerCore/HapticTypes.swift", 'case .midi: "MIDI / DAW"'),
+        ("NoSpeakerCore/QuickWorkspace.swift", 'self == .logic ? "DAW Instrument" : rawValue'),
+        ("NoSpeakerStudio/ContentView.swift", 'GroupBox("DAW MIDI Out")'),
+    ):
+        if (sources / name).read_text(encoding="utf-8").count(marker) != 1:
+            raise ValueError(f"Review native DAW label from the editor: {name}: {marker}")
     replacements = {
-        "NoSpeakerCore/HapticTypes.swift": [
-            ('        case .mapping: "Play Setup"',
-             '        case .mapping: "Play Setup"\n        case .midi: "MIDI / DAW"', 1),
-        ],
-        "NoSpeakerCore/QuickWorkspace.swift": [
-            ('    public var id: String { rawValue }',
-             '    public var id: String { rawValue }\n'
-             '    public var displayTitle: String { self == .logic ? "DAW Instrument" : rawValue }', 1),
-        ],
-        "NoSpeakerCore/MusicianQuickStart.swift": [
-            ("Mac camera → Logic notes", "Mac camera → DAW notes", 1),
-            ("Mac camera → Logic keyboard Helper", "Mac camera → DAW keyboard Helper", 1),
-            ("Phone or tablet → Logic over LAN", "Phone or tablet → DAW over LAN", 1),
-            ("In Logic, arm a software instrument", "In your DAW, arm a software instrument", 1),
-            ("Arm one Logic software instrument with MIDI In Port set to All so it receives both sources.",
-             "Enable both MIDI inputs on one DAW instrument track so it receives the keyboard and camera controls.", 1),
-        ],
-        "NoSpeakerStudio/ContentView.swift": [
-            ("template.rawValue", "template.displayTitle", 4),
-            ('launch("Logic / DAW Setup"', 'launch("DAW Setup"', 1),
-            ('GroupBox("Logic Pro / DAW MIDI Out")', 'GroupBox("DAW MIDI Out")', 1),
-            ("Logic MIDI Input:", "DAW MIDI Input:", 1),
-            ("In Logic Pro, use a drum instrument/kit", "In your DAW, use a drum instrument/kit", 1),
-            ("receiver bend range set in Logic.", "receiver bend range set in your DAW.", 1),
-            ('title: "MIDI / Logic Pro"', 'title: "MIDI / DAW"', 1),
-            ("CoreMIDI / Logic Pro bridge", "CoreMIDI / DAW bridge", 1),
-            ("MIDI / Logic", "MIDI / DAW", 2),
-            ("Route a Logic Pro, Ableton Live, hardware keyboard or other MIDI source here",
-             "Route your DAW, hardware keyboard or other MIDI source here", 1),
-            ("load a compatible drum kit in Logic Pro", "load a compatible drum kit in your DAW", 1),
-            ("local playing or Logic MIDI.", "local playing or DAW MIDI.", 1),
-        ],
-        "NoSpeakerStudio/KeyboardScaleInputPanel.swift": [
-            (r"In Logic, set MIDI Input to \(port), and MIDI In Channel and MIDI Out Channel to All (not Round Robin). Select only this input to avoid doubled notes.",
-             r"In your DAW, select \(port) as the track’s only MIDI input and preserve incoming MIDI channels. In Logic, set MIDI In Channel and MIDI Out Channel to All (not Round Robin).", 1),
-        ],
-        "NoSpeakerStudio/PerformanceGroupEditorView.swift": [
-            ("In Logic Pro select the exact port", "In your DAW select the exact port", 1),
-        ],
-        "NoSpeakerStudio/AirHandsHelperPanel.swift": [
-            ("send gestures to Logic,", "send gestures to your DAW,", 1),
-        ],
-        "NoSpeakerStudio/PerformanceStudioWindow.swift": [
-            ("using Gamepad Studio or Logic.", "using Gamepad Studio or your DAW.", 1),
-        ],
-        "NoSpeakerStudio/StudioController.swift": [
-            ("Open MIDI / Logic and choose", "Open MIDI / DAW and choose", 1),
-        ],
         "NoSpeakerMac/RemoteLoopbackPageServer.swift": [
             ("send notes or Helper to Logic through the Mac", "send notes or Helper to your DAW through the Mac", 1),
             ("send camera MIDI to Logic,", "send camera MIDI to your DAW,", 1),

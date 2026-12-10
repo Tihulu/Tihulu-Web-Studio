@@ -43,6 +43,16 @@ Under **Panel presets**, enter a name and choose **Save new**. **Load**, **Updat
 
 The bundled native Mac Gamepad and Hand windows receive the same module graph and persistent preset keys. Native-only instruments and Scale Piano AU/VST3 are maintained in the instrument repository's preview candidates.
 
+## Scale Piano sounds
+
+Scale Piano has **96 keyboard sounds in 14 banks** in its own window, the Performance Studio pane and the bundled original Mac editor. Existing selections retain their IDs. The four new banks cover world strings, electric guitars, voices and choirs, and tuned percussion.
+
+In the dedicated window or Performance Studio, open **Find a sound** to search across all banks. Try `cumbus` for Cümbüş, even when another bank is selected. Use **Preview** to listen without changing the keyboard, the star to save a favorite and the sound name to select it. German search also understands translated names such as `Spieluhr`. The sound picker controls built-in playback. In MIDI-only mode, choose the receiving instrument in your DAW.
+
+The 16 Turkish choices are Bağlama, Ud, Tanbur, Ney, Mey, Kemençe, Cura, Divan sazı, Cümbüş, Kabak kemane, Yaylı tanbur, Kaval, Zurna, Tulum and two Kanun versions. **Kanun · recorded** plays 18 bundled FLAC notes with measured fractional pitch roots. The other 15 are synthesized models.
+
+The **Chord pad sound** menu can follow the keyboard or use its own selection from the 96 keyboard sounds and 11 chord textures. Pocket and Gamepad Studio offer 110 pad sounds across their dedicated windows and Performance Studio panes. They use the 95 modeled sounds, 11 chord textures and four classic pad voices. The recorded Kanun requires Scale Piano's sample player. Saved pad choices such as Felt piano, Bouzouki and Kalimba remain separate from Felt grand piano, Warm bouzouki and Bright kalimba.
+
 ## Pocket Studio
 
 The MIDI panel includes Mellotron tape textures, strings, winds, brass, electric keys, plucked instruments and synth controls. Each knob has its own starting-value reset. Choose **Follow DAW instrument** to show the set received from a paired computer or identified from a General MIDI program on the selected MIDI return input. In Pocket Studio FX, a recognized host track name can also choose the set. **Mixer → Receiver instrument set** provides a manual choice for the paired phone. The phone follows changes while its Follow DAW instrument mode is selected. External instrument parameters are assigned through MIDI Learn.

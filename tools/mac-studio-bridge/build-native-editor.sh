@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 app="$1"
-ref=a41b4efb99e6a366e28f03ddeb0a9e4f00cc3812
+ref=b46087b355c430ea47bc1ff4972bb81c2f805fc3
 cache="build/source-$ref.git"
 if [[ -n "${TIHULU_MAC_EDITOR_SOURCE:-}" ]]; then
   cache="$TIHULU_MAC_EDITOR_SOURCE"
@@ -22,7 +22,7 @@ import sys
 root=Path(sys.argv[1])
 def replace(path, old, new):
     txt=path.read_text()
-    if txt.count(old)!=1: raise SystemExit('Unexpected pinned source in '+str(path))
+    if txt.count(old)!=1: raise SystemExit('Unexpected pinned source in '+str(path)+': '+repr(old))
     path.write_text(txt.replace(old,new))
 pkg=root/'Package.swift'
 replace(pkg,'.executable(name: "NoSpeakerStudio", targets: ["NoSpeakerStudio"])',
@@ -35,21 +35,27 @@ controller=root/'Sources/NoSpeakerStudio/StudioController.swift'
 inspection='Bundle.main.object(forInfoDictionaryKey: "TIHULUInspectUI") as? Bool == true\n        #else\n        false'
 replace(controller,inspection,inspection[:-len('false')]+'CommandLine.arguments.contains("--verify-mac-studio-editors")')
 view=root/'Sources/NoSpeakerStudio/ContentView.swift'
-replace(view,'@State private var mode: StudioMode? = .performance',
-             '@State private var mode: StudioMode? = MacStudioDeviceEditor.initialMode')
+# NativeEditor creates the current StudioNavigation and selects the requested
+# page before constructing StudioViewportController. Keep source rewrites exact.
 replace(view,'@State private var touchDraft = TouchDraft()',
              '@State private var touchDraft = TouchDraft(surfaceSelection: MacStudioDeviceEditor.initialSurface)')
 # Preserve the shared native page, but select the requested physical control on arrival.
-replace(view,'@State private var setupExpanded: Bool?',
-             '@State private var setupExpanded: Bool? = MacStudioDeviceEditor.initialTiltPanel.map { $0 == .touchBar }')
+replace(view,'@State private var inspector = Inspector.play',
+             '@State private var inspector = MacStudioDeviceEditor.initialTiltPanel == .touchBar ? Inspector.layout : Inspector.play')
 replace(view,'@State private var hingeExpanded: Bool?',
              '@State private var hingeExpanded: Bool? = MacStudioDeviceEditor.initialTiltPanel.map { $0 == .lid }')
-tilt_header='VStack(alignment: .leading, spacing: 18) {\n                PageHeader(\n                    title: "Touch Bar & Tilt"'
+tilt_header='VStack(alignment: .leading, spacing: 18) {\n                if presentation == .lid {'
 replace(view,'ScrollView {\n            '+tilt_header,'MacStudioTiltScroll {\n            '+tilt_header)
-for body, panel in (('setupDetails','touchBar'),('tiltControls','lid')):
-    original=body+'.padding(.top, 8)\n                    }'
-    replace(view,original,body+'.padding(.top, 8).background(StudioLayoutMarker("panel-'+panel+'"))\n                    }.id("'+panel+'")')
-picker='.frame(width: 310)\n                    .disabled(studio.touchRunning)'
+replace(view,'if studio.touchBarKeyboardSession == nil { setupDetails }',
+             'if studio.touchBarKeyboardSession == nil { setupDetails.background(StudioLayoutMarker("panel-touchBar")).id("touchBar") }')
+replace(view,'tiltControls.padding(.top, 8)\n            }',
+             'tiltControls.padding(.top, 8).background(StudioLayoutMarker("panel-lid")).id("lid")\n            }')
+picker='''Picker(word("Play with"), selection: $surfaceSelection) {
+                ForEach(TouchSurfaceSelection.allCases) { Text(word($0.rawValue)).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .fixedSize(horizontal: false, vertical: true)
+            .disabled(studio.touchRunning)'''
 replace(view,picker,picker+'\n                    .background(StudioLayoutMarker("surface-" + surfaceSelection.rawValue))')
 # SwiftPM checks that tests referenced by the manifest have directories.
 for name in ('NoSpeakerCoreTests','NoSpeakerMacTests'):

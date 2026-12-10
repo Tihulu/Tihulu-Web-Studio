@@ -140,4 +140,5 @@ jobs:
           test -s "$native/Contents/Resources/NativeEditor-Licenses/LICENSE"
           node native/smoke-mac.cjs "$resources"
           xcrun clang -fobjc-arc -framework AppKit ../tools/mac-studio-bridge/verify-editor.m -o "$RUNNER_TEMP/check-editors"
-          "$RUNNER_TEMP/check-editors" "$native/Contents/Frameworks/libMacStudioDeviceEditor.dylib" --verify-mac-studio-editors "$native/Contents/Resources/gesture-player/scale-catalog.mjs"
+          "$RUNNER_TEMP/check-editors" "$native/Contents/Frameworks/libMacStudioDeviceEditor.dylib" --verify-mac-studio-editors \
+            "$native/Contents/Resources/gesture-player/scale-catalog.mjs" "$native/Contents/Resources/scale-piano/sound-bank.json"
