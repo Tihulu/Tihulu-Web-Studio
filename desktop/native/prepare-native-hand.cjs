@@ -27,13 +27,19 @@ async function bundleHand(source, output) {
   // Keep the native header, routes and camera shell while bringing the search,
   // import and performance controls along with their updated player module.
   for (const section of [/<dialog id="presetDialog"[\s\S]*?<\/dialog>/,
-    /<section id="repertoireStage"[\s\S]*?(?=<div class="workspace">)/]) {
+    /<section id="repertoireStage"[\s\S]*?(?=<div class="workspace">)/,
+    // The live finger bank lives outside the stage. Its controls must come
+    // from the same snapshot as mountFingerSets, also when re-bundling.
+    /<section class="performance"[^>]*>[\s\S]*?(?=<div class="outputStrip">)/]) {
     const updated = publicHTML.match(section)?.[0];
     if (!updated || !section.test(nativeHTML)) throw new Error('Missing native Hand repertoire controls.');
     nativeHTML = nativeHTML.replace(section,() => updated);
   }
   if (!nativeHTML.includes('id="presetSearch"') || !nativeHTML.includes('id="presetImport"')) {
     throw new Error('Prepare the shared song library before bundling native Hand Studio.');
+  }
+  for (const id of ['fingerSongSets','stageSongSets']) {
+    if (nativeHTML.split('id="'+id+'"').length!==2) throw new Error('Expected one native Hand song control: '+id);
   }
   await fs.writeFile(path.join(output,'index.html'),nativeHTML);
   const entry = await fs.readFile(path.join(source,'player.mjs'),'utf8');
