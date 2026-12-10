@@ -27,9 +27,9 @@ The prepared instrument snapshot records each source separately:
 
 | Source | Pinned commit |
 | --- | --- |
-| Public instrument snapshot | `6b6499ce9ab1eb199feee7c4532a087cc81ed095` |
-| Hand songs and shared MIDI panel (`sourceRevision`) | `a1e5b638b2d4c47fcc233fca7b3ff56a30391059` |
-| Native song catalogue (`nativeSourceRevision`) | `5c528847960cdfd82cab751a7b351a0579f79733` |
+| Public instrument snapshot | `e82743c496d9b1011f8111711407c793406b080a` |
+| Hand songs and shared MIDI panel (`sourceRevision`) | `733771ee9bc73cee6de173886aa89f550238f4fd` |
+| Native song catalogue (`nativeSourceRevision`) | `2275bffb115b839ed79f9194525c8f0cbaa8832c` |
 | Compiled SwiftUI World tuning catalogue | `2deb55e3ef9c1436d3432c9560e271ca7ebdb50c` |
 | Native fallback (`upstreamSourceRevision`) | `e85cb240e5adbb5e7cef636b3401a967005843f5` |
 | Air Drums and paired Air Stick (`airDrumsSourceRevision`) | `7b8beb28b55fde99c1f0ce516369e905b24fbc9d` |

@@ -142,7 +142,25 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
             midi: typeof navigator.requestMIDIAccess === 'function' && !!window.TihuluStudioMIDI,
             controllers: typeof window.TihuluGamepads?.update === 'function'
           };
-          if (state.rumblePanel && state.drumPreset && state.midiPanel && state.midi && state.controllers) return 'gamepad-ready';
+          if (state.rumblePanel && state.drumPreset && state.midiPanel && state.midi && state.controllers) {
+            const get = id => document.getElementById(id);
+            const choose = (id, value, event = 'change') => {
+              const field = get(id); field.value = value; field.dispatchEvent(new Event(event));
+            };
+            get('song-presets').click();
+            choose('song-collection', 'all');
+            choose('song-search', 'ayrilik', 'input');
+            choose('song-choice', 'ayriliq');
+            if (get('song-load').disabled) return JSON.stringify({stage:'Ayriliq selection', ...state});
+            get('song-load').click();
+            const saved = JSON.parse(localStorage.getItem('tihulu-gamepad-studio-v1'));
+            const player = saved?.players[saved.selected];
+            const close = (actual, koma) => Number.isFinite(actual) && Math.abs(actual - (57 + 12*koma/53)) < 1e-7;
+            if (player?.worldBank.scale !== 'az.ayriliq-symbtr53' ||
+                !close(player.buttons[4]?.notes?.[1], 17) || !close(player.buttons[3]?.notes?.[1], 48) ||
+                get('bpm').value !== '132') return JSON.stringify({stage:'Ayriliq score cents', ...state});
+            return 'gamepad-ready';
+          }
           await new Promise(resolve => setTimeout(resolve, 150));
         } while (performance.now() < deadline);
         return JSON.stringify({...state, errors:window.__tihuluSmokeErrors || []});
@@ -196,6 +214,25 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
             !get('presetImport').querySelector('[data-song-import-open]')) {
           return JSON.stringify({stage:'song search and importer', ...snapshot()});
         }
+        get('presetSearch').value = 'ayrilik';
+        get('presetSearch').dispatchEvent(new Event('input'));
+        choose('presetChoice', 'ayriliq');
+        get('loadPreset').click();
+        const scoreDeadline = performance.now() + 8000;
+        let scoreReady = false;
+        do {
+          const bank = JSON.parse(localStorage.getItem('tihulu.handStudio.fingerBank.v1'));
+          const pitch = note => note ? note.midi + note.cents/100 : NaN;
+          const close = (actual, koma) => Number.isFinite(actual) && Math.abs(actual - (57 + 12*koma/53)) < 1e-7;
+          scoreReady = bank?.scale === 'az.ayriliq-symbtr53' && bank.root === 57 &&
+            close(pitch(bank.definitions?.[4]?.notes?.[1]), 17) &&
+            close(pitch(bank.definitions?.[3]?.notes?.[1]), 48) && get('accompanimentBpm').value === '132' &&
+            !get('presetDialog').open && !get('loadPreset').disabled;
+          if (scoreReady) break;
+          await new Promise(resolve => setTimeout(resolve, 100));
+        } while (performance.now() < scoreDeadline);
+        if (!scoreReady) return JSON.stringify({stage:'Ayriliq score cents', ...snapshot()});
+        get('openPresets').click();
         get('presetSearch').value = '';
         get('presetSearch').dispatchEvent(new Event('input'));
         choose('presetGroup', 'popular');

@@ -21,7 +21,9 @@ To feel a programmed DAW part, send its **MIDI notes** from your DAW to **DAW to
 
 ## Song presets and importing
 
-Search the shared 211-bank song catalogue in Pocket Studio, Gamepad Studio, Hand Studio and Scale Piano, including their Performance Studio panes. Search matches titles, artists and makam names with or without accents. Select a bank and choose **Load** to apply its notes and reference tempo. Makam presets retain their individual note tuning. The source and recording/version notes distinguish documented tempos from editable practice tempos.
+Search the shared 212-bank song catalogue in Pocket Studio, Gamepad Studio, Hand Studio and Scale Piano, including their Performance Studio panes. Search matches titles, artists and makam names with or without accents. Select a bank and choose **Load** to apply its notes and reference tempo. Makam presets retain their individual note tuning. The source and recording/version notes distinguish documented tempos from editable practice tempos.
+
+**Ayrılıq** loads the nine-pitch 53-EDO reference from its cited SymbTr score, including contextual C-sharp and G-sharp. Its individual cent offsets stay in the chord assignments and the selected keyboard scale after reopening the instrument. The alternate Bûselik transcription ID is retained, and **Ayrılıq · Bayatı-Şiraz · 12-TET comparison** is a separately labelled comparison bank. The score's **ARANAGME** marker identifies an instrumental section; its notation accidentals are included in the documented pitch collection. The 132 BPM reference belongs to this score. The bank provides five editable accompaniment voicings rather than a complete performance of the melody.
 
 Choose **Import song** to paste chord text or ChordPro and review the chord sequence, BPM, meter, rhythm, capo and scale. The preview splits long sequences into five-pad banks and retains the complete source sequence. Save one bank or all banks; saved imports appear across the desktop instrument windows and remain available after reopening the app. Text import works offline.
 
