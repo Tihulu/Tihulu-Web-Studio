@@ -4,6 +4,51 @@ import SwiftUI
 import NoSpeakerCore
 import NoSpeakerMac
 
+private struct MacStudioTuningCatalogSnapshot: Encodable {
+    let worldCount: Int
+    let regions: [String]
+    let catalog: [HandStudioScale]
+}
+
+/// A read-only view of the same compiled data used by the native World picker.
+/// The caller owns the returned NSData reference and must release it once.
+@_cdecl("tihulu_mac_copy_tuning_catalog_json")
+public func tihuluCopyTuningCatalogJSON() -> UnsafeMutableRawPointer? {
+    let snapshot = MacStudioTuningCatalogSnapshot(
+        worldCount: WorldTuningLibrary.presets.count,
+        regions: WorldTuningPreset.Region.allCases.map(\.rawValue),
+        catalog: HandStudioScale.nativeCatalog)
+    guard let data = try? JSONEncoder().encode(snapshot) else { return nil }
+    return Unmanaged.passRetained(data as NSData).toOpaque()
+}
+
+/// Expose the compiled Swift patches, independently of the JSON in Resources.
+/// The caller owns one retained NSData reference, as with the tuning snapshot.
+@_cdecl("tihulu_mac_copy_scale_sounds_json")
+public func tihuluCopyScaleSoundsJSON() -> UnsafeMutableRawPointer? {
+    let groups = ScaleSoundBank.groups.map { group -> [String: Any] in
+        ["id": group.id, "name": ["en": group.englishName, "tr": group.turkishName]]
+    }
+    let presets = ScaleSoundBank.patches.map { patch -> [String: Any] in
+        let bank: Any = patch.sampleBank.map { $0 as Any } ?? NSNull()
+        return [
+            "id": patch.id, "group": patch.group,
+            "name": ["en": patch.englishName, "tr": patch.turkishName],
+            "kind": patch.kind.rawValue, "sampleBank": bank,
+            "partials": patch.partials, "ratios": patch.ratios, "adsr": patch.adsr,
+            "cutoff": patch.cutoff, "pair": patch.pair, "noise": patch.noise,
+            "air": patch.air, "naturalDecay": patch.naturalDecay,
+            "brightnessDecay": patch.brightnessDecay, "gain": patch.gain
+        ]
+    }
+    let samples = ScaleSoundBank.samples.mapValues { references in
+        references.map { sample -> [String: Any] in ["file": sample.file, "midi": sample.midi] }
+    }
+    let catalog: [String: Any] = ["schema": 1, "groups": groups, "presets": presets, "sampleBanks": samples]
+    guard let data = try? JSONSerialization.data(withJSONObject: catalog) else { return nil }
+    return Unmanaged.passRetained(data as NSData).toOpaque()
+}
+
 /// This adapter is compiled in the original NoSpeakerStudio module. Its controller,
 /// instrument views, Touch Bar, MIDI routing and sensors are the pinned Mac implementation.
 @MainActor

@@ -27,7 +27,7 @@ Practice tempo|Übungstempo
 Loading a built-in song sets the tempo in Pocket, Hand and Gamepad Studio. You can choose a different BPM for all three here.|Wenn du einen integrierten Song lädst, übernehmen Pocket, Hand und Gamepad Studio dessen Tempo. Hier kannst du für alle drei ein anderes Tempo wählen.
 Apply to all three|Für alle drei übernehmen
 MIDI routing|MIDI-Routing
-Choose each instrument’s output in its own panel. For independent parts in Logic, use separate ports or non-overlapping MIDI channels.|Wähle den Ausgang jedes Instruments in seinem Bedienfeld. Verwende für unabhängige Stimmen in Logic separate Anschlüsse oder getrennte MIDI-Kanäle.
+Choose each instrument’s output in its own panel. For independent parts in your DAW, use separate ports or non-overlapping MIDI channels.|Wähle den Ausgang jedes Instruments in seinem Bedienfeld. Verwende für unabhängige Stimmen in deiner DAW separate Anschlüsse oder getrennte MIDI-Kanäle.
 Pads & loops|Pads und Loops
 Camera & gestures|Kamera und Gesten
 Xbox controllers|Xbox-Controller
@@ -138,10 +138,10 @@ Sound & MIDI|Klang und MIDI
 Instrument only|Nur Instrument
 Instrument + MIDI|Instrument + MIDI
 On-screen keyboard|Bildschirmklaviatur
-Connect MIDI to choose a physical keyboard or Logic destination.|Verbinde MIDI, um ein Keyboard oder ein Ziel in Logic auszuwählen.
+Connect MIDI to choose a physical keyboard or DAW destination.|Verbinde MIDI, um ein Keyboard oder ein DAW-Ziel auszuwählen.
 Tuning edits are saved on this device.|Änderungen an der Stimmung werden auf diesem Gerät gespeichert.
 Kanun recording credits|Mitwirkende der Kanun-Aufnahmen
-Test tuning in Logic|Stimmung in Logic testen
+Test tuning in DAW|Stimmung in der DAW testen
 Listen to two A notes from your MIDI instrument. The second should be 40 cents higher. Release your keys and sustain pedal first.|Höre zwei A-Töne deines MIDI-Instruments an. Der zweite sollte 40 Cent höher klingen. Lass vorher Tasten und Haltepedal los.
 Key tuning|Tastenstimmung
 Physical key|Physische Taste
@@ -182,7 +182,7 @@ Naturally fades while a key is held. Choose the MIDI destination’s sound in th
 Sustains while a key is held. Choose the MIDI destination’s sound in that instrument.|Klingt weiter, solange die Taste gehalten wird. Wähle den Klang des MIDI-Ziels am empfangenden Instrument.
 Your MIDI instrument supplies the sound. Choose built-in sound or both to play this bank.|Dein MIDI-Instrument erzeugt den Klang. Wähle den internen Klang oder beide Ausgänge, um diese Klangbank zu spielen.
 Pianos & keys|Pianos und Tasteninstrumente
-Organs & reeds|Orgeln und Akkordeons
+Organs & reeds|Orgeln und Zungeninstrumente
 Turkish instruments|Türkische Instrumente
 Plucked strings|Gezupfte Saiten
 Bowed strings|Streichinstrumente
@@ -190,6 +190,18 @@ Woodwinds|Holzbläser
 Brass|Blechbläser
 Mallets & bells|Stabspiele und Glocken
 Synth leads & pads|Synth-Soli und Flächen
+Chord pad sound|Akkord-Pad-Klang
+Kit layout|Drumset-Belegung
+Kit tone|Schlagzeugklang
+Pad instrument|Pad-Instrument
+Built-in sounds only. MIDI uses the instrument on the receiving track.|Nur interne Klänge. MIDI verwendet das Instrument der empfangenden Spur.
+Built-in note sound|Interner Notenklang
+Built-in chord sound|Interner Akkordklang
+Built-in sound for this pad|Interner Klang für dieses Pad
+Choose Built-in or Both to hear these sounds. Set your MIDI instrument in the DAW.|Wähle „Intern“ oder „Beide“, um diese Klänge zu hören. Wähle dein MIDI-Instrument in der DAW.
+Use a pad’s pencil to give it a different sound.|Wähle den Stift am Pad, um ihm einen anderen Klang zuzuweisen.
+Choose a layout, then try a different tone with the same pads.|Wähle eine Belegung und probiere mit denselben Pads einen anderen Klang aus.
+Percussion uses MIDI channel 10. Your receiving instrument sets the sound.|Das Schlagzeug verwendet MIDI-Kanal 10. Das empfangende Instrument bestimmt den Klang.
 Built-in voice|Interne Stimme
 Enable built-in sound|Internen Klang aktivieren
 Chord pads|Akkord-Pads
@@ -320,7 +332,7 @@ Play with|Spielen mit
 Scale collection|Tonleitersammlung
 Scale or makam|Tonleiter oder Makam
 This device · synth|Dieses Gerät · Synthesizer
-MIDI · Logic or another instrument|MIDI · Logic oder ein anderes Instrument
+MIDI · DAW or hardware instrument|MIDI · DAW oder Hardware-Instrument
 Test synth sound|Synthesizer testen
 Triangle|Dreieck
 Sine|Sinus
@@ -662,14 +674,130 @@ Your band, your session|Deine Band, deine Sitzung
 Mappings are automatically saved in this browser.|Zuweisungen werden auf diesem Gerät automatisch gespeichert.
 Name your player|Spieler benennen
 Player / instrument name|Spieler- oder Instrumentenname
-Apply Logic jam|Logic-Jam übernehmen
+Apply DAW jam|DAW-Jam übernehmen
 Find MIDI outputs|MIDI-Ausgänge suchen
-MIDI output to Logic|MIDI-Ausgang zu Logic
+MIDI output to DAW|MIDI-Ausgang zur DAW
 Master built-in volume|Gesamtlautstärke des internen Klangs
 Starting…|Wird gestartet …
 `.trim().split('\n').map(line => line.split('|')));
 
-  function germanText(source) {
+  // Limit instrument names to the factory sound controls. These strings can
+  // also occur in a user's song, hardware label or custom MIDI preset.
+  const scaleGerman = new Map(`
+Find a sound|Klang suchen
+Search all sounds|Alle Klänge durchsuchen
+No matching sounds.|Keine passenden Klänge gefunden.
+Selected|Ausgewählt
+Player sound|Spielerklang
+Use bank sound|Bankklang verwenden
+Same as notes|Wie die Noten
+Follow keyboard|Wie die Klaviatur
+Favorites|Favoriten
+No favorites yet. Use the star beside a sound.|Noch keine Favoriten. Klicke auf den Stern neben einem Klang.
+Preview|Anhören
+Stop preview|Wiedergabe stoppen
+Add to favorites|Zu Favoriten hinzufügen
+Remove from favorites|Aus Favoriten entfernen
+Preview unavailable.|Klangprobe nicht verfügbar.
+Loading…|Wird geladen …
+Classic|Klassisch
+Chord textures|Akkordklänge
+Pianos & keys|Klavier und Tasten
+Organs & reeds|Orgeln und Zungeninstrumente
+Turkish instruments|Türkische Instrumente
+Plucked strings|Zupfinstrumente
+Bowed strings|Streicher
+Woodwinds|Holzbläser
+Brass|Blechbläser
+Mallets & bells|Stabspiele und Glocken
+Bass|Bässe
+Synth leads & pads|Synth-Leads und Pads
+World strings|Saiteninstrumente der Welt
+Electric guitars|E-Gitarren
+Voices & choirs|Stimmen und Chöre
+Tuned percussion|Gestimmte Schlaginstrumente
+Classic keys|Klassische Tasten
+Air|Luft
+Classic bass|Klassischer Bass
+Classic synth|Klassischer Synth
+Felt piano|Filzklavier
+FM tine piano|FM-E-Piano
+Hollow-body guitar|Jazzgitarre
+12-string guitar|12-saitige Gitarre
+Tape choir|Bandchor
+Velvet choir|Samtchor
+Cinematic strings|Filmstreicher
+Synth brass|Synth-Bläser
+Neon pad|Neon-Pad
+Grand piano|Flügel
+Electric piano|E-Piano
+Drawbar organ|Zugriegelorgel
+Kanun · modeled|Kanun · Modell
+Analog lead|Analoger Lead
+Warm pad|Warmes Pad
+Pulse keys|Puls-Keys
+Sub bass|Subbass
+Bright piano|Helles Klavier
+Upright piano|Klavier
+Reed electric piano|Zungen-E-Piano
+Harpsichord|Cembalo
+Church organ|Kirchenorgel
+Reed organ|Harmonium
+Accordion|Akkordeon
+Nylon-string guitar|Konzertgitarre
+Steel-string guitar|Westerngitarre
+Muted guitar|Gedämpfte Gitarre
+Harp|Harfe
+Mandolin|Mandoline
+Violin|Violine
+Viola|Bratsche
+String ensemble|Streichensemble
+Flute|Flöte
+Clarinet|Klarinette
+Bassoon|Fagott
+Trumpet|Trompete
+French horn|Waldhorn
+Trombone|Posaune
+Vibraphone|Vibrafon
+Tubular bell|Röhrenglocke
+Fingered electric bass|Gezupfter E-Bass
+Picked electric bass|Plektrum-Bass
+Acoustic bass|Kontrabass
+Glass pad|Glas-Pad
+Soft lead|Sanfter Lead
+Saw ensemble pad|Sägezahn-Pad
+Warm bouzouki|Warme Bouzouki
+Clean electric guitar|Klare E-Gitarre
+Mellow jazz guitar|Sanfte Jazzgitarre
+Funk guitar|Funk-Gitarre
+Chorus guitar|Gitarre mit Chorus
+Overdrive guitar|Angezerrte Gitarre
+Fuzz guitar|Fuzz-Gitarre
+Choir · Ah|Chor · Ah
+Choir · Oo|Chor · Uh
+Chamber choir|Kammerchor
+Breathy voice|Hauchige Stimme
+Vocoder pad|Vocoder-Pad
+Bright kalimba|Helle Kalimba
+Steel pan|Steelpan
+Music box|Spieluhr
+Wood block|Holzblock
+Crystal bowl|Kristallklangschale
+Felt grand piano|Filzflügel
+Tack piano|Reißzweckenklavier
+FM keys|FM-Tasten
+Harmonica|Mundharmonika
+Pizzicato strings|Pizzicato-Streicher
+Bowed double bass|Gestrichener Kontrabass
+Piccolo|Piccoloflöte
+Alto saxophone|Altsaxofon
+Tenor saxophone|Tenorsaxofon
+Bass clarinet|Bassklarinette
+Muted trumpet|Gedämpfte Trompete
+`.trim().split('\n').map(line => line.split('|')));
+
+  function germanText(source, scaleSound = false) {
+    if (scaleSound && scaleGerman.has(source)) return scaleGerman.get(source);
     if (german.has(source)) return german.get(source);
     if (!source || !/[A-Za-z]/.test(source)) return source;
     const patterns = [
@@ -687,7 +815,10 @@ Starting…|Wird gestartet …
       [/^Playing · bar (\d+) of (\d+)$/, 'Wiedergabe · Takt $1 von $2']
     ];
     for (const [pattern, replacement] of patterns) if (pattern.test(source)) return source.replace(pattern, replacement);
-    if (source.includes(' · ')) return source.split(' · ').map(germanText).join(' · ');
+    // Keep nested labels such as 'Preview · Kanun · recorded' intact.
+    const separator = source.indexOf(' · ');
+    if (separator !== -1) return germanText(source.slice(0, separator), scaleSound) + ' · ' +
+      germanText(source.slice(separator + 3), scaleSound);
     return source;
   }
   if (typeof document === 'undefined') {
@@ -709,11 +840,21 @@ Starting…|Wird gestartet …
     'option[value^="personal."]','option[value^="user."]','option[value^="custom."]',
     'select[id*="port" i] option:not([value=""])','select[id*="destination" i] option:not([value=""])',
     'select[id*="midi-input" i] option:not([value=""])','#keyboardInput option:not([value=""])',
-    '#device option:not([value=""])','select[id*="preset" i] option:not([value=""])'
+    '#device option:not([value=""])','select[id*="preset" i]:not(#preset[aria-describedby~="soundInfo"]) option:not([value=""])'
+  ].join(',');
+  const factorySounds = [
+    '#soundFinder','#openSoundFinder','#soundBank','#preset[aria-describedby~="soundInfo"]','#chordInstrument',
+    '#pad-sound','#chord-sound','#trackpad-sound','#arp-sound','#bass-sound',
+    '#mapping-sound','.pad-sound-field select','.pad-sound-override','[data-chord] small'
   ].join(',');
   const originals = new WeakMap();
   const nativeToggles = '#lang,#language-button,#cameraLanguage,.workspace-title .language';
   let active;
+  // The picker can be filtered to one bank while the finder searches all 96
+  // sounds. Supply names that are absent from the mounted options as well.
+  if (document.getElementById('soundFinder')) {
+    window.tihuluScaleSoundLabel = name => active === 'de' ? germanText(name, true) : name;
+  }
   let nativeInProgress = false;
   let ready = false;
   let observer = null;
@@ -730,7 +871,9 @@ Starting…|Wird gestartet …
     const record = cache?.[attr];
     const source = record?.rendered === text ? record.source : text;
     const trimmed = source.trim();
-    const localized = applyGerman ? germanText(trimmed) : trimmed;
+    const element = attr ? node : node.parentElement;
+    const scaleSound = applyGerman && element?.closest(factorySounds);
+    const localized = applyGerman ? germanText(trimmed, Boolean(scaleSound)) : trimmed;
     const rendered = trimmed === localized ? source : source.replace(trimmed, () => localized);
     if (text !== rendered) {
       if (attr) node.setAttribute(attr, rendered);

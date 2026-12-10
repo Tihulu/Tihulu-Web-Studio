@@ -5,7 +5,7 @@ const os=require('node:os');
 const {execFileSync}=require('node:child_process');
 
 const root=path.join(__dirname,'..');
-const revision='9c5c562957eecd9017f2909c900109293623f8f0';
+const revision='a38e1479f7cedb68dd516d3ce925fc0e82ae9fb3';
 const repo='https://github.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument.git';
 const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'tihulu-studios-'));
 const git=(cwd,...args)=>execFileSync('git',['-C',cwd,...args],{stdio:['ignore','pipe','inherit'],encoding:'utf8'}).trim();
@@ -28,6 +28,7 @@ try {
     return !rel.startsWith('project-notes');
   }});
   fs.copyFileSync(path.join(source,'LICENSE'),path.join(dest,'LICENSE'));
+  require('./verify-scale.cjs').verifyScaleCatalog(JSON.parse(fs.readFileSync(path.join(dest,'scale-piano/sound-bank.json'),'utf8')));
   require('./localize.cjs')(dest);
   const media=path.join(root,'renderer/media');
   fs.cpSync(path.join(root,'../site/media'),media,{recursive:true});

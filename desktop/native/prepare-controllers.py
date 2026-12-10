@@ -1,4 +1,6 @@
-"""Install the GameController actuator in the pinned, bundled Swift editor."""
+"""Adapt the pinned Swift editor's world catalogue and GameController actuator."""
+import hashlib
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -12,6 +14,25 @@ def replace(text, old, new):
     if text.count(old) != 1:
         raise ValueError(f'Update native controller adapter for source change: {old[:80]}')
     return text.replace(old, new)
+
+
+# Keep the hardware host pinned while compiling the same current world tunings
+# used by its SwiftUI picker and the prepared browser instruments. Validate both
+# Git blob identities before replacing the archived host's catalogue source.
+catalog_pin = json.loads((here / 'world-tuning-source.json').read_text())
+catalog_source = (here / 'WorldTuningLibrary.swift').read_bytes()
+catalog_target = studio / 'Sources' / 'NoSpeakerCore' / 'WorldTuningLibrary.swift'
+
+
+def git_blob(data):
+    return hashlib.sha1(b'blob ' + str(len(data)).encode('ascii') + b'\0' + data).hexdigest()
+
+
+if git_blob(catalog_source) != catalog_pin['blob']:
+    raise ValueError('The desktop world catalogue does not match its pinned native source.')
+if git_blob(catalog_target.read_bytes()) != catalog_pin['hostBlob']:
+    raise ValueError('Review the world catalogue overlay for the pinned native hardware host.')
+catalog_target.write_bytes(catalog_source)
 
 
 # The bundled Hand and Gamepad pages share the same import and search modules.
@@ -125,7 +146,38 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
             midi: typeof navigator.requestMIDIAccess === 'function' && !!window.TihuluStudioMIDI,
             controllers: typeof window.TihuluGamepads?.update === 'function'
           };
-          if (state.rumblePanel && state.drumPreset && state.midiPanel && state.midi && state.controllers) return 'gamepad-ready';
+          if (state.rumblePanel && state.drumPreset && state.midiPanel && state.midi && state.controllers) {
+            const get = id => document.getElementById(id);
+            const choose = (id, value, event = 'change') => {
+              const field = get(id); field.value = value; field.dispatchEvent(new Event(event));
+            };
+            // The fourth player has pitched pads by default. Inspect the
+            // actual esbuild bundle, then restore the player for the song test.
+            const selected = document.querySelector('[data-select-player][aria-pressed="true"]')?.dataset.selectPlayer;
+            document.querySelector('[data-select-player="3"]').click();
+            for (const field of ['note-sound-3', 'chord-sound-3']) {
+              const menu = get(field);
+              const ids = new Set(Array.from(menu?.options || [], option => option.value).filter(Boolean));
+              if (ids.size !== 110 || menu.querySelectorAll('optgroup').length !== 16 || ids.has('kanun-sampled') ||
+                  !['cumbus','tulum','felt-piano','felt-grand','kalimba','kalimba-bright','bouzouki','bouzouki-warm'].every(id => ids.has(id))) {
+                return JSON.stringify({stage:'Shared pad instruments', field, count:ids.size, ...state});
+              }
+            }
+            document.querySelector('[data-select-player="' + (selected ?? '0') + '"]').click();
+            get('song-presets').click();
+            choose('song-collection', 'all');
+            choose('song-search', 'ayrilik', 'input');
+            choose('song-choice', 'ayriliq');
+            if (get('song-load').disabled) return JSON.stringify({stage:'Ayriliq selection', ...state});
+            get('song-load').click();
+            const saved = JSON.parse(localStorage.getItem('tihulu-gamepad-studio-v1'));
+            const player = saved?.players[saved.selected];
+            const close = (actual, koma) => Number.isFinite(actual) && Math.abs(actual - (57 + 12*koma/53)) < 1e-7;
+            if (player?.worldBank.scale !== 'az.ayriliq-symbtr53' ||
+                !close(player.buttons[4]?.notes?.[1], 17) || !close(player.buttons[3]?.notes?.[1], 48) ||
+                get('bpm').value !== '132') return JSON.stringify({stage:'Ayriliq score cents', ...state});
+            return 'gamepad-ready';
+          }
           await new Promise(resolve => setTimeout(resolve, 150));
         } while (performance.now() < deadline);
         return JSON.stringify({...state, errors:window.__tihuluSmokeErrors || []});
@@ -179,6 +231,25 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
             !get('presetImport').querySelector('[data-song-import-open]')) {
           return JSON.stringify({stage:'song search and importer', ...snapshot()});
         }
+        get('presetSearch').value = 'ayrilik';
+        get('presetSearch').dispatchEvent(new Event('input'));
+        choose('presetChoice', 'ayriliq');
+        get('loadPreset').click();
+        const scoreDeadline = performance.now() + 8000;
+        let scoreReady = false;
+        do {
+          const bank = JSON.parse(localStorage.getItem('tihulu.handStudio.fingerBank.v1'));
+          const pitch = note => note ? note.midi + note.cents/100 : NaN;
+          const close = (actual, koma) => Number.isFinite(actual) && Math.abs(actual - (57 + 12*koma/53)) < 1e-7;
+          scoreReady = bank?.scale === 'az.ayriliq-symbtr53' && bank.root === 57 &&
+            close(pitch(bank.definitions?.[4]?.notes?.[1]), 17) &&
+            close(pitch(bank.definitions?.[3]?.notes?.[1]), 48) && get('accompanimentBpm').value === '132' &&
+            !get('presetDialog').open && !get('loadPreset').disabled;
+          if (scoreReady) break;
+          await new Promise(resolve => setTimeout(resolve, 100));
+        } while (performance.now() < scoreDeadline);
+        if (!scoreReady) return JSON.stringify({stage:'Ayriliq score cents', ...snapshot()});
+        get('openPresets').click();
         get('presetSearch').value = '';
         get('presetSearch').dispatchEvent(new Event('input'));
         choose('presetGroup', 'popular');

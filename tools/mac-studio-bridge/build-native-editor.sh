@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 app="$1"
-ref=4f5ea164bbe9f7fea9b8435497f4a5b5c9684ace
+ref=b46087b355c430ea47bc1ff4972bb81c2f805fc3
 cache="build/source-$ref.git"
 if [[ -n "${TIHULU_MAC_EDITOR_SOURCE:-}" ]]; then
   cache="$TIHULU_MAC_EDITOR_SOURCE"

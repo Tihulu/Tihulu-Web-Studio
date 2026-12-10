@@ -2,7 +2,7 @@
 
 On macOS, **Mac Hardware Studio** opens a bundled native window. **Enable hardware** arms the supported devices detected on this Mac. Choose each device on the left to edit it. The device's hardware role and MIDI mapping remain active when you select another page of the hardware editor.
 
-For example, set the trackpad to **Instrument → Fretless**, the Magic Mouse to **MIDI Helper**, the lid pedal to **Expression**, and a Touch Bar slot to **Sustain → Hold · slide right to lock**. Under **Sound & MIDI**, select the built-in synth, MIDI, or both. For Logic, select the **Tihulu Mac Studio** virtual source on a software-instrument track and enable input monitoring. Store the combination under **Saved setups**. Choose **Open original Mac editor** to use the pinned Swift implementation, including its MIDI Helper, hardware presets, Touch Bar, tilt controls, and MIDI/haptic workflows.
+For example, set the trackpad to **Instrument → Fretless**, the Magic Mouse to **MIDI Helper**, the lid pedal to **Expression**, and a Touch Bar slot to **Sustain → Hold · slide right to lock**. Under **Sound & MIDI**, select the built-in synth, MIDI, or both. For your DAW, select the **Tihulu Mac Studio** virtual source on a software-instrument track and enable input monitoring. Store the combination under **Saved setups**. Choose **Open original Mac editor** to use the pinned Swift implementation, including its MIDI Helper, hardware presets, Touch Bar, tilt controls, and MIDI/haptic workflows.
 
 The hardware window owns one physical input session. The hardware editor releases its notes, haptics, and pointer capture on focus loss. A camera instrument or accompaniment can continue in an Electron window while the hardware editor has focus. Returning from the original Swift editor restores the hardware editor. Close the window or quit Desktop Studio to release its resources. The microphone-based dictation window is a separate instrument.
 
@@ -21,18 +21,19 @@ Native menus and original Swift preset editors retain their supplied translation
 
 ## Building the Mac bundle
 
-Run the desktop studio preparation steps, including the instrument asset preparation, before `npm run prepare:mac`. The build needs macOS 13 or later, Apple Command Line Tools with Swift 6, Python 3, Git, and the desktop npm dependencies. The first build retrieves native Preview commit `4f5ea164bbe9f7fea9b8435497f4a5b5c9684ace`. Set `TIHULU_MAC_EDITOR_SOURCE` to a local repository containing the commit to build from local source. The build reuses the catalog's Objective-C hardware, Touch Bar, and CoreMIDI bridge and the original Swift editor and motor renderer. The installed hardware application loads the local instrument and has no separate helper installation step.
+Run the desktop studio preparation steps, including the instrument asset preparation, before `npm run prepare:mac`. The build needs macOS 13 or later, Apple Command Line Tools with Swift 6, Python 3, Git, and the desktop npm dependencies. The first build retrieves native Preview commit `b46087b355c430ea47bc1ff4972bb81c2f805fc3`. Set `TIHULU_MAC_EDITOR_SOURCE` to a local repository containing the commit to build from local source. The build reuses the catalog's Objective-C hardware, Touch Bar, and CoreMIDI bridge and the original Swift editor and motor renderer. The installed hardware application loads the local instrument and has no separate helper installation step.
 
-The original Mac editor includes the full native studio navigation, including Scale Piano's 50 sounds, ten banks and recorded Kanun. The desktop adapter selects the requested device on arrival and shares the same controller and navigation with its Live Routes window. Closing the original editor releases playback and closes its routes and native instrument windows.
+The original Mac editor retains full studio navigation. Scale Piano offers 96 sounds in 14 banks. Its 16 Turkish choices include recorded Kanun. The desktop adapter selects the requested device on arrival and shares the same controller and navigation with its Live Routes window. Closing the original editor releases playback and closes its routes and native instrument windows.
 
 The prepared instrument snapshot records each source separately:
 
 | Source | Pinned commit |
 | --- | --- |
-| Public instrument snapshot | `9c5c562957eecd9017f2909c900109293623f8f0` |
-| Original native editor | `4f5ea164bbe9f7fea9b8435497f4a5b5c9684ace` |
-| Hand songs and shared MIDI panel (`sourceRevision`) | `a1e5b638b2d4c47fcc233fca7b3ff56a30391059` |
-| Native song catalogue (`nativeSourceRevision`) | `5c528847960cdfd82cab751a7b351a0579f79733` |
+| Public instrument snapshot | `a38e1479f7cedb68dd516d3ce925fc0e82ae9fb3` |
+| Original native editor | `b46087b355c430ea47bc1ff4972bb81c2f805fc3` |
+| Hand songs and shared MIDI panel (`sourceRevision`) | `733771ee9bc73cee6de173886aa89f550238f4fd` |
+| Native song catalogue (`nativeSourceRevision`) | `2275bffb115b839ed79f9194525c8f0cbaa8832c` |
+| Compiled SwiftUI World tuning catalogue | `2deb55e3ef9c1436d3432c9560e271ca7ebdb50c` |
 | Native fallback (`upstreamSourceRevision`) | `e85cb240e5adbb5e7cef636b3401a967005843f5` |
 | Air Drums and paired Air Stick (`airDrumsSourceRevision`) | `7b8beb28b55fde99c1f0ce516369e905b24fbc9d` |
 
@@ -40,6 +41,10 @@ Air Drums assets and the paired Air Stick browser templates come from an exact G
 
 After the native assets are prepared, the build bundles the Hand and Gamepad shared MIDI panels from the prepared public snapshot into the native server's existing resource names. The Hand bundle retains the prepared Air Drums resources and the native camera worker/model paths. Hand and Gamepad panel preferences are included in the native preference bridge. The Hand repertoire dialogs are updated with their player, while its native header and camera shell stay intact. Shared song import and search modules keep their own URLs so the importer stylesheet resolves from the shared directory. Imported songs use a common persistent bank for the two native studios; importing a bank cannot overwrite live changes already made in another open native window.
 
-The extracted Mac package gate compares its native source revision, complete Scale sound recipes and calibrated roots with the prepared desktop snapshot. It also checks the actual engine/catalog modules and all 18 FLAC recordings byte-for-byte, so an old or incomplete native sound bank cannot pass packaging merely because the Electron window is current. Run `node native/verify-scale-bank.cjs "/path/to/Tihulu Mac Studio.app/Contents/Resources"` to perform that check without opening a window. The same check runs before the packaged Mac smoke test. These asset checks complement the native audio and browser PCM tests; they do not claim acoustic realism or physical hardware acceptance.
+The extracted Mac package check reads all 96 compiled Swift patches from the native library and compares their order, groups, English and Turkish names, recipes and recording roots with the installed sound catalogue. It compares the installed source revision and catalogue with the prepared desktop snapshot and checks the engine, shared pad sounds, catalogue modules and all 18 FLAC recordings byte for byte. Run `node native/verify-scale-bank.cjs "/path/to/Tihulu Mac Studio.app/Contents/Resources"` to check the bundled assets without opening a window. The packaged Mac smoke test checks these files before launching the editor. The separate AppKit test verifies the compiled Swift patches.
+
+The original SwiftUI editor's **Scales & Tuning → World** picker compiles the separately pinned `WorldTuningLibrary.swift` recorded in `world-tuning-source.json`. Its 100 World tunings join the 16 classical and 17 jazz entries to form the same 133-entry catalogue used by the browser instruments. This updates Turkish / Anatolian and Eastern Rome labels and includes Greek / Bouzouki, Azerbaijani and Georgian references while preserving existing preset IDs and pitches. The native Hand server's unbundled scale catalogue is also refreshed from the prepared public snapshot so shared import controls use the same data. The Mac package check reads the catalogue from the extracted native editor library and compares every ID, group, metadata field and pitch with that installed catalogue, alongside the existing editor-route checks.
 
 The physical controller, lid reporting, Touch Bar, motor strength and timing, and DAW routing require the relevant Mac hardware. A Mac build can verify the native module with `node native/smoke-mac.cjs`. Physical actuation stays off during that smoke test.
+
+The pinned Swift editor includes the DAW wording. The build checks those labels and updates only the older paired Air Stick templates in `prepare-daw-wording.py`. Stored mode identifiers, MIDI port names and Logic-specific receiver instructions are preserved.

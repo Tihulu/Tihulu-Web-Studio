@@ -7,7 +7,7 @@
 <key>CFBundleExecutable</key><string>TihuluMacStudio</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-<key>NoSpeakerBuildSHA</key><string>4f5ea164bbe9f7fea9b8435497f4a5b5c9684ace</string>
+<key>NoSpeakerBuildSHA</key><string>b46087b355c430ea47bc1ff4972bb81c2f805fc3</string>
 <key>TIHULUBuildChannel</key><string>preview</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>

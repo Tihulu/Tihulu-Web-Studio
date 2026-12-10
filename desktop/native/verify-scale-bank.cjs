@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
+const {verifyScaleCatalog} = require('../scripts/verify-scale.cjs');
 
 function buildRevision(file) {
   const match = fs.readFileSync(file, 'utf8').match(/<key>NoSpeakerBuildSHA<\/key>\s*<string>([a-f0-9]{40})<\/string>/);
@@ -21,11 +22,7 @@ function verifyScaleBank(nativeResources, expectedBank = path.join(__dirname, '.
     buildRevision(path.join(__dirname, '../../tools/mac-studio-bridge/Info.plist')),
     'The extracted native editor must use the pinned native source');
   assert.deepEqual(catalog, expected, 'Native and Desktop Scale recipes, IDs, labels and calibrated roots must agree');
-  assert.equal(catalog.schema, 1);
-  assert.equal(catalog.presets.length, 50, 'Package all 50 sounds');
-  assert.equal(new Set(catalog.presets.map(preset => preset.id)).size, 50, 'Preserve unique stable sound IDs');
-  assert.equal(catalog.groups.length, 10, 'Package all 10 banks');
-  assert.equal(catalog.presets.filter(preset => preset.group === 'turkish').length, 8, 'Package all eight Turkish instruments');
+  verifyScaleCatalog(catalog);
   const recordings = catalog.sampleBanks.kanun;
   assert.equal(recordings.length, 18, 'Package all 18 recorded Kanun anchors');
   assert.equal(new Set(recordings.map(recording => recording.file)).size, 18);
@@ -37,7 +34,7 @@ function verifyScaleBank(nativeResources, expectedBank = path.join(__dirname, '.
     assert.equal(digest(actual), digest(reference), 'Packaged Scale asset differs: ' + name);
     return actual;
   };
-  for (const name of ['engine.js', 'samples.js', 'sound-bank.js', 'samples/CREDITS.md']) equalFile(name);
+  for (const name of ['engine.js', 'samples.js', 'sound-bank.js', '../mobile-studio/pad-sounds.js', 'samples/CREDITS.md']) equalFile(name);
   for (const recording of recordings) {
     assert.match(recording.file, /^samples\/kanun-\d+\.flac$/);
     assert.ok(Number.isFinite(recording.midi) && recording.midi >= 0 && recording.midi <= 127,
@@ -46,7 +43,7 @@ function verifyScaleBank(nativeResources, expectedBank = path.join(__dirname, '.
     assert.ok(bytes.length > 42 && bytes.subarray(0, 4).toString('ascii') === 'fLaC',
       'Package the real FLAC recording: ' + recording.file);
   }
-  console.log('Packaged native Scale Piano: 50 sounds, 10 banks, eight Turkish instruments and 18 identical calibrated FLAC recordings verified.');
+  console.log('Packaged native Scale Piano: 96 sounds, 14 banks, 16 Turkish instruments and 18 identical calibrated FLAC recordings verified.');
 }
 
 if (require.main === module) {
