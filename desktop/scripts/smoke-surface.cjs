@@ -165,7 +165,22 @@ setTimeout(()=>{console.error('Surface test timed out');app.exit(1);},50000).unr
     assert(p.voices.size===2,'Multitouch voice');
     p.panic();
     assert(!p.voices.size,'Panic failed');await p.ctx.close();
-    $('panic').click();
+    // Panic resets the renderer immediately and the native host also sends a
+    // final reset and capture acknowledgement over IPC. A fresh pitch gesture
+    // must start after both, or the previous test can cancel it mid-sweep.
+    await new Promise((resolve,reject)=>{
+      let reset=false;
+      const stopListening=window.macPanel.onEvent(event=>{
+        if(event.type==='inputReset')reset=true;
+        if(reset&&event.type==='capture'&&!event.active){
+          stopListening();clearTimeout(timeout);resolve();
+        }
+      });
+      const timeout=setTimeout(()=>{
+        stopListening();reject(Error('Missing native stop acknowledgment'));
+      },5000);
+      $('panic').click();
+    });
     return true;
   })()`);
   assert.ok(result);
