@@ -39,6 +39,30 @@ midi = replace(midi, '    if (_input && prior) MIDIPortDisconnectSource(_input,p
         if (_haptic) @synchronized(self) { _selected=_haptic; _selectedID=HapticInput; }
         return;
     }''')
+# Remember only non-neutral CCs actually sent through this port. The host can
+# outlive a renderer crash, so it must restore the knobs itself on panic/EOF.
+midi = replace(midi, '    StudioWire _parser;', '''    StudioWire _parser;
+    NSMutableDictionary<NSString *,NSMutableIndexSet *> *_adjusted;''')
+midi = replace(midi, '@implementation StudioMIDI {', '''static uint8_t controlRest(NSUInteger cc) {
+    if (cc==7 || cc==11 || cc==74) return 127;
+    if (cc==8 || cc==10) return 64;
+    return 0;
+}
+@implementation StudioMIDI {''')
+midi = replace(midi, '    if (family==0x90 || family==0x80) {', '''    if (family==0xb0 && bytes[1]<120 && bytes[1]!=1 && bytes[1]!=64) {
+        if (!_adjusted) _adjusted=[NSMutableDictionary dictionary];
+        NSMutableIndexSet *set=_adjusted[identifier];
+        if (!set) _adjusted[identifier]=set=[NSMutableIndexSet indexSet];
+        NSUInteger key=((bytes[0]&15)<<7)|bytes[1];
+        if (bytes[2]==controlRest(bytes[1])) [set removeIndex:key]; else [set addIndex:key];
+    }
+    if (family==0x90 || family==0x80) {''')
+midi = replace(midi, '    [_channels removeAllObjects];', '''    [_channels removeAllObjects];
+    for (NSString *port in _adjusted) [_adjusted[port] enumerateIndexesUsingBlock:^(NSUInteger key, BOOL *stop){
+        uint8_t reset[]={0xb0|(key>>7),key&127,controlRest(key&127)};
+        [self write:reset length:3 to:port];
+    }];
+    [_adjusted removeAllObjects];''')
 (dst / 'MIDI.m').write_text(midi)
 PY
 xcrun --sdk macosx clang -std=c11 -Wall -Wextra -Werror "$here/test-surface-input.c" -o "$tmp/input-test"

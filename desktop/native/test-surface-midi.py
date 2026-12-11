@@ -79,10 +79,16 @@ for binary in [production, dummy]:
             expect('midiIn', port='tihulu-haptic-in', bytes=[131,65,0])
             send(note)
             receive('out', bytes=note['bytes'])
+            for cc, value in [(10,4),(11,0),(74,62),(91,110)]:
+                change=dict(note, bytes=[191,cc,value])
+                send(change)
+                receive('out', bytes=change['bytes'])
             send(dict(type='panic'))
             receive('out', bytes=[143,60,0])
             for reset in [[191,64,0],[191,123,0],[191,120,0],[191,1,0],[239,0,64]]:
                 receive('out', bytes=reset)
+            for cc, value in [(10,64),(11,127),(74,127),(91,0)]:
+                receive('out', bytes=[191,cc,value])
             send(dict(type='heartbeat'))
             send(note)
             receive('out', bytes=note['bytes'])

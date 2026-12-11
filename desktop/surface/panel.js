@@ -28,6 +28,7 @@ const optionsFor=selector=>[...document.querySelectorAll(selector)];
 const nodes=optionsFor('[data-setting]'),maps=optionsFor('[data-map]'),buttons=optionsFor('[data-page]');
 const views={trackpad:'surfaces',mouse:'surfaces',midi:'midiPanel',touchbar:'barPanel',lid:'lidPanel',dictation:'dictationPanel'};
 const prefs='tihulu.surface.v1';
+let strip;
 let view='trackpad',armed=false,linked=false,pending=false,dev={},ports={inputs:[],outputs:[]},timers=[],ins=0,outs=0;
 let source='auto',driver='native',windowRoute=true,windowSeen=false,barReady=false,barDriver='',angle=null,raf=0;
 const fingers={trackpad:[],mouse:[]}, usedBar=new Map(), labels=()=>[...$('keys').children].map(n=>n.textContent);
@@ -105,8 +106,9 @@ function update(){
  $('driver').textContent=!armed?'':local?tr('Keep the pointer in this window. AppKit supplies position only.|İmleci bu pencerede tut. AppKit yalnızca konumu verir.|Zeiger im Fenster lassen. AppKit liefert nur Positionen.'):
  !dev[view]?tr('Check the connection and rescan. Devices found|Bağlantıyı kontrol edip yeniden tara. Bulunan aygıt|Verbindung prüfen und neu suchen. Geräte')+' · '+(dev.deviceCount??0):
  reason==='waiting'&&view==='trackpad'?tr('Touch the pad. If no dots appear, choose AppKit below.|Trackpad’e dokun. Nokta görünmezse aşağıdan AppKit’i seç.|Trackpad berühren. Bei fehlenden Punkten unten AppKit wählen.'):'';
- $('barStatus').textContent=tr(barReady?'Touch Bar connected|Touch Bar bağlı|Touch Bar verbunden':barDriver==='buttons'?'Button mode|Tuş modu|Tastenmodus':'On-screen keys available|Ekran tuşları kullanılabilir|Bildschirmtasten verfügbar');
+ $('barStatus').textContent=tr(barReady?'Touch Bar connected|Touch Bar bağlı|Touch Bar verbunden':barDriver==='buttons'?'Button mode|Tuş modu|Tastenmodus':'On-screen controls|Ekran kontrolleri|Bildschirmregler');
  $('barStatus').dataset.driver=barDriver;
+ strip?.route(armed,s,tr(options.route[s.route]));
  if(!dev.lid){angle=null;$('angle').textContent='—°';const u=Number($('manual').value)/127;$('meter').value=s.invert?1-u:u;}
  if(!linked&&!pending)notice('Hardware offline. Start to retry.|Donanım çevrimdışı. Tekrar başlatabilirsin.|Hardware offline. Erneut starten.');
  else if(!armed)notice('Start hardware and touch anywhere on the device. No click needed.|Donanımı başlat ve aygıtın herhangi bir yerine dokun. Tıklamana gerek yok.|Hardware starten und Fläche berühren. Kein Klick nötig.');
@@ -267,9 +269,7 @@ function updateBar(){
    b.style.setProperty('--x',touch?.x===undefined?'50%':clamp(touch.x*8-i,0,1)*100+'%');
    b.style.setProperty('--y',touch?.y===undefined?'50%':touch.y*100+'%');
  });
- const hold=$('hold').getAttribute('aria-pressed')==='true',expression=Number($('expression').value)/127;
- $('barNotes').textContent=(keys.map(i=>labels()[i]).join(' · ')||'—')+'     CC11 '+Math.round(expression*127)+(hold?'   ·   Hold':'');
- api.send({type:'barState',labels:labels(),keys,hold,expression});
+ strip?.paint(keys);
 }
 function barEvent(owner,next){
  const prev=usedBar.get(owner);
@@ -280,12 +280,15 @@ function barEvent(owner,next){
   if(prev?.key!==undefined&&!others(prev.key))player.bar(prev.key,false);
   if(next?.key!==undefined&&!others(next.key)){void player.unlock();player.bar(next.key,true);}
  }
- if(next?.expression!==undefined){$('expression').value=Math.round(next.expression*127);player.control('expression',next.expression);}
- if(next?.hold&&!prev?.hold)toggleHold();else updateBar();
+ updateBar();
 }
-function toggleHold(){
- const on=$('hold').getAttribute('aria-pressed')!=='true';
- $('hold').setAttribute('aria-pressed',String(on));player.control('sustain',on?1:0);updateBar();
+function releaseKeys(){
+ timers.forEach(clearTimeout);timers=[];
+ usedBar.clear();player.release('bar',true);
+}
+function guardSurfaces(){
+ if(view!=='touchbar'||$('alsoSurfaces').checked)return;
+ for(const id of ['trackpad','mouse']){player.release(id,true);fingers[id]=[];}
 }
 function barLabels(){
  const a=player.barSteps;
@@ -293,17 +296,19 @@ function barLabels(){
  updateBar();
 }
 function clearTouches(){
- fingers.trackpad=[];fingers.mouse=[];usedBar.clear();windowSeen=false;
- timers.forEach(clearTimeout);timers=[];
- $('hold').setAttribute('aria-pressed','false');$('expression').value=127;$('manual').value=0;
- updateBar();redraw();
+ fingers.trackpad=[];fingers.mouse=[];windowSeen=false;
+ strip?.clear();$('manual').value=0;
+ redraw();
 }
 function page(which){
+ if(which==='knobs'||which==='helper'){
+   strip.mode(which);which='touchbar';
+ }
  if(!Object.hasOwn(views,which))return;
  if(view==='dictation'&&which!==view)window.dispatchEvent(new Event('tihulu:leave-dictation'));
  if(which==='dictation')player.release('trackpad',true);
- if(view==='touchbar'&&which!==view)for(const key of [...usedBar.keys()])if(key.startsWith('screen'))barEvent(key,null);
- view=which;
+ if(view==='touchbar'&&which!==view)strip.clear();
+ view=which;guardSurfaces();
  for(const b of buttons)b.setAttribute('aria-current',b.dataset.page===view?'page':'false');
  for(const panel of optionsFor('main>.sheet'))panel.hidden=panel.id!==views[view];
  $('mix').hidden=view==='dictation';
@@ -316,7 +321,7 @@ function render(){
  for(const [k,choices] of Object.entries(options))select(k,choices,s[k]);
  listPorts();
  for(const n of nodes){if(n.type==='checkbox')n.checked=s[n.id];else n.value=s[n.id];}
- barLabels();page(view);
+ strip.render();barLabels();page(view);
 }
 function halt(){
  armed=false;pending=false;player.panic();clearTouches();dev={};update();
@@ -324,7 +329,6 @@ function halt(){
 function panic(){api.send({type:'stop'});halt();}
 function apply(){
  configure();
- if(!player.controls.sustain)$('hold').setAttribute('aria-pressed','false');
  store();update();
 }
 function changeMap(){
@@ -349,7 +353,7 @@ api.onEvent(e=>{
    player.event({...e,trackpad:e.trackpad||driver==='window'});apply();break;
  case 'ports':
    ports=e;
-   if(armed&&[s.input,s.output].some((id,i)=>id&&!e[i?'outputs':'inputs'].some(p=>p.id===id)))player.panic();
+   if(armed&&[s.input,s.output].some((id,i)=>id&&!e[i?'outputs':'inputs'].some(p=>p.id===id))){player.panic();clearTouches();}
    listPorts();update();break;
  case 'capture':
    if(!e.active){if(!pending)halt();break;}
@@ -367,6 +371,7 @@ api.onEvent(e=>{
  case 'contacts':
    if(!armed||!document.hasFocus()||!Object.hasOwn(fingers,e.source))break;
    if(e.via==='window'&&!windowSeen&&e.contacts.length){windowSeen=true;update();}
+   if(view==='touchbar'&&!$('alsoSurfaces').checked)break;
    fingers[e.source]=e.contacts;
    if(e.source!=='trackpad'||view!=='dictation'&&!tactile.active())player.event(e);
    redraw();break;
@@ -381,11 +386,20 @@ api.onEvent(e=>{
    ins++;monitor();player.event(e);
    if($('follow').checked&&(e.bytes[0]&240)===144&&e.bytes[2])window.dispatchEvent(new Event('tihulu:cue'));
    break;
- case 'touchbarPresence':barReady=e.available;barDriver=e.driver||barDriver;update();break;
- case 'touchbar':if(armed&&document.hasFocus())barEvent(e.owner,stripPoint(e));break;
- case 'bar':clearTimeout(timers[e.index]);barEvent('button'+e.index,{key:e.index});timers[e.index]=setTimeout(()=>barEvent('button'+e.index,null),240);break;
- case 'sustain':toggleHold();break;
- case 'expression':$('expression').value=e.value;player.control('expression',e.value/127);updateBar();break;
+ case 'touchbarPresence':
+   if(barReady&&!e.available)strip.clear();
+   barReady=e.available;barDriver=e.driver||barDriver;update();break;
+ case 'touchbar':
+   if(!armed||!document.hasFocus()||e.mode!==strip.current)break;
+   if(e.mode==='play'&&e.index===0)barEvent(e.owner,stripPoint(e));
+   else strip.handle(e);
+   break;
+ case 'bar':
+   if(strip.current!=='play')break;
+   clearTimeout(timers[e.index]);barEvent('button'+e.index,{key:e.index});
+   timers[e.index]=setTimeout(()=>barEvent('button'+e.index,null),240);break;
+ case 'sustain':strip.legacy(3,1);break;
+ case 'expression':strip.legacy(2,e.value/127);break;
  }
 });
 for(const btn of buttons)btn.onclick=()=>page(btn.dataset.page);
@@ -404,7 +418,7 @@ setInterval(()=>{if(armed)send({type:'heartbeat'});},1000);
 $('panic').onclick=panic;
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){e.preventDefault();window.dispatchEvent(new Event('tihulu:leave-dictation'));panic();}
- else if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,summary,textarea,input,select')){e.preventDefault();$('arm').click();}
+ else if(e.code==='Space'&&!e.repeat&&!e.defaultPrevented&&!e.target.closest('button,summary,textarea,input,select,[role=slider]')){e.preventDefault();$('arm').click();}
 });
 window.addEventListener('blur',()=>{if(!armed||!$('background').checked)panic();else{player.releaseSurfaces();clearTouches();}});
 window.addEventListener('pagehide',panic);
@@ -428,6 +442,7 @@ for(const [button,id] of [['helpPad','trackpad'],['helpMouse','mouse']])$(button
 for(const n of nodes)n.addEventListener(n.type==='range'?'input':'change',()=>{
  const k=n.id,v=n.type==='checkbox'?n.checked:typeof s[k]==='number'?Number(n.value):n.value;
  if(!n.validity.valid||n.value===''&&n.type==='number'||k==='low'&&v>=s.high||k==='high'&&v<=s.low){n.value=s[k];return;}
+ if(s[k]!==v&&['channel','route','input','output','outputBendRange'].includes(k))strip.clear();
  s[k]=v;apply();
  if(k==='input')send({type:'midiInput',port:s.input});
 });
@@ -435,8 +450,6 @@ $('refresh').onclick=()=>{if(linked)api.send({type:'status'});else void connect(
 $('background').onchange=()=>{send({type:'background',enabled:$('background').checked});update();};
 $('test').onclick=async()=>{await player.unlock();player.test();};
 $('pulse').onclick=()=>player.testHaptic();
-$('hold').onclick=toggleHold;
-$('expression').oninput=e=>{player.control('expression',Number(e.target.value)/127);updateBar();};
 $('manual').oninput=e=>{const value=Number(e.target.value)/127,u=s.invert?1-value:value;$('meter').value=u;player.pedal(u);};
 $('follow').onchange=()=>{$('lyrics').open=true;};
 new MutationObserver(()=>{if(armed&&!tactile.active()&&$('feelWords').checked&&dev.haptics&&$('cue').textContent!=='—'&&$('lyrics').open)send({type:'haptic',pattern:'generic'});}).observe($('cue'),{childList:true});
@@ -448,6 +461,7 @@ for(let i=0;i<8;i++){
  b.onkeyup=e=>{if([' ','Enter'].includes(e.key))barEvent('screenKey'+i,null);};
  b.onblur=()=>barEvent('screenKey'+i,null);$('keys').append(b);
 }
+strip=window.createStripUI({player,api,tr,labels,refresh:updateBar,releaseKeys,open:page,guardSurfaces});
 new ResizeObserver(redraw).observe($('pad'));
 render();void connect();
 })();

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Main-process only. No global input monitor. Events stay on AppKit's main thread.
 #import <node_api.h>
-#import "Bridge.h"
+#import "PerformanceStrip.h"
 #include <string.h>
 #include <math.h>
 
 static __weak NSWindow *owner;
-static StudioStrip *strip;
+static TIHPerformanceStrip *strip;
 static NSTouchBar *installed;
 static NSMutableArray *pending;
 static id monitor;
@@ -69,7 +69,6 @@ static void windowTrackpad(BOOL on) {
 static void detachAll(void) {
     windowTrackpad(NO);
     strip.capturing=NO;
-    [strip releaseTouches];
     strip.events=nil;
     if (installed && owner.touchBar==installed) owner.touchBar=nil;
     pending=nil; strip=nil; installed=nil; owner=nil;
@@ -86,13 +85,8 @@ static napi_value bindWindow(napi_env env,napi_callback_info info) {
     NSView *view=(__bridge NSView *)ptr;
     if (![view isKindOfClass:NSView.class] || !view.window) return boolean(env,NO);
     detachAll(); owner=view.window; pending=[NSMutableArray array];
-    strip=[[StudioStrip alloc] initWithFrame:NSMakeRect(0,0,580,30)];
+    strip=[[TIHPerformanceStrip alloc] initWithFrame:NSMakeRect(0,0,580,30)];
     strip.events=^(NSDictionary *e){publish(e);};
-    strip.items=@[@{@"kind":@"keys",@"weight":@8,@"label":@"Keys",
-        @"labels":@[@"1",@"2",@"3",@"4",@"5",@"6",@"7",@"8"],
-        @"black":@[@NO,@NO,@NO,@NO,@NO,@NO,@NO,@NO]},
-        @{@"kind":@"expression",@"weight":@2,@"label":@"CC11"},
-        @{@"kind":@"sustain",@"weight":@1.5,@"label":@"Hold"}];
     NSString *key=@"org.tihulu.desktop.play";
     NSCustomTouchBarItem *item=[[NSCustomTouchBarItem alloc] initWithIdentifier:key];
     item.view=strip;
@@ -108,26 +102,17 @@ static napi_value mode(napi_env env,napi_callback_info info) {
     napi_get_cb_info(env,info,&n,args,NULL,NULL);
     if (n!=2 || napi_get_value_bool(env,args[0],&live)!=napi_ok ||
         napi_get_value_bool(env,args[1],&indirect)!=napi_ok) return boolean(env,NO);
-    if (!live) [strip releaseTouches];
     strip.capturing=live;
     windowTrackpad(live && indirect);
     return boolean(env,YES);
 }
 static napi_value state(napi_env env,napi_callback_info info) {
-    napi_value arg; size_t n=1,length=0; char buf[2048];
+    napi_value arg; size_t n=1,length=0; char buf[4096];
     napi_get_cb_info(env,info,&n,&arg,NULL,NULL);
-    if (n!=1 || napi_get_value_string_utf8(env,arg,buf,sizeof buf,&length)!=napi_ok) return boolean(env,NO);
+    if (n!=1 || napi_get_value_string_utf8(env,arg,buf,sizeof buf,&length)!=napi_ok || length>=sizeof buf-1) return boolean(env,NO);
     id update=[NSJSONSerialization JSONObjectWithData:[NSData dataWithBytes:buf length:length] options:0 error:NULL];
     if (![update isKindOfClass:NSDictionary.class]) return boolean(env,NO);
-    [strip applyState:update];
-    NSArray *labels=update[@"labels"];
-    if ([labels isKindOfClass:NSArray.class] && labels.count==8 &&
-        ![strip.items[0][@"labels"] isEqual:labels]) {
-        NSMutableArray *items=[strip.items mutableCopy];
-        NSMutableDictionary *keys=[items[0] mutableCopy];
-        keys[@"labels"]=labels; items[0]=keys; strip.items=items;
-    }
-    return boolean(env,YES);
+    return boolean(env,[strip applyState:update]);
 }
 static napi_value drain(napi_env env,napi_callback_info info) {
     napi_value result;

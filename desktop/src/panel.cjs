@@ -1,7 +1,7 @@
 'use strict';
 const {createSurfaceHost}=require('./surface-host.cjs');
 const {mountSurface}=require('./window-surface.cjs');
-const pages=['trackpad','mouse','lid','touchbar','midi','dictation'];
+const pages=['trackpad','mouse','lid','touchbar','midi','dictation','knobs','helper'];
 function registerPanel({app,ipcMain,TouchBar,trusted,windowFor}) {
   let armed=false, background=false, awaitingStart=false, strip, source='auto', mt=false, usingWindow=false;
   function route(){

@@ -8,6 +8,9 @@
 <link rel="stylesheet" href="panel.css">
 <script defer src="../instruments/mac-scales.js"></script>
 <script defer src="notes.js"></script>
+<link rel="stylesheet" href="strip.css">
+<script defer src="controllers.js"></script>
+<script defer src="strip-ui.js"></script>
 <script defer src="player.js"></script>
 <script defer src="../dictation/strings.js"></script>
 <script defer src="../dictation/page.js"></script>
@@ -80,12 +83,42 @@
     <p data-t="Use the slider if this Mac has no angle sensor.|Açı sensörü olmayan Mac’lerde sürgüyü kullanabilirsin.|Ohne Winkelsensor kannst du den Regler verwenden."></p>
   </section>
   <section id="barPanel" class="sheet" hidden>
-    <div class="heading"><h1>Touch Bar</h1><button id="hold" aria-pressed="false" data-t="Sustain lock|Sustain kilidi|Sustain halten"></button></div>
-    <p id="barStatus"></p>
-    <div id="keys"></div>
-    <output id="barNotes"></output>
-    <label><span>Expression · CC11</span><input id="expression" type="range" min="0" max="127" value="127"></label>
-    <p data-t="Hold an on-screen key to play. On a physical Touch Bar, tap 1–8 for short notes or use Hold for sustain.|Ekrandaki tuşa basılı tutarak çal. Fiziksel Touch Bar’da kısa notalar için 1–8’e, sustain için Hold’a dokun.|Halte eine Taste am Bildschirm. Auf der Touch Bar spielen 1–8 kurze Töne. Hold schaltet Sustain um."></p>
+    <div class="heading strip-title"><h1>Touch Bar</h1><span id="barStatus"></span></div>
+    <div class="strip-mode" role="group" aria-label="Touch Bar">
+      <button data-bank="play" data-t="Keys|Piyano|Klaviatur"></button>
+      <button data-bank="helper">MIDI Helper</button>
+      <button data-bank="knobs" data-t="Knobs|Potansiyometreler|Drehregler"></button>
+    </div>
+    <div id="deck">
+      <div class="deck-top">
+        <div id="barNotes"></div>
+        <button id="resetStrip" data-t="Reset all|Tümünü sıfırla|Alle zurücksetzen"></button>
+      </div>
+      <div id="keys"></div>
+      <div id="pots"></div>
+      <div id="wheelRow">
+        <div id="pitchSlot"></div>
+        <div id="pedalSlot">
+          <button id="hold" aria-pressed="false">Sustain</button>
+          <button class="returnMode" id="sustainMode"></button>
+        </div>
+      </div>
+    </div>
+    <div class="stripCaption"><p id="stripHint"></p><button class="small" id="goMidi" data-t="MIDI routing|MIDI bağlantıları|MIDI-Routing"></button></div>
+    <p id="stripRouting"></p>
+    <details id="stripPrefs">
+      <summary data-t="Assignments &amp; presets|Atamalar ve hazır ayarlar|Zuweisungen und Presets"></summary>
+      <div class="fields" id="assignments"></div>
+      <p id="ccHint" data-t="Custom CC numbers control the selected MIDI Out channel. Choose MIDI or Both to send them.|Özel CC numaraları seçili MIDI çıkış kanalını yönetir. Göndermek için MIDI veya İkisi seç.|Eigene CC-Nummern steuern den ausgewählten Ausgangskanal. Zum Senden MIDI oder Beides wählen."></p>
+      <label class="check"><input type="checkbox" id="alsoSurfaces"><span data-t="Play the trackpad and Magic Mouse while using this panel|Bu panel açıkken trackpad ve Magic Mouse ile de çal|Trackpad und Magic Mouse in dieser Ansicht mitspielen"></span></label>
+      <div class="presetRow">
+       <label><span data-t="Saved layouts|Kayıtlı düzenler|Gespeicherte Belegungen"></span><select id="stripPresets"></select></label>
+       <label><span data-t="Preset name|Ayar adı|Preset-Name"></span><input type="text" maxlength="42" id="presetName" autocomplete="off"></label>
+       <button id="saveStrip" data-t="Save|Kaydet|Speichern"></button>
+       <button id="deleteStrip" data-t="Delete|Sil|Löschen"></button>
+      </div>
+      <div id="presetMessage" role="status"></div>
+    </details>
   </section>
   <section id="midiPanel" class="sheet" hidden>
     <div class="heading"><h1 data-t="MIDI & haptics|MIDI ve titreşim|MIDI & Haptik"></h1><button id="refresh" data-t="Refresh ports|Portları yenile|Anschlüsse aktualisieren"></button></div>
@@ -105,7 +138,9 @@
       <label class="stretch"><span data-t="Strength|Şiddet|Stärke"></span><input type="range" min="0" max="1" step=".01" id="gain" data-setting></label>
       <button id="pulse" data-t="Test vibration|Titreşimi dene|Vibration testen"></button>
     </div>
-    <hr><h2>MIDI Helper</h2>
+    <hr><div class="heading"><h2>MIDI Helper</h2>
+      <div class="actions"><button id="helpStrip">Touch Bar</button><button id="helpKnobs" data-t="Knobs|Potansiyometreler|Drehregler"></button></div>
+    </div>
     <div class="helpers">
       <button id="helpPad"><span>Trackpad</span><canvas id="padMini" width="320" height="120"></canvas><span id="padValues"></span></button>
       <button id="helpMouse"><span>Magic Mouse</span><canvas id="mouseMini" width="320" height="120"></canvas><span id="mouseValues"></span></button>
