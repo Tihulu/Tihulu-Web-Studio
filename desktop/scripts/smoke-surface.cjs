@@ -52,9 +52,14 @@ setTimeout(()=>{console.error('Surface test timed out');app.exit(1);},50000).unr
     assert($('vibrato').checked&&$('velocity').value==='area','Missing touch defaults');
     assert($('barStatus').dataset.driver==='native','No AppKit bridge');
     assert($('speakTouch').textContent.length>0&&$('speakTouch').disabled,'Tactile standby');
-    tab('midi');$('helpMouse').click();
+    tab('midi');
+    assert($('outputBendRange').value==='2','Existing DAW sensitivity must be the default');
+    choose('outputBendRange','12');
+    assert(JSON.parse(localStorage.getItem('tihulu.surface.v1')).outputBendRange===12,'Bend range was not saved');
+    $('helpMouse').click();
     assert($('role').value==='helper'&&!$('axes').hidden,'XY helper');
     tab('trackpad');assert($('role').value==='glide','Trackpad state lost');
+    assert($('tip').textContent.includes('±12'),'Incorrect sensitivity in trackpad instructions');
     $('test').click();
     const p=new SurfacePlayer(()=>{});await p.unlock();
     assert(p.ctx.state==='running','Audio did not unlock');
