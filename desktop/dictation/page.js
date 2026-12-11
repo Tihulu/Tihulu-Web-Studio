@@ -16,7 +16,7 @@ ui.spoken.value = language;
 function renderCue() {
   const words = ui.transcript.value.match(/\S+/gu) || [];
   cueIndex = Math.max(0, Math.min(cueIndex, words.length - 1));
-  ui.cue.textContent = words[cueIndex] || '—';
+  if(ui.cue.textContent !== (words[cueIndex] || '—'))ui.cue.textContent = words[cueIndex] || '—';
   ui.prev.disabled = cueIndex <= 0;
   ui.next.disabled = cueIndex >= words.length - 1;
   ui.copy.disabled = ui.transcript.value.length === 0;
@@ -98,14 +98,21 @@ function stopTake() {
   render();
 }
 
+let cancelCapture=false;
+window.addEventListener('tihulu:leave-dictation',()=>{
+  cancelCapture=true;
+  stopTake();
+});
 ui.record.addEventListener('click', async () => {
   if (phase === 'recording') { stopTake(); return; }
   if (phase !== 'idle') return;
+  cancelCapture=false;
   phase = 'permission';
   message = 'permission';
   render();
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 }, video: false });
+    if(cancelCapture){releaseMic();phase='idle';message='';render();return;}
     const chunks = [];
     const capture = new MediaRecorder(stream);
     recorder = capture;

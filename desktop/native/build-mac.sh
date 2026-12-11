@@ -23,6 +23,12 @@ xcrun --sdk macosx clang -O2 -fobjc-arc -fblocks -mmacosx-version-min=13.0 -Wall
 (
   cd "$bridge"
   bash compile-haptics.sh "$app"
+  # Fail quickly on MIDI or Electron regressions before the slow compatibility build.
+  (
+    cd "$here/.."
+    bash "$here/build-surface.sh"
+    "$here/../node_modules/.bin/electron" "$here/../scripts/smoke-surface.cjs"
+  )
   python3 - <<'PYHOOK'
 from pathlib import Path
 path = Path('build-native-editor.sh')
@@ -42,6 +48,3 @@ node "$here/prepare-native-gamepad.cjs" "$here/../instruments/gamepad-studio" "$
 node "$here/prepare-native-hand.cjs" "$here/../instruments/camera" "$app/Contents/Resources/gesture-player"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
-
-bash "$here/build-surface.sh"
-"$here/../node_modules/.bin/electron" "$here/../scripts/smoke-surface.cjs"

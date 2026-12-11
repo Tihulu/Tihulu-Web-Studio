@@ -2,11 +2,17 @@
 const {createSurfaceHost}=require('./surface-host.cjs');
 const pages=['trackpad','mouse','lid','touchbar','midi','dictation'];
 function registerPanel({app,ipcMain,TouchBar,trusted,windowFor}) {
-  let armed=false, background=false;
+  let armed=false, background=false, awaitingStart=false;
   function emit(event){
     const win=windowFor();
     if(!win || win.isDestroyed() || win.webContents.isDestroyed())return;
-    if(event.type==='disconnected'||(event.type==='capture'&&!event.active))armed=false;
+    if(event.type==='disconnected'){armed=false;awaitingStart=false;}
+    if(event.type==='capture'){
+      if(awaitingStart&&!event.active)return; // response to a pre-start status request
+      if(event.active&&!armed){host.send({type:'stop'});return;}
+      if(!event.active)armed=false;
+      awaitingStart=false;
+    }
     // After focus loss only explicitly enabled MIDI monitoring can continue.
     if(['contacts','lid','button'].includes(event.type)&&(!armed||!win.isFocused()))return;
     if(event.type==='midiIn'&&!armed)return;
@@ -14,7 +20,7 @@ function registerPanel({app,ipcMain,TouchBar,trusted,windowFor}) {
   }
   const host=createSurfaceHost({app,emit});
   function stop() {
-    armed=false; background=false;
+    armed=false; background=false; awaitingStart=false;
     host.send({type:'stop'});
     emit({type:'disarmed'});
   }
@@ -35,7 +41,7 @@ function registerPanel({app,ipcMain,TouchBar,trusted,windowFor}) {
     }
     if(cmd.type==='start'){
       if(!windowFor().isFocused())return;
-      armed=host.send({type:'start'});
+      armed=host.send({type:'start'});awaitingStart=armed;
       if(!armed)emit({type:'disconnected'});
       return;
     }
@@ -48,7 +54,7 @@ function registerPanel({app,ipcMain,TouchBar,trusted,windowFor}) {
     win.on('unresponsive',stop);
     win.webContents.on('did-start-loading',stop);
     win.webContents.on('render-process-gone',stop);
-    win.on('closed',()=>{armed=false;background=false;void host.close();});
+    win.on('closed',()=>{armed=false;awaitingStart=false;background=false;void host.close();});
     if(!TouchBar||!win.setTouchBar)return;
     // Each physical button is a timed note, never an indefinite key-down.
     try{

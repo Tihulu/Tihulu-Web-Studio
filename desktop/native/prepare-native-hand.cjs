@@ -28,6 +28,8 @@ async function bundleHand(source, output) {
   // import and performance controls along with their updated player module.
   for (const section of [/<dialog id="presetDialog"[\s\S]*?<\/dialog>/,
     /<section id="repertoireStage"[\s\S]*?(?=<div class="workspace">)/,
+    // Meter and transition controls must travel with the current player.
+    /<details id="cameraAccompaniment"[\s\S]*?<\/details>/,
     // The live finger bank lives outside the stage. Its controls must come
     // from the same snapshot as mountFingerSets, also when re-bundling.
     /<section class="performance"[^>]*>[\s\S]*?(?=<div class="outputStrip">)/]) {
@@ -38,7 +40,7 @@ async function bundleHand(source, output) {
   if (!nativeHTML.includes('id="presetSearch"') || !nativeHTML.includes('id="presetImport"')) {
     throw new Error('Prepare the shared song library before bundling native Hand Studio.');
   }
-  for (const id of ['fingerSongSets','stageSongSets']) {
+  for (const id of ['fingerSongSets','stageSongSets','accompanimentMeter','accompanimentSmoothLabel','accompanimentRetrigger']) {
     if (nativeHTML.split('id="'+id+'"').length!==2) throw new Error('Expected one native Hand song control: '+id);
   }
   await fs.writeFile(path.join(output,'index.html'),nativeHTML);
@@ -77,6 +79,8 @@ async function bundleHand(source, output) {
   // Shared import/search modules request this unbundled catalogue through the
   // native server. It must match the new player instead of the Air Drums archive.
   await fs.copyFile(path.join(source,'scale-catalog.mjs'),path.join(output,'scale-catalog.mjs'));
+  await fs.appendFile(path.join(output,'style.css'),'\n'+await fs.readFile(path.join(source,'meter.css'),'utf8'));
+  await fs.appendFile(path.join(output,'style.css'),'\n'+await fs.readFile(path.join(source,'song-sets.css'),'utf8'));
   const panelCSS = await fs.readFile(path.join(source,'..','mobile-studio','midi-panel.css'),'utf8');
   await fs.appendFile(path.join(output,'style.css'),'\n/* Shared instrument MIDI panel */\n'+panelCSS);
 }
