@@ -14,7 +14,7 @@ function validCommand(c) {
   if (!c || Object.getPrototypeOf(c) !== Object.prototype || !Object.hasOwn(c, 'type')) return false;
   const only = (...fields) => Object.keys(c).every(k => k === 'type' || fields.includes(k));
   switch (c.type) {
-    case 'start': case 'stop': case 'status': case 'panic': case 'heartbeat':
+    case 'start': case 'stop': case 'status': case 'panic': case 'rescan': case 'heartbeat':
       return only();
     case 'midiInput':
       return only('port') && (c.port === '' || c.port === 'tihulu-haptic-in' || endpoint(c.port));
@@ -35,7 +35,7 @@ function validCommand(c) {
           typeof c.owner !== 'string' || !c.owner.length || c.owner.length > 160 ||
           !Array.isArray(c.notes) || c.notes.length > 32 ||
           ('source' in c && !['trackpad','mouse'].includes(c.source)) ||
-          ('kind' in c && !['note','drum'].includes(c.kind)) ||
+          ('kind' in c && !['note','drum','speech'].includes(c.kind)) ||
           ('gain' in c && !inRange(c.gain, 0, 1))) return false;
       for (const pitch of c.notes) if (!inRange(pitch, 0, 127)) return false;
       return c.notes.length ? inRange(c.velocity, 1, 127) : !('velocity' in c) || c.velocity === 0;

@@ -22,6 +22,8 @@ xcrun --sdk macosx clang -O2 -fobjc-arc -fblocks -mmacosx-version-min=13.0 -Wall
   "$temp/main.m" "$bridge/Hardware.m" "$bridge/TouchBar.m" "$bridge/MIDI.m" -o "$app/Contents/MacOS/TihuluMacStudio"
 (
   cd "$bridge"
+  bash "$here/../dictation/build-tactile.sh" "$bridge" patch-mixer
+  bash "$here/build-strip.sh"
   bash compile-haptics.sh "$app"
   # Fail quickly on MIDI or Electron regressions before the slow compatibility build.
   (
@@ -43,6 +45,7 @@ PYHOOK
   export TIHULU_DESKTOP_HAND_PREPARE="$here/prepare-native-hand.sh"
   export TIHULU_DESKTOP_HAND_MANIFEST="$here/../instruments/camera/source.json"
   bash build-native-editor.sh "$app"
+  bash "$here/../dictation/build-tactile.sh" "$bridge"
 )
 node "$here/prepare-native-gamepad.cjs" "$here/../instruments/gamepad-studio" "$app/Contents/Resources/gamepad-studio"
 node "$here/prepare-native-hand.cjs" "$here/../instruments/camera" "$app/Contents/Resources/gesture-player"

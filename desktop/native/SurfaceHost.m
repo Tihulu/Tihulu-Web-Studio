@@ -129,6 +129,13 @@ NSString *SurfaceFrameworks(void) {
         [_hardware setHapticGain:[message[@"value"] doubleValue]]; return;
     }
     if (!_active) return;
+    if ([type isEqual:@"rescan"]) {
+        [_hardware mute];
+        [_hardware stop];
+        [_hardware start];
+        [self report];
+        return;
+    }
     if ([type isEqual:@"midi"] && validPort && [message[@"bytes"] isKindOfClass:NSArray.class])
         [_midi send:message[@"bytes"] to:port];
     else if ([type isEqual:@"hapticTone"]) [_hardware tone:message];

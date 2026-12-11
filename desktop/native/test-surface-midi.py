@@ -71,6 +71,8 @@ for binary in [production, dummy]:
             assert devices.get("testDouble") is True
             send(dict(type='start'))
             expect('capture', active=True)
+            send(dict(type='rescan'))
+            expect('capture', active=True)
             peer('send')
             receive('sent')
             expect('midiIn', port='tihulu-haptic-in', bytes=[147,65,59])

@@ -234,6 +234,7 @@ app.whenReady().then(async()=>{
   await install(instruments.protocol,net,path.join(root,'instruments'),()=>prefs.language,()=>dawPairing.open());
   setPermissions(instruments,true);setPermissions(session.defaultSession,false);
   pairing(instruments,dialog,()=>wins.get('pocket')||wins.get('stage'),()=>prefs.language);
+  require('../dictation/tactile.cjs').registerTactile({ipcMain,app,authorize:e=>trusted('mac',e)});
   registerDictation({ipcMain,dialog,BrowserWindow,app,authorize:e=>trusted('dictation',e)||trusted('mac',e)});
   wireActions();menu();await open('home');
 }).catch(error=>{console.error(error);app.exit(1);});

@@ -1,160 +1,338 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 'use strict';
 (()=>{
-const $=id=>document.getElementById(id);
-const api=window.macPanel;
+const $=id=>document.getElementById(id), api=window.macPanel;
+const {tune,stripPoint,kits,clamp}=TouchNotes;
 let lang=new URLSearchParams(location.search).get('lang')||'en';
 const tr=s=>s.split('|')[['en','tr','de'].indexOf(lang)]||s.split('|')[0];
 const names=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
-const note=n=>names[n%12]+(Math.floor(n/12)-1);
-const scales={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],pentatonic:[0,2,4,7,9],chromatic:Array.from({length:12},(_,i)=>i)};
-const roles={off:'Off|Kapalı|Aus',keys:'Fretted|Perdeli|Mit Bünden',fretless:'Fretless|Perdesiz|Bundlos',drums:'Drum pads|Davul padleri|Drumpads',
+function note(p,short=false){
+ const n=Math.round(p),d=Math.round((p-n)*1000)/10;
+ return names[((n%12)+12)%12]+(Math.floor(n/12)-1)+(!d||short?'':(d>0?' +':' ')+d+'¢');
+}
+const roleLabels={off:'Off|Kapalı|Aus',keys:'Fretted|Perdeli|Mit Bünden',glide:'Scale glide|Dizide kaydır|Skalengleiten',fretless:'Fretless|Perdesiz|Bundlos',drums:'Drum pads|Davul padleri|Drumpads',helper:'MIDI Helper',
  pitch:'Pitch bend',mod:'Vibrato · CC1',expression:'Expression · CC11',sustain:'Sustain · CC64'};
-const options={scale:{major:'Major|Majör|Dur',minor:'Minor|Minör|Moll',pentatonic:'Pentatonic|Pentatonik|Pentatonisch',chromatic:'Chromatic|Kromatik|Chromatisch'},
+const cc={off:roleLabels.off,expression:roleLabels.expression,mod:roleLabels.mod,pitch:roleLabels.pitch,sustain:roleLabels.sustain,wah:'Wah · CC4',filter:'Filter · CC74'};
+const choices=(start,count,label=n=>String(n))=>Object.fromEntries(Array.from({length:count},(_,i)=>[i+start,label(i+start)]));
+const options={
  route:{audio:'Built-in|Dahili|Intern',midi:'MIDI',both:'Both|İkisi|Beides'},
  voice:{triangle:'Warm|Sıcak|Warm',sine:'Pure|Saf|Klar',sawtooth:'Bright|Parlak|Hell'},
- lid:{off:roles.off,expression:roles.expression,mod:roles.mod,pitch:roles.pitch,sustain:roles.sustain,wah:'Wah · CC4',filter:'Filter · CC74'},
- channel:Object.fromEntries(Array.from({length:16},(_,i)=>[i+1,i+1+''])),
- root:Object.fromEntries(Array.from({length:73},(_,i)=>[24+i,note(24+i)]))};
-const s={trackpad:'keys',mouse:'off',root:60,scale:'major',voice:'triangle',route:'audio',volume:.5,
- lid:'off',low:70,high:120,invert:false,input:'',output:'tihulu-virtual-source',channel:1,haptic:false,gain:.35,musicalHaptics:false};
-const prefs='tihulu.surface.v1';
-let view='trackpad',armed=false,linked=false,pending=false,dev={},ports={inputs:[],outputs:[]},touches=[],timers=[],ins=0,outs=0;
-const nodes=[...document.querySelectorAll('[data-setting]')];
-const buttons=[...document.querySelectorAll('[data-page]')];
+ lid:cc,channel:choices(1,16)};
+const mapOpts={root:choices(0,109,n=>note(n)),lower:choices(0,127,n=>note(n)),upper:choices(1,127,n=>note(n)),
+ areaTarget:{off:cc.off,expression:cc.expression,sustain:cc.sustain},
+ velocity:{area:'Contact area|Temas alanı|Kontaktfläche',y:'Height · Y|Yükseklik · Y|Höhe · Y',fixed:'Fixed|Sabit|Fest'},
+ grid:{3:'3 × 3',4:'4 × 4',5:'5 × 5'},xTarget:cc,yTarget:cc};
+const modes={auto:'Automatic|Otomatik|Automatisch',native:'Multitouch',window:'AppKit · window|AppKit · pencere|AppKit · Fenster'};
+const optionsFor=selector=>[...document.querySelectorAll(selector)];
+const nodes=optionsFor('[data-setting]'),maps=optionsFor('[data-map]'),buttons=optionsFor('[data-page]');
 const views={trackpad:'surfaces',mouse:'surfaces',midi:'midiPanel',touchbar:'barPanel',lid:'lidPanel',dictation:'dictationPanel'};
-const store=()=>{try{localStorage.setItem(prefs,JSON.stringify({...s,view}));}catch{}};
-try{
- const saved=JSON.parse(localStorage.getItem(prefs)||'{}');
- if(Object.hasOwn(views,saved.view))view=saved.view;
- for(const key of ['trackpad','mouse'])if(Object.hasOwn(roles,saved[key]))s[key]=saved[key];
- for(const key of Object.keys(options))if(Object.hasOwn(options[key],saved[key])&&typeof saved[key]===typeof s[key])s[key]=saved[key];
- for(const key of ['volume','gain'])if(Number.isFinite(saved[key])&&saved[key]>=0&&saved[key]<=1)s[key]=saved[key];
- if(Number.isInteger(saved.low)&&Number.isInteger(saved.high)&&saved.low>=5&&saved.high<=175&&saved.high>saved.low){s.low=saved.low;s.high=saved.high;}
- for(const key of ['invert','haptic'])s[key]=saved[key]===true;
- if(typeof saved.input==='string'&&/^(tihulu-haptic-in|-?\d{1,10})$/.test(saved.input))s.input=saved.input;
- if(typeof saved.output==='string'&&/^-?\d{1,10}$/.test(saved.output))s.output=saved.output;
-}catch{}
-const monitor=()=>{$('monitor').textContent='MIDI In  '+ins+'     /     MIDI Out  '+outs;};
+const prefs='tihulu.surface.v1';
+let view='trackpad',armed=false,linked=false,pending=false,dev={},ports={inputs:[],outputs:[]},timers=[],ins=0,outs=0;
+let source='auto',driver='native',windowRoute=true,windowSeen=false,barReady=false,barDriver='',angle=null,raf=0;
+const fingers={trackpad:[],mouse:[]}, usedBar=new Map(), labels=()=>[...$('keys').children].map(n=>n.textContent);
+const s={voice:'triangle',route:'audio',volume:.5,lid:'off',low:70,high:120,invert:false,input:'',output:'tihulu-virtual-source',channel:1,haptic:false,gain:.35,musicalHaptics:false};
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(prefs)||'{}')||{};}catch{}
+if(Object.hasOwn(views,saved.view))view=saved.view;
+if(Object.hasOwn(modes,saved.source))source=saved.source;
+for(const key of Object.keys(options))if(Object.hasOwn(options[key],saved[key])&&typeof saved[key]===typeof s[key])s[key]=saved[key];
+for(const key of ['volume','gain'])if(Number.isFinite(saved[key])&&saved[key]>=0&&saved[key]<=1)s[key]=saved[key];
+if(Number.isInteger(saved.low)&&Number.isInteger(saved.high)&&saved.low>=5&&saved.high<=175&&saved.high>saved.low){s.low=saved.low;s.high=saved.high;}
+for(const key of ['invert','haptic'])s[key]=saved[key]===true;
+if(typeof saved.input==='string'&&/^(tihulu-haptic-in|-?\d{1,10})$/.test(saved.input))s.input=saved.input;
+if(typeof saved.output==='string'&&/^-?\d{1,10}$/.test(saved.output))s.output=saved.output;
+function defaults(id){
+ const p={role:id==='trackpad'?'keys':'helper',root:60,scale:'classical.Major',lower:null,upper:null,
+   velocity:'area',fixedVelocity:96,areaMax:1,areaTarget:'off',threshold:.55,vibrato:true,depth:50,rate:5.6,
+   xTarget:'pitch',yTarget:'mod',tuning:{},grid:4,kits:{}};
+ const a=saved.profiles?.[id]||{role:saved[id],root:saved.root,scale:saved.scale};
+ if(Object.hasOwn(roleLabels,a.role))p.role=a.role;
+ const scale=PocketScales.getScale(a.scale);
+ if(scale)p.scale=scale.id;
+ for(const k of Object.keys(mapOpts))if(Object.hasOwn(mapOpts[k],a[k])&&typeof p[k]===typeof a[k])p[k]=a[k];
+ if(Number.isInteger(a.lower)&&Number.isInteger(a.upper)&&a.lower>=0&&a.upper<=127&&a.lower<a.upper){p.lower=a.lower;p.upper=a.upper;}
+ for(const n of maps)if(n.type==='number'&&Number.isFinite(a[n.id])&&a[n.id]>=Number(n.min)&&a[n.id]<=Number(n.max))p[n.id]=a[n.id];
+ if(typeof a.vibrato==='boolean')p.vibrato=a.vibrato;
+ for(const [key,edits] of Object.entries(a.tuning||{}))if(PocketScales.getScale(key)&&edits&&typeof edits==='object')p.tuning[key]=edits;
+ for(const n of [3,4,5])if(a.kits?.[n]?.length===n*n&&Array.isArray(a.kits[n])&&a.kits[n].every(v=>Number.isInteger(v)&&v>=0&&v<128))p.kits[n]=a.kits[n];
+ return p;
+}
+const profiles={trackpad:defaults('trackpad'),mouse:defaults('mouse')};
+const store=()=>{try{localStorage.setItem(prefs,JSON.stringify({...s,profiles,source,view}));}catch{}};
+const profile=id=>tune(profiles[id],PocketScales.getScale(profiles[id].scale));
+function monitor(){
+ $('monitor').textContent='MIDI In  '+ins+'     /     MIDI Out  '+outs;
+ if(view==='midi')redraw();
+}
 function send(cmd){
  if(!armed)return;
  if(cmd.type==='midi'){outs++;monitor();}
  api.send(cmd);
 }
 const player=new SurfacePlayer(send);
-player.configure(s);
+const tactile=window.createTactile({send,state:()=>({armed,dev,gain:s.gain}),onStart:()=>player.release('trackpad',true)});
+function configure(){
+ const trackpad=profile('trackpad'),mouse=profile('mouse');
+ player.configure({...s,profiles:{trackpad,mouse},root:trackpad.root,steps:trackpad.steps});
+}
+configure();
 function notice(msg){$('notice').textContent=tr(msg);}
+const diag={
+ idle:'Standby|Beklemede|Bereit',
+ ready:'Live|Canlı|Aktiv',
+ waiting:'Waiting for touch|Dokunuş bekleniyor|Berührung erwartet',
+ empty:'No touch devices returned|Dokunmatik aygıt bulunamadı|Keine Geräte gemeldet',
+ framework:'Multitouch unavailable|Multitouch kullanılamıyor|Multitouch fehlt',
+ symbols:'Driver unavailable|Sürücüye erişilemiyor|Treiber fehlt',
+ permission:'Access denied|Erişim reddedildi|Zugriff verweigert',
+ ambiguous:'Multiple devices match|Birden fazla aygıt eşleşiyor|Mehrdeutige Geräte',
+ readError:'Read failed|Okuma hatası|Lesefehler',
+ notFound:'No matching device|Eşleşen aygıt yok|Kein passendes Gerät'};
+function light(id,ok,label){$(id).dataset.on=String(ok);$(id).textContent=tr(armed?label:diag.idle);}
 function update(){
  $('arm').textContent=tr(armed?'Stop|Durdur|Stoppen':pending?'Connecting…|Bağlanıyor…|Verbinden…':'Start hardware|Donanımı başlat|Hardware starten');
- $('arm').setAttribute('aria-pressed',String(armed));
- $('arm').disabled=pending;
- $('pulse').disabled=!armed||!dev.haptics;
+ $('arm').setAttribute('aria-pressed',String(armed));$('arm').disabled=pending;
+ $('scan').disabled=!armed;$('pulse').disabled=!armed||!dev.haptics;
  $('gain').disabled=armed&&!dev.musicalHaptics;
- $('manual').disabled=!!dev.lid||s.lid==='off';
- $('test').disabled=!armed&&s.route==='midi';
- for(const [id,key] of [['detected',view],['motor','haptics'],['lidStatus','lid']]){
-   const ok=armed&&!!dev[key];
-   $(id).dataset.on=String(ok);
-   $(id).textContent=tr(!armed?'Standby|Beklemede|Bereit':ok?(key==='haptics'&&!dev.musicalHaptics?'Pulse only|Yalnızca vuruş|Nur Impuls':'Detected|Algılandı|Erkannt'):'Not detected|Algılanmadı|Nicht erkannt');
- }
- if(!dev.lid){$('angle').textContent='—°';const u=Number($('manual').value)/127;$('meter').value=s.invert?1-u:u;}
- if(!linked&&!pending)notice('Hardware offline. Start to retry. The screen instrument and dictation still work.|Donanım çevrimdışı. Yeniden başlatmayı dene. Ekran çalgısı ve dikte çalışır.|Hardware offline. Erneut starten. Bildschirm und Diktat bleiben verfügbar.');
- else if(!armed)notice('Play on screen or start hardware for physical controls, MIDI and vibration.|Ekrandan çalabilir veya aygıtlar, MIDI ve titreşim için donanımı başlatabilirsin.|Am Bildschirm spielen oder für Sensoren, MIDI und Vibration die Hardware starten.');
+ $('manual').disabled=!!dev.lid||s.lid==='off';$('test').disabled=!armed&&s.route==='midi';
+ const local=view==='trackpad'&&driver==='window',reason=dev[view+'Reason']||'notFound';
+ const ok=local?windowSeen:reason==='ready';
+ light('detected',ok,local?'AppKit · '+tr(ok?diag.ready:diag.waiting):diag[reason]||diag.notFound);
+ light('motor',!!dev.haptics,dev.musicalHaptics?'Force Touch':dev.haptics?'Pulse only|Yalnızca vuruş|Nur Impuls':dev.actuator==='failed'?diag.readError:diag.notFound);
+ light('lidStatus',!!dev.lid,dev.lid?diag.ready:dev.lidReason==='waiting'?'Waiting for angle|Açı bekleniyor|Warte auf Winkel':diag[dev.lidReason]||diag.notFound);
+ $('lidWhy').textContent=armed&&!dev.lid?tr('No valid angle yet. Use the manual pedal below.|Henüz geçerli bir açı okunmadı. Alttaki elle kontrolü kullanabilirsin.|Noch kein Winkel. Nutze das manuelle Pedal.'):'';
+ $('driver').textContent=!armed?'':local?tr('Keep the pointer in this window. AppKit supplies position only.|İmleci bu pencerede tut. AppKit yalnızca konumu verir.|Zeiger im Fenster lassen. AppKit liefert nur Positionen.'):
+ !dev[view]?tr('Check the connection and rescan. Devices found|Bağlantıyı kontrol edip yeniden tara. Bulunan aygıt|Verbindung prüfen und neu suchen. Geräte')+' · '+(dev.deviceCount??0):
+ reason==='waiting'&&view==='trackpad'?tr('Touch the pad. If no dots appear, choose AppKit below.|Trackpad’e dokun. Nokta görünmezse aşağıdan AppKit’i seç.|Trackpad berühren. Bei fehlenden Punkten unten AppKit wählen.'):'';
+ $('barStatus').textContent=tr(barReady?'Touch Bar connected|Touch Bar bağlı|Touch Bar verbunden':barDriver==='buttons'?'Button mode|Tuş modu|Tastenmodus':'On-screen keys available|Ekran tuşları kullanılabilir|Bildschirmtasten verfügbar');
+ $('barStatus').dataset.driver=barDriver;
+ if(!dev.lid){angle=null;$('angle').textContent='—°';const u=Number($('manual').value)/127;$('meter').value=s.invert?1-u:u;}
+ if(!linked&&!pending)notice('Hardware offline. Start to retry.|Donanım çevrimdışı. Tekrar başlatabilirsin.|Hardware offline. Erneut starten.');
+ else if(!armed)notice('Start hardware and touch anywhere on the device. No click needed.|Donanımı başlat ve aygıtın herhangi bir yerine dokun. Tıklamana gerek yok.|Hardware starten und Fläche berühren. Kein Klick nötig.');
  else if(s.route!=='audio'&&!ports.outputs.some(p=>p.id===s.output))notice('Choose a connected MIDI output.|Bağlı bir MIDI çıkışı seç.|Einen verfügbaren MIDI-Ausgang wählen.');
- else notice($('background').checked?'Live · MIDI input stays active when you switch windows.|Etkin · Pencere değiştirirken MIDI girişi açık kalır.|Aktiv · MIDI-Eingang bleibt beim Fensterwechsel aktiv.':'Live · Switching windows stops hardware. Esc stops all notes here.|Etkin · Pencere değiştirirken donanım durur. Esc buradaki tüm notaları keser.|Aktiv · Fensterwechsel stoppt Hardware. Esc beendet hier alle Noten.');
+ else notice($('background').checked?'Live · MIDI stays active in the background.|Etkin · MIDI girişi arka planda açık.|Aktiv · MIDI-Eingang bleibt aktiv.':'Live · Switching windows stops capture. Esc stops all notes.|Etkin · Pencere değiştirince algılama durur. Esc tüm notaları keser.|Aktiv · Fensterwechsel stoppt Aufnahme. Esc beendet alle Noten.');
+ tactile.update();redraw();
 }
-function select(id,choices,value){
- $(id).replaceChildren(...Object.entries(choices).map(([v,label])=>new Option(tr(label),v)));
- $(id).value=String(value);
+function select(id,opts,value){
+ $(id).replaceChildren(...Object.entries(opts).map(([v,label])=>new Option(tr(label),v)));$(id).value=String(value);
 }
 function listPorts(){
  for(const id of ['input','output']){
    const portList=ports[id+'s'].map(p=>new Option(p.name,p.id));
-   if(id==='input')portList.unshift(new Option(tr(roles.off),''));
+   if(id==='input')portList.unshift(new Option(tr(roleLabels.off),''));
    if(s[id]&&!portList.some(o=>o.value===s[id]))portList.push(new Option(tr('Disconnected|Bağlı değil|Getrennt')+' · '+s[id],s[id]));
    $(id).replaceChildren(...portList);$(id).value=s[id];
  }
 }
-const panelPitch=i=>{const a=scales[s.scale];return s.root+a[i%a.length]+12*Math.floor(i/a.length);};
-function draw(){
- const pad=$('points'),w=pad.clientWidth,h=pad.clientHeight;
+const drumLabels={35:'Kick 2',36:'Kick',37:'Rim',38:'Snare',39:'Clap',40:'Snare 2',41:'Low',42:'Hi-hat',43:'Tom 4',44:'Pedal',45:'Tom 3',46:'Open',47:'Tom 2',48:'Tom 1',49:'Crash',50:'High',51:'Ride',52:'China',53:'Bell',54:'Tamb.',55:'Splash',56:'Cowbell',57:'Crash 2',58:'Vibra',59:'Ride 2'};
+function layout(){
+ if(!profiles[view])return;
+ const p=profiles[view],mode=p.role,kit=mode==='drums',helper=mode==='helper',tuned=['keys','glide','fretless'].includes(mode),bank=profile(view);
+ $('device').textContent=view==='trackpad'?'Trackpad':'Magic Mouse';
+ $('pad').classList.toggle('mouse',view==='mouse');
+ select('role',roleLabels,mode);
+ select('source',modes,source);$('source').querySelector('[value=window]').disabled=!windowRoute;
+ $('sourceLine').hidden=view!=='trackpad';
+ for(const n of maps){
+  if(mapOpts[n.id])select(n.id,mapOpts[n.id],p[n.id]??(n.id==='lower'?Math.floor(bank.low):Math.ceil(bank.high)));
+  else if(n.type==='checkbox')n.checked=p[n.id];
+  else if(n.id!=='scale')n.value=p[n.id];
+ }
+ const groups=new Map();
+ for(const scale of PocketScales.WORLD_SCALES){
+  let g=groups.get(scale.group);
+  if(!g){g=document.createElement('optgroup');g.label=scale.group;groups.set(scale.group,g);}
+  g.append(new Option(PocketScales.scaleLabel(scale,lang),scale.id));
+ }
+ $('scale').replaceChildren(...groups.values());$('scale').value=p.scale;
+ for(const e of optionsFor('.tuning'))e.hidden=!tuned;
+ $('axes').hidden=!helper;$('gridLine').hidden=!kit;
+ $('vibLine').hidden=$('rangeFields').hidden=!tuned;
+ $('depthLine').hidden=$('rateLine').hidden=!tuned||!p.vibrato;
+ $('thresholdLine').hidden=p.areaTarget!=='sustain';
+ $('attack').hidden=!kit&&!tuned;$('fixedLine').hidden=!tuned&&!kit||p.velocity==='y';
+ $('offsets').replaceChildren();
+ if(kit||tuned){
+   const offsets=kit?bank.drumNotes:PocketScales.getScale(p.scale).steps;
+   offsets.forEach((step,i)=>{
+     const field=document.createElement('label'),l=document.createElement('span'),v=document.createElement('input');
+     v.type='number';v.min=kit?0:-50;v.max=kit?127:50;v.step=kit?1:.01;
+     l.textContent=kit?'Pad '+(i+1):note(p.root+step,true)+' · ¢';
+     v.value=kit?step:p.tuning[p.scale]?.[i]||0;
+     v.onchange=()=>{
+       if(!v.value||!v.validity.valid){layout();return;}
+       if(kit){p.kits[p.grid]=[...bank.drumNotes];p.kits[p.grid][i]=Number(v.value);}
+       else{p.tuning[p.scale]??={};p.tuning[p.scale][i]=Number(v.value);}
+       changeMap();
+     };
+     field.append(l,v);$('offsets').append(field);
+   });
+   const reset=document.createElement('button');reset.className='small';reset.textContent=tr('Reset|Sıfırla|Zurücksetzen');
+   reset.onclick=()=>{if(kit)delete p.kits[p.grid];else delete p.tuning[p.scale];changeMap();};
+   $('offsets').append(reset);
+ }
+ const pitches=bank.pitches;
+ const cells=kit?bank.drumNotes.map(n=>drumLabels[n]||String(n)):tuned?pitches.map(n=>note(n,true)):
+   [helper?'X · '+tr(cc[p.xTarget])+'     Y · '+tr(cc[p.yTarget]):tr(roleLabels[mode])];
+ const lanes=$('lanes');
+ lanes.className=mode+(cells.length>12?' dense':'');
+ lanes.style.gridTemplateColumns=kit?'repeat('+p.grid+',1fr)':'';
+ lanes.style.gridTemplateRows=kit?'repeat('+p.grid+',1fr)':'';
+ const maxLabels=view==='mouse'?6:18;
+ lanes.replaceChildren(...cells.map((txt,i)=>{
+   const el=document.createElement('span');el.textContent=kit||i%Math.ceil(cells.length/maxLabels)===0?txt:'';
+   if(tuned)el.title=note(pitches[i]);
+   if(mode==='fretless'){el.style.left=(pitches[i]-bank.low)*100/(bank.high-bank.low||1)+'%';}
+   return el;
+ }));
+ $('tip').textContent=tr(kit?'MIDI channel 10 · Edit pad notes below.|MIDI kanalı 10 · Pad notalarını aşağıda düzenleyebilirsin.|MIDI-Kanal 10 · Pad-Noten unten bearbeiten.':
+ mode==='off'?'Choose a play mode.|Bir çalım biçimi seç.|Spielweise auswählen.':
+ !tuned?'Touch to control held notes. Lift to reset.|Basılı notaları değiştirmek için dokun. Bırakınca sıfırlanır.|Gehaltene Noten steuern. Loslassen setzt zurück.':
+ !pitches.length&&mode!=='fretless'?'No notes in range|Aralıkta nota yok|Keine Noten im Bereich':
+ p.vibrato?'Slide a finger up for vibrato. MIDI uses ±2 semitones and individual channels.|Vibrato için parmağını yukarı kaydır. MIDI için tüm kanalları ve ±2 yarım sesi seç.|Für Vibrato nach oben gleiten. MIDI mit Einzelkanälen und ±2 Halbtönen.':
+ 'Touch with several fingers to play chords.|Akor için birden fazla parmakla dokun.|Für Akkorde mehrere Finger auflegen.');
+ redraw();
+}
+function redraw(){if(!raf)raf=requestAnimationFrame(draw);}
+const colors=['#ff995a','#87d9f2','#eed780','#d4b4ff','#9be4bb','#f5bcd5'];
+function plot(id,device,full=false){
+ const pad=$(id),w=pad.clientWidth,h=pad.clientHeight;
  if(!w||!h)return;
  const scale=devicePixelRatio||1;
  if(pad.width!==Math.round(w*scale)||pad.height!==Math.round(h*scale)){pad.width=Math.round(w*scale);pad.height=Math.round(h*scale);}
  const c=pad.getContext('2d');c.setTransform(scale,0,0,scale,0,0);c.clearRect(0,0,w,h);
- const cells=[...$('lanes').children],drums=s[view]==='drums';
- const active=new Set(touches.map(p=>drums?Math.min(3,Math.floor(4*p.x))+4*Math.min(3,Math.floor(4*p.y)):Math.min(cells.length-1,Math.floor(cells.length*p.x))));
- cells.forEach((cell,i)=>cell.classList.toggle('played',active.has(i)));
- for(const p of touches){c.beginPath();c.arc(p.x*w,p.y*h,10,0,Math.PI*2);c.fillStyle='#ff955d';c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke();}
+ const p=profiles[device],pts=fingers[device],items=full?[...$('lanes').children]:[];
+ const active=new Set(), tags=[];
+ c.lineWidth=1;
+ if(!full||p.role==='helper'){
+   c.strokeStyle='#ffffff55';c.beginPath();c.moveTo(w/2,0);c.lineTo(w/2,h);c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();
+ }
+ for(const point of pts){
+   const x=point.x*w,y=point.y*h,area=Number.isFinite(point.size)?clamp(point.size/p.areaMax,0,1):null;
+   const v=player.voices.get(device+':'+point.id);
+   const color=colors[Math.abs(point.id)%colors.length];
+   const radius=full?(area===null?11:8+area*25):7+8*(area||0);
+   const aspect=point.major&&point.minor?clamp(point.major/point.minor,1,2):1;
+   if(p.role==='drums')active.add(Math.min(p.grid-1,Math.floor(p.grid*point.x))+p.grid*Math.min(p.grid-1,Math.floor(p.grid*point.y)));
+   else if(p.role==='keys'||p.role==='glide')active.add(Math.min(items.length-1,Math.floor(items.length*point.x)));
+   if(full){
+     c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.moveTo(0,y);c.lineTo(w,y);c.strokeStyle=color+'77';c.stroke();
+     if(v?.depth){c.beginPath();c.arc(x,y,radius+6+v.depth*.22,0,2*Math.PI);c.strokeStyle=color;c.stroke();}
+   }
+   c.beginPath();c.ellipse(x,y,radius*Math.sqrt(aspect),radius/Math.sqrt(aspect),-(point.angle||0),0,2*Math.PI);
+   c.fillStyle=color+'d9';c.fill();c.strokeStyle='white';c.stroke();
+   c.fillStyle='#193328';c.beginPath();c.arc(x,y,3,0,Math.PI*2);c.fill();
+   if(full){
+    const item=document.createElement('b');
+    item.style.setProperty('--finger',color);
+    item.textContent=(v?note(v.pitch)+'  ·  ':'')+'X '+Math.round(point.x*100)+'  Y '+Math.round((1-point.y)*100)+'  ·  '+
+      tr('Area|Alan|Fläche')+' '+(area===null?'—':Math.round(area*100)+'%')+(v?.depth?'  ∿ '+Math.round(v.depth)+'¢':'');
+    tags.push(item);
+   }
+ }
+ if(!full)return;
+ items.forEach((el,i)=>el.classList.toggle('played',active.has(i)));
+ if(!tags.length)tags.push(tr(armed?'Waiting for fingers|Parmak bekleniyor|Warte auf Berührung':'Touch monitor|Dokunma görünümü|Berührungsanzeige'));
+ $('readout').replaceChildren(...tags);
 }
-function layout(){
- if(!['trackpad','mouse'].includes(view))return;
- const mode=s[view];
- $('device').textContent=view==='trackpad'?'Trackpad':'Magic Mouse';
- select('role',roles,mode);
- for(const e of document.querySelectorAll('.tuning'))e.hidden=e.querySelector('select').id==='root'?!['keys','fretless'].includes(mode):mode!=='keys';
- const cells=mode==='keys'?[...scales[s.scale],12].map(n=>note(s.root+n)):mode==='drums'?
- ['Crash','Ride','Tamb.','Bell','Tom 1','Tom 2','Tom 3','Tom 4','Rim','Clap','Hi-hat','Open','Kick','Snare','Pedal','Low']:
- mode==='fretless'?[note(s.root),note(s.root+6),note(s.root+12)]:[tr(roles[mode])];
- $('lanes').className=mode;
- $('lanes').replaceChildren(...cells.map(txt=>{const el=document.createElement('span');el.textContent=txt;return el;}));
- $('tip').textContent=tr(mode==='fretless'?'Glide across one octave. Set the receiver to ±2 semitones and all channels.|Bir oktavda kaydır. Alıcıyı ±2 yarım sese ve tüm kanallara ayarla.|Über eine Oktave gleiten. Empfänger auf ±2 Halbtöne und alle Kanäle einstellen.':
- mode==='drums'?'16 pads · MIDI channel 10|16 pad · MIDI kanalı 10|16 Pads · MIDI-Kanal 10':
- mode==='off'?'Select a mode to use this surface.|Bu yüzey için bir çalım biçimi seç.|Eine Spielweise auswählen.':
- mode==='keys'?'Move up for a stronger attack. Both surfaces keep their assignments.|Daha güçlü vuruş için yukarı dokun. İki yüzey kendi atamasını korur.|Oben kräftiger anschlagen. Beide Flächen behalten ihre Belegung.':
- mode==='sustain'?'Hold to sustain. Lift to release.|Uzatmak için basılı tut, bitirmek için bırak.|Zum Halten berühren, dann loslassen.':
- mode==='pitch'?'Move left or right. Lift to return to centre.|Sağa veya sola kaydır. Bırakınca merkeze döner.|Seitlich bewegen. Loslassen stellt die Mitte wieder her.':
- 'Move up or down to control held notes.|Tutulan notaları kontrol etmek için yukarı veya aşağı kaydır.|Für gehaltene Noten auf und ab bewegen.');
- draw();
+function draw(){
+ raf=0;
+ if(profiles[view])plot('points',view,true);
+ if(view==='midi'){
+   for(const [device,tag] of [['trackpad','pad'],['mouse','mouse']]){
+     plot(tag+'Mini',device);
+     const pts=fingers[device],p=profiles[device];
+     $(tag+'Values').textContent=(p.role==='helper'?'X '+tr(cc[p.xTarget])+' · Y '+tr(cc[p.yTarget]):tr(roleLabels[p.role]))+' · '+pts.length;
+   }
+   const vals=player.controls;
+   $('midiValues').textContent='Pitch '+Math.round((vals.pitch-.5)*400)+'¢    CC1 '+Math.round(vals.mod*127)+'    CC11 '+Math.round(vals.expression*127)+'    CC64 '+Math.round(vals.sustain*127)+'   ·   '+
+   [...player.voices.values()].filter(v=>v.source==='midi').map(v=>note(player.pitch(v))).join(' ');
+ }
+ if(view==='lid'){
+   const ctx=$('hinge').getContext('2d');ctx.clearRect(0,0,160,120);
+   ctx.lineCap='round';ctx.lineWidth=6;ctx.strokeStyle='#fffef9';
+   ctx.beginPath();ctx.moveTo(79,98);ctx.lineTo(151,98);ctx.stroke();
+   if(angle!==null){
+    const r=angle*Math.PI/180;ctx.strokeStyle='#c1e998';ctx.beginPath();ctx.moveTo(79,98);ctx.lineTo(79+74*Math.cos(r),98-74*Math.sin(r));ctx.stroke();
+    ctx.lineWidth=2;ctx.beginPath();ctx.arc(79,98,28,-r,0);ctx.stroke();
+   }
+ }
 }
-const simulated=new Map();
+function updateBar(){
+ const down=[...usedBar.values()].filter(k=>k.key!==undefined);
+ const keys=[...new Set(down.map(k=>k.key))];
+ [...$('keys').children].forEach((b,i)=>{
+   b.classList.toggle('played',keys.includes(i));const touch=down.find(k=>k.key===i);
+   b.style.setProperty('--x',touch?.x===undefined?'50%':clamp(touch.x*8-i,0,1)*100+'%');
+   b.style.setProperty('--y',touch?.y===undefined?'50%':touch.y*100+'%');
+ });
+ const hold=$('hold').getAttribute('aria-pressed')==='true',expression=Number($('expression').value)/127;
+ $('barNotes').textContent=(keys.map(i=>labels()[i]).join(' · ')||'—')+'     CC11 '+Math.round(expression*127)+(hold?'   ·   Hold':'');
+ api.send({type:'barState',labels:labels(),keys,hold,expression});
+}
+function barEvent(owner,next){
+ const prev=usedBar.get(owner);
+ usedBar.delete(owner);
+ if(next)usedBar.set(owner,next);
+ const others=key=>[...usedBar].some(([other,p])=>owner!==other&&p.key===key);
+ if(prev?.key!==next?.key){
+  if(prev?.key!==undefined&&!others(prev.key))player.bar(prev.key,false);
+  if(next?.key!==undefined&&!others(next.key)){void player.unlock();player.bar(next.key,true);}
+ }
+ if(next?.expression!==undefined){$('expression').value=Math.round(next.expression*127);player.control('expression',next.expression);}
+ if(next?.hold&&!prev?.hold)toggleHold();else updateBar();
+}
+function toggleHold(){
+ const on=$('hold').getAttribute('aria-pressed')!=='true';
+ $('hold').setAttribute('aria-pressed',String(on));player.control('sustain',on?1:0);updateBar();
+}
+function barLabels(){
+ const a=player.barSteps;
+ [...$('keys').children].forEach((b,i)=>b.textContent=note(profiles.trackpad.root+a[i%a.length]+12*Math.floor(i/a.length),true));
+ updateBar();
+}
 function clearTouches(){
- simulated.clear();touches=[];draw();
+ fingers.trackpad=[];fingers.mouse=[];usedBar.clear();windowSeen=false;
  timers.forEach(clearTimeout);timers=[];
- for(const btn of $('keys').children)btn.classList.remove('played');
  $('hold').setAttribute('aria-pressed','false');$('expression').value=127;$('manual').value=0;
+ updateBar();redraw();
 }
 function page(which){
  if(!Object.hasOwn(views,which))return;
  if(view==='dictation'&&which!==view)window.dispatchEvent(new Event('tihulu:leave-dictation'));
- if(simulated.size)player.release(view);
- if(view==='touchbar'&&which!==view)player.release('bar');
- simulated.clear();touches=[];view=which;
+ if(which==='dictation')player.release('trackpad',true);
+ if(view==='touchbar'&&which!==view)for(const key of [...usedBar.keys()])if(key.startsWith('screen'))barEvent(key,null);
+ view=which;
  for(const b of buttons)b.setAttribute('aria-current',b.dataset.page===view?'page':'false');
- for(const panel of document.querySelectorAll('main>.sheet'))panel.hidden=panel.id!==views[view];
+ for(const panel of optionsFor('main>.sheet'))panel.hidden=panel.id!==views[view];
  $('mix').hidden=view==='dictation';
  if(view==='dictation'&&$('follow').checked)$('lyrics').open=true;
  layout();update();store();
 }
 function render(){
  document.documentElement.lang=lang;
- for(const node of document.querySelectorAll('[data-t]'))node.textContent=tr(node.dataset.t);
+ for(const node of optionsFor('[data-t]'))node.textContent=tr(node.dataset.t);
  for(const [k,choices] of Object.entries(options))select(k,choices,s[k]);
  listPorts();
  for(const n of nodes){if(n.type==='checkbox')n.checked=s[n.id];else n.value=s[n.id];}
- [...$('keys').children].forEach((b,i)=>b.textContent=note(panelPitch(i)));
- page(view);
+ barLabels();page(view);
 }
 function halt(){
  armed=false;pending=false;player.panic();clearTouches();dev={};update();
 }
 function panic(){api.send({type:'stop'});halt();}
 function apply(){
- player.configure(s);
+ configure();
  if(!player.controls.sustain)$('hold').setAttribute('aria-pressed','false');
  store();update();
 }
-function bar(i,down){
- if(down)void player.unlock();
- $('keys').children[i].classList.toggle('played',down);
- player.bar(i,down);
-}
-function toggleHold(){
- const on=$('hold').getAttribute('aria-pressed')!=='true';
- $('hold').setAttribute('aria-pressed',String(on));player.control('sustain',on?1:0);
+function changeMap(){
+ if(view==='trackpad'){usedBar.clear();player.release('bar',true);}
+ apply();layout();barLabels();
 }
 async function connect(){
  try{linked=await api.connect();}catch{linked=false;}
+ if(linked)api.send({type:'source',source});
  update();return linked;
 }
 api.onEvent(e=>{
@@ -162,7 +340,12 @@ api.onEvent(e=>{
  case 'ready':linked=true;break;
  case 'page':page(e.section);break;
  case 'language':lang=e.code;render();break;
- case 'devices':dev=e;s.musicalHaptics=!!e.musicalHaptics;apply();player.event(e);break;
+ case 'surfaceRoute':
+   if(driver!==e.via){windowSeen=false;player.release('trackpad',true);fingers.trackpad=[];}
+   driver=e.via;windowRoute=e.available??windowRoute;update();break;
+ case 'devices':
+   dev=e;s.musicalHaptics=!!e.musicalHaptics;
+   player.event({...e,trackpad:e.trackpad||driver==='window'});apply();break;
  case 'ports':
    ports=e;
    if(armed&&[s.input,s.output].some((id,i)=>id&&!e[i?'outputs':'inputs'].some(p=>p.id===id)))player.panic();
@@ -178,24 +361,30 @@ api.onEvent(e=>{
    update();break;
  case 'disconnected':case 'sendFailed':linked=false;halt();break;
  case 'disarmed':halt();break;
- case 'releaseSurfaces':player.releaseSurfaces();clearTouches();break;
+ case 'releaseSurfaces':case 'windowReset':player.releaseSurfaces();clearTouches();break;
  case 'status':notice(e.message);break;
  case 'contacts':
-   if(!armed||!document.hasFocus()||simulated.size&&e.source===view)break;
-   player.event(e);if(e.source===view){touches=e.contacts;draw();}break;
- case 'inputReset':player.event(e);clearTouches();break;
+   if(!armed||!document.hasFocus()||!Object.hasOwn(fingers,e.source))break;
+   if(e.via==='window'&&!windowSeen&&e.contacts.length){windowSeen=true;update();}
+   fingers[e.source]=e.contacts;
+   if(e.source!=='trackpad'||view!=='dictation'&&!tactile.active())player.event(e);
+   redraw();break;
+ case 'inputReset':player.event(e);tactile.stop();clearTouches();break;
  case 'lid':
    if(!armed||!document.hasFocus())break;
-   $('angle').textContent=e.degrees+'°';player.event(e);
-   {const pos=(e.degrees-s.low)/(s.high-s.low);$('meter').value=s.invert?1-pos:pos;}break;
+   angle=e.degrees;$('angle').textContent=angle+'°';player.event(e);
+   {const pos=clamp((angle-s.low)/(s.high-s.low),0,1);$('meter').value=s.invert?1-pos:pos;}
+   redraw();break;
  case 'midiIn':
    if(!armed||e.port!==s.input)break;
    ins++;monitor();player.event(e);
    if($('follow').checked&&(e.bytes[0]&240)===144&&e.bytes[2])window.dispatchEvent(new Event('tihulu:cue'));
    break;
- case 'bar':clearTimeout(timers[e.index]);bar(e.index,true);timers[e.index]=setTimeout(()=>bar(e.index,false),240);break;
+ case 'touchbarPresence':barReady=e.available;barDriver=e.driver||barDriver;update();break;
+ case 'touchbar':if(armed&&document.hasFocus())barEvent(e.owner,stripPoint(e));break;
+ case 'bar':clearTimeout(timers[e.index]);barEvent('button'+e.index,{key:e.index});timers[e.index]=setTimeout(()=>barEvent('button'+e.index,null),240);break;
  case 'sustain':toggleHold();break;
- case 'expression':$('expression').value=e.value;player.control('expression',e.value/127);break;
+ case 'expression':$('expression').value=e.value;player.control('expression',e.value/127);updateBar();break;
  }
 });
 for(const btn of buttons)btn.onclick=()=>page(btn.dataset.page);
@@ -218,41 +407,46 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('blur',()=>{if(!armed||!$('background').checked)panic();else{player.releaseSurfaces();clearTouches();}});
 window.addEventListener('pagehide',panic);
-$('role').onchange=e=>{s[view]=e.target.value;apply();layout();};
+$('role').onchange=e=>{profiles[view].role=e.target.value;changeMap();};
+$('source').onchange=e=>{source=e.target.value;api.send({type:'source',source});store();};
+$('scan').onclick=()=>{tactile.stop();player.panic();clearTouches();send({type:'rescan'});};
+$('followRoot').onclick=()=>{profiles[view].lower=profiles[view].upper=null;changeMap();};
+for(const n of maps)n.onchange=()=>{
+ const p=profiles[view],k=n.id;
+ if(!p||!n.validity.valid||n.value===''){layout();return;}
+ if(k==='lower'||k==='upper'){
+   const lo=Number($('lower').value),hi=Number($('upper').value);
+   if(!(lo<hi)){layout();return;}
+   p.lower=lo;p.upper=hi;
+ }else p[k]=n.type==='checkbox'?n.checked:typeof p[k]==='number'?Number(n.value):n.value;
+ changeMap();
+};
+for(const [button,id] of [['helpPad','trackpad'],['helpMouse','mouse']])$(button).onclick=()=>{
+ profiles[id].role='helper';configure();page(id);
+};
 for(const n of nodes)n.addEventListener(n.type==='range'?'input':'change',()=>{
  const k=n.id,v=n.type==='checkbox'?n.checked:typeof s[k]==='number'?Number(n.value):n.value;
  if(!n.validity.valid||n.value===''&&n.type==='number'||k==='low'&&v>=s.high||k==='high'&&v<=s.low){n.value=s[k];return;}
  s[k]=v;apply();
  if(k==='input')send({type:'midiInput',port:s.input});
- if(k==='root'||k==='scale')render();
 });
 $('refresh').onclick=()=>{if(linked)api.send({type:'status'});else void connect();};
 $('background').onchange=()=>{send({type:'background',enabled:$('background').checked});update();};
 $('test').onclick=async()=>{await player.unlock();player.test();};
 $('pulse').onclick=()=>player.testHaptic();
 $('hold').onclick=toggleHold;
-$('expression').oninput=e=>player.control('expression',Number(e.target.value)/127);
+$('expression').oninput=e=>{player.control('expression',Number(e.target.value)/127);updateBar();};
 $('manual').oninput=e=>{const value=Number(e.target.value)/127,u=s.invert?1-value:value;$('meter').value=u;player.pedal(u);};
 $('follow').onchange=()=>{$('lyrics').open=true;};
-new MutationObserver(()=>{if(armed&&$('feelWords').checked&&dev.haptics&&$('cue').textContent!=='—'&&$('lyrics').open)send({type:'haptic',pattern:'generic'});}).observe($('cue'),{childList:true});
-function pointer(node,fn){
- node.addEventListener('pointerdown',e=>{if(e.button!==0)return;node.setPointerCapture(e.pointerId);void player.unlock();fn(e,true);});
- node.addEventListener('lostpointercapture',e=>fn(e,false));
-}
+new MutationObserver(()=>{if(armed&&!tactile.active()&&$('feelWords').checked&&dev.haptics&&$('cue').textContent!=='—'&&$('lyrics').open)send({type:'haptic',pattern:'generic'});}).observe($('cue'),{childList:true});
 for(let i=0;i<8;i++){
  const b=document.createElement('button');b.type='button';
- pointer(b,(_,down)=>bar(i,down));b.onkeydown=e=>{if(!e.repeat&&[' ','Enter'].includes(e.key))bar(i,true);};
- b.onkeyup=e=>{if([' ','Enter'].includes(e.key))bar(i,false);};
- b.onblur=()=>bar(i,false);$('keys').append(b);
+ b.onpointerdown=e=>{if(e.button!==0)return;b.setPointerCapture(e.pointerId);barEvent('screen'+e.pointerId,{key:i});};
+ b.onlostpointercapture=e=>barEvent('screen'+e.pointerId,null);
+ b.onkeydown=e=>{if(!e.repeat&&[' ','Enter'].includes(e.key))barEvent('screenKey'+i,{key:i});};
+ b.onkeyup=e=>{if([' ','Enter'].includes(e.key))barEvent('screenKey'+i,null);};
+ b.onblur=()=>barEvent('screenKey'+i,null);$('keys').append(b);
 }
-function gesture(e,down){
- if(view!=='trackpad'&&view!=='mouse')return;
- const r=$('pad').getBoundingClientRect();
- if(down)simulated.set(e.pointerId,{id:-e.pointerId,x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height});
- else simulated.delete(e.pointerId);
- touches=[...simulated.values()];player.event({type:'contacts',source:view,contacts:touches});draw();
-}
-pointer($('pad'),gesture);$('pad').onpointermove=e=>{if(simulated.has(e.pointerId))gesture(e,true);};
-new ResizeObserver(draw).observe($('pad'));
+new ResizeObserver(redraw).observe($('pad'));
 render();void connect();
 })();

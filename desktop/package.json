@@ -1,7 +1,7 @@
 {
   "name": "tihulu-desktop-studio",
   "productName": "Tihulu Desktop Studio",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "private": true,
   "description": "Multi-window instruments, MIDI and dictation for the Tihulu Studios.",
   "author": "Tihulu",
@@ -28,6 +28,8 @@
       "identity": "-",
       "hardenedRuntime": false,
       "extraResources": [
+        {"from":"dictation/bin/tihulu-tactile","to":"dictation/tihulu-tactile"},
+        {"from":"native/build/WindowSurface.node","to":"native/WindowSurface.node"},
         {"from":"native/build/Tihulu Mac Studio.app","to":"native/Tihulu Mac Studio.app"},
         {"from":"dictation/bin/tihulu-speech","to":"dictation/tihulu-speech"}
       ],

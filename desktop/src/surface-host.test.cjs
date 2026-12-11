@@ -71,7 +71,7 @@ test('validates channel messages, haptic limits, routes and command fields befor
   const midi = {type:'midi',port:'tihulu-virtual-source',bytes:[0x90,60,125]};
   const tone = {type:'hapticTone',owner:'player-1',notes:[69,72.25],velocity:100,gain:1,kind:'note'};
   const commands = [
-    ...['start','stop','panic','heartbeat','status'].map(type=>({type})),
+    ...['start','stop','panic','rescan','heartbeat','status'].map(type=>({type})),
     ...['','-24','tihulu-haptic-in'].map(port=>({type:'midiInput',port})),
     midi, {...midi,port:'125',bytes:[0xc7,19]}, {...midi,bytes:[0xdf,45]}, {...midi,bytes:[0xe0,0,64]},
     {type:'hapticGain',value:0.35},{type:'haptic',pattern:'levelChange'},tone,

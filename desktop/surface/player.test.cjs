@@ -83,3 +83,198 @@ test('disabling haptics withdraws active tones and audio-only mode sends no chan
   player.panic();
   assert.deepEqual(midi(),[]);
 });
+
+const finger=(id,x=.5,y=.5,size)=>({id,x,y,size});
+const noteOns=messages=>messages.filter(([s])=>(s&0xf0)===144);
+const noteOffs=messages=>messages.filter(([s])=>(s&0xf0)===128);
+const bendAt=(messages,channel)=>messages.filter(([s])=>s===224+channel).map(([,lsb,msb])=>lsb+(msb<<7));
+const ccAt=(messages,channel,number)=>messages.filter(([s,n])=>s===176+channel && n===number).map(m=>m[2]);
+test('microtonal frets retain exact pitches across concurrent surfaces, remaps, and the Touch Bar',()=>{
+  const steps=[0,12*5/53,12*13/53,12*17/53,12*22/53];
+  const trackpad={role:'keys',root:57,steps,low:57,high:69};
+  const mouse={role:'keys',pitches:[51,55.1,58.375]};
+  const {player,midi,tone}=setup({root:57,steps,profiles:{trackpad,mouse}});
+  const pitches=steps.map(d=>57+d).concat(69);
+  assert.deepEqual(player.layout('trackpad'),pitches);
+  player.contacts('trackpad',[finger(1,.35)]);
+  player.contacts('mouse',[finger(1,.92)]);
+  player.bar(6,true);
+  assert.deepEqual(tone().map(t=>t.notes),[[pitches[2]],[58.375],[pitches[1]+12]]);
+  const trackVoice=player.voices.get('trackpad:1');
+  const channels=new Set();
+  for(const v of player.voices.values()) {
+    channels.add(v.ch);
+    assert.ok(Math.abs(v.pitch-v.note-(bendAt(midi(),v.ch)[0]-8192)/4096)<=.5/4096);
+  }
+  assert.equal(channels.size,3);
+  mouse.role='off';player.configure({profiles:{trackpad,mouse}});
+  assert.equal(player.voices.size,2);
+  assert.equal(player.voices.get('trackpad:1'),trackVoice);
+  assert.equal(noteOffs(midi()).length,1);
+  player.panic();
+  for(const ch of channels)assert.equal(bendAt(midi(),ch).at(-1),8192);
+});
+test('glide hits each exact fret centre, holds endpoints and preserves voice across a wide MIDI re-anchor',()=>{
+  const pitches=[48.1,50,51.11,58.375,66];
+  const {player,touch,midi,tone}=setup({profiles:{trackpad:{role:'glide',pitches}}});
+  assert.deepEqual(player.layout('trackpad'),pitches);
+  touch([0]);
+  const first=player.voices.get('trackpad:0');
+  for(const [i,note] of pitches.entries()) {
+    touch([(i+.5)/pitches.length]);
+    assert.equal(player.voices.get('trackpad:0'),first);
+    assert.equal(first.pitch,note);
+    assert.ok(Math.abs(first.pitch-first.note)<=2);
+    if(i+1<pitches.length) {
+      touch([(i+1)/pitches.length]);
+      assert.equal(first.pitch,(note+pitches[i+1])/2);
+    }
+  }
+  touch([1]);
+  assert.equal(first.pitch,pitches.at(-1));
+  assert.ok(!tone().some(t=>t.notes.length===0));
+  touch();
+  assert.equal(tone().filter(t=>!t.notes.length).length,1);
+  assert.deepEqual(noteOns(midi()).map(m=>m[1]),noteOffs(midi()).map(m=>m[1]));
+  assert.equal(bendAt(midi(),first.ch).at(-1),8192);
+});
+test('continuous fretless range uses X, held size changes per-finger expression, missing size uses fixed attack',()=>{
+  const p={role:'fretless',low:45,high:75,velocity:'area',areaTarget:'expression',fixedVelocity:88,areaMin:.1,areaMax:.9};
+  const {player,midi,tone}=setup({profiles:{trackpad:p}});
+  player.contacts('trackpad',[finger(1,.25,.8,.3),finger(2,.4,.4)]);
+  const one=player.voices.get('trackpad:1'),two=player.voices.get('trackpad:2');
+  assert.equal(one.pitch,52.5);
+  assert.equal(one.velocity,32);assert.equal(two.velocity,88);
+  assert.deepEqual(ccAt(midi(),one.ch,11),[32]);
+  assert.deepEqual(ccAt(midi(),two.ch,11),[]);
+  player.contacts('trackpad',[finger(2,.4,.4),finger(1,.25,.8,.7)]);
+  assert.equal(noteOns(midi()).length,2);
+  assert.equal(one.velocity,32);
+  assert.ok(Math.abs(tone().at(-1).gain-.75)<1e-10);
+  assert.deepEqual(ccAt(midi(),one.ch,11),[32,95]);
+  player.contacts('trackpad',[finger(1,.25,.8,.5)]);
+  assert.equal(player.voices.get('trackpad:1'),one);
+  player.release('trackpad');
+  assert.deepEqual(ccAt(midi(),one.ch,11),[32,95,64,127]);
+  assert.equal(player.members.size,0);
+});
+test('Y vibrato is measured from each own onset, ignores jitter and returns to exact cents without a new attack',()=>{
+  const profile={role:'keys',pitches:[60.17,64.22],vibrato:true,depth:45,rate:5};
+  const {player,midi,tone}=setup({profiles:{trackpad:profile}});
+  const one=finger(7,.15,.72),two=finger(6,.78,.49);
+  player.contacts('trackpad',[one,two]);
+  const a=player.voices.get('trackpad:7'),b=player.voices.get('trackpad:6');
+  player.contacts('trackpad',[{...two,y:.48},{...one,y:.24}]);
+  assert.equal(a.depth,45);assert.equal(b.depth,0);
+  player.tick(a.began+50);
+  assert.ok(Math.abs(tone().at(-1).notes[0]-60.62)<1e-10);
+  assert.equal(bendAt(midi(),b.ch).length,1);
+  assert.equal(bendAt(midi(),a.ch).at(-1),8192+Math.round(.62*4096));
+  player.contacts('trackpad',[two,one]);
+  assert.equal(bendAt(midi(),a.ch).at(-1),8192+Math.round(.17*4096));
+  assert.equal(noteOns(midi()).length,2);
+  assert.equal(player.interval,null);
+  player.panic();
+  assert.equal(player.fingers.size,0);
+});
+test('area pedal uses hysteresis and releases only its own sustain contribution',()=>{
+  const mouse={role:'helper',xTarget:'off',yTarget:'off',areaTarget:'sustain',threshold:.55};
+  const {player,midi,incoming}=setup({profiles:{mouse}});
+  const pressure=size=>player.contacts('mouse',[finger(9,.2,.8,size)]);
+  incoming(145,57,80);
+  pressure(.6);pressure(.53);pressure(.56);
+  incoming(129,57,0);
+  assert.equal(player.voices.size,1);
+  assert.deepEqual(ccAt(midi(),0,64),[127]);
+  player.control('sustain',1);
+  pressure(.1);
+  assert.equal(player.voices.size,1);
+  player.control('sustain',0);
+  assert.equal(player.voices.size,0);
+  pressure(.8);pressure(undefined);
+  assert.deepEqual(ccAt(midi(),0,64),[127,0,127,0]);
+  player.panic();
+});
+test('a two-axis helper shapes incoming MIDI while preserving each channel wheel and expression without feedback',()=>{
+  const mouse={role:'helper',xTarget:'pitch',yTarget:'expression',areaTarget:'sustain'};
+  const {player,midi,incoming}=setup({profiles:{mouse}});
+  incoming(226,0,96);incoming(178,11,64);incoming(146,64,100);
+  incoming(147,60,100);incoming(178,1,80);
+  const a=player.voices.get('midi:2:64'),b=player.voices.get('midi:3:60');
+  assert.equal(midi().length,0);
+  player.contacts('mouse',[finger(0,.75,.25,.6)]);
+  player.tick(a.began+250/5.6);
+  assert.ok(Math.abs(player.pitch(a)-(66+.65*80/127))<1e-8);
+  assert.equal(player.pitch(b),61);
+  assert.equal(player.level(a),.75*64/127);
+  assert.equal(player.level(b),.75);
+  incoming(178,64,127);
+  incoming(130,64,0);incoming(131,60,0);
+  player.release('mouse');
+  assert.equal(player.voices.size,1);
+  assert.equal(player.level(a),64/127);
+  assert.equal(bendAt(midi(),0).at(-1),8192);
+  assert.equal(ccAt(midi(),0,11).at(-1),127);
+  assert.deepEqual(ccAt(midi(),0,64),[127,0]);
+  incoming(178,64,0);
+  assert.equal(player.voices.size,0);
+  assert.equal(player.interval,null);
+  assert.ok(midi().every(([status])=>status===176 || status===224));
+});
+test('fourteen simultaneous independent contacts cannot steal an active MIDI channel or leave notes behind',()=>{
+  const {player,midi}=setup({profiles:{trackpad:{role:'glide'},mouse:{role:'fretless'}}});
+  for(const source of ['trackpad','mouse'])player.contacts(source,Array.from({length:8},(_,i)=>finger(i,i/8)));
+  assert.equal(player.members.size,14);
+  assert.ok(!player.members.has(0) && !player.members.has(9));
+  player.control('sustain',1);
+  player.control('expression',.66);
+  player.event({type:'devices',mouse:false});
+  assert.equal(player.members.size,8);
+  player.panic();
+  assert.equal(player.members.size,0);
+  assert.equal(noteOns(midi()).length,noteOffs(midi()).length);
+  for(const [s] of noteOns(midi())) {
+    const ch=s&15;
+    assert.equal(bendAt(midi(),ch).at(-1),8192);
+    assert.equal(ccAt(midi(),ch,11).at(-1),127);
+    assert.equal(ccAt(midi(),ch,64).at(-1),0);
+  }
+});
+test('editable 3×3, 4×4, and 5×5 kits use row-major cells and retrigger adjacent duplicate pads',()=>{
+  for(const n of [3,4,5]) {
+    const drumNotes=Array.from({length:n*n},(_,i)=>35+i);
+    drumNotes[1]=drumNotes[0];
+    const mouse={role:'drums',drumNotes,velocity:'area',fixedVelocity:77};
+    const {player,midi}=setup({profiles:{mouse}});
+    player.contacts('mouse',[finger(1,0,0,.5)]);
+    player.contacts('mouse',[finger(1,.5/n,0,.6)]);
+    player.contacts('mouse',[finger(1,1.5/n,0,.9)]);
+    player.contacts('mouse',[finger(1,1,1)]);
+    player.release('mouse');
+    assert.deepEqual(noteOns(midi()),[[153,35,64],[153,35,114],[153,drumNotes.at(-1),77]]);
+    assert.equal(noteOffs(midi()).length,3);
+  }
+  const {player,midi}=setup({profiles:{trackpad:{role:'drums',drumNotes:[200],velocity:'y'}}});
+  player.contacts('trackpad',[finger(1,0,1)]);
+  assert.deepEqual(noteOns(midi()),[[153,36,65]]);
+  player.panic();
+});
+test('negative tonic edits and pitches above one octave keep their Touch Bar positions',()=>{
+  const {player,tone}=setup({steps:[-.15,5,13.38]});
+  for (let i=0;i<3;i++)player.bar(i,true);
+  assert.deepEqual(tone().map(t=>t.notes[0]),[59.85,65,73.38]);
+  player.panic();
+});
+test('GM kit pressure uses shared CC11, restores the other surface on lift and resets on stop',()=>{
+  const kit={role:'drums',areaTarget:'expression'};
+  const {player,midi,tone}=setup({profiles:{trackpad:kit,mouse:kit}});
+  player.contacts('trackpad',[finger(1,.1,.1,.25)]);
+  assert.equal(tone().at(-1).gain,.25);
+  player.contacts('trackpad',[finger(1,.1,.1,.5)]);
+  player.contacts('mouse',[finger(1,.7,.7,.75)]);
+  player.release('mouse');
+  player.panic();
+  assert.deepEqual(ccAt(midi(),9,11),[32,64,95,64,127]);
+  assert.deepEqual(ccAt(midi(),0,11),[]);
+  assert.equal(noteOns(midi()).length,2);
+});

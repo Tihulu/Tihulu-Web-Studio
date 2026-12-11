@@ -62,6 +62,15 @@ async function verifyGamepad(parent) {
   });
 }
 (async () => {
+  if(resources){
+    const {execFileSync}=require('node:child_process');
+    const assert=require('node:assert/strict');
+    const driver=require(path.join(resources,'native','WindowSurface.node'));
+    assert.equal(typeof driver.bind,'function');
+    const speech=JSON.parse(execFileSync(path.join(resources,'dictation','tihulu-tactile'),['--self-test'],{timeout:15000}));
+    assert.equal(speech.frames[0][3],69);
+    console.log('Extracted AppKit bridge and Swift speech frames passed.');
+  }
   const {createSurfaceHost}=require('../src/surface-host.cjs');
   const events=[];
   const surface=createSurfaceHost({app,resources,emit:e=>events.push(e)});

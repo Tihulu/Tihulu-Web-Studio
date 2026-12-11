@@ -20,10 +20,6 @@ def replace(text, old, new):
         raise SystemExit('Review native surface adapter at ' + old)
     return text.replace(old, new)
 
-hardware = (src / 'Hardware.m').read_text()
-hardware = replace(hardware, 'NSBundle.mainBundle.privateFrameworksPath', 'SurfaceFrameworks()')
-(dst / 'Hardware.m').write_text('#import "Bridge.h"\nextern NSString *SurfaceFrameworks(void);\n' + hardware)
-
 midi = (src / 'MIDI.m').read_text()
 midi = replace(midi, 'MIDIEndpointRef _source, _selected;', 'MIDIEndpointRef _source, _selected, _haptic;')
 midi = replace(midi, 'static NSString *const VirtualSource =', '''static NSString *const HapticInput = @"tihulu-haptic-in";
@@ -45,10 +41,12 @@ midi = replace(midi, '    if (_input && prior) MIDIPortDisconnectSource(_input,p
     }''')
 (dst / 'MIDI.m').write_text(midi)
 PY
+xcrun --sdk macosx clang -std=c11 -Wall -Wextra -Werror "$here/test-surface-input.c" -o "$tmp/input-test"
+"$tmp/input-test"
 xcrun --sdk macosx clang -O2 -fobjc-arc -fblocks -mmacosx-version-min=13.0 -Wall -Wextra \
   -Wno-unused-parameter -Wno-deprecated-declarations -Werror=implicit-function-declaration \
   -I"$bridge" -framework AppKit -framework CoreGraphics -framework IOKit -framework CoreMIDI \
-  "$here/SurfaceHost.m" "$tmp/Hardware.m" "$tmp/MIDI.m" -o "$exe"
+  "$here/SurfaceHost.m" "$here/SurfaceHardware.m" "$tmp/MIDI.m" -o "$exe"
 codesign --force --sign - "$exe"
 codesign --force --sign - "$app"
 codesign --verify --strict "$exe"
@@ -61,7 +59,9 @@ probe = subprocess.run([sys.argv[1]], input='{"type":"status"}\n', text=True,
                        stdout=subprocess.PIPE, check=True, timeout=20)
 events = [json.loads(s) for s in probe.stdout.splitlines()]
 assert any(e["type"]=="ready" and e["mixer"] for e in events), events
-assert any(e["type"]=="devices" for e in events), events
+diagnostics = next(e for e in events if e["type"]=="devices")
+assert all(diagnostics[key]=="idle" for key in ["trackpadReason","mouseReason","lidReason"]), diagnostics
+assert diagnostics["deviceCount"]==0 and diagnostics["actuator"]=="unavailable", diagnostics
 assert any(e["type"]=="capture" and not e["active"] for e in events), events
 ports = next(e for e in events if e["type"]=="ports")
 assert any(p["id"]=="tihulu-virtual-source" for p in ports["outputs"]), ports

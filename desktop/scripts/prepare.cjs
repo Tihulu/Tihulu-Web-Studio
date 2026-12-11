@@ -29,6 +29,13 @@ try {
   }});
   fs.copyFileSync(path.join(source,'LICENSE'),path.join(dest,'LICENSE'));
   require('./localize.cjs')(dest);
+  // Build a classic, local script for the sandboxed file:// renderer.
+  // Pocket and the Mac surfaces share the same fractional pitch tables.
+  require('esbuild').buildSync({
+    entryPoints:[path.join(dest,'shared','world-scales.js')],bundle:true,
+    format:'iife',globalName:'PocketScales',platform:'browser',
+    outfile:path.join(dest,'mac-scales.js')
+  });
   const media=path.join(root,'renderer/media');
   fs.cpSync(path.join(root,'../site/media'),media,{recursive:true});
   console.log('Prepared six instruments at '+revision);
