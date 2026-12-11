@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; media-src 'self' blob:; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mac Instruments · Tihulu</title>
+<link rel="stylesheet" href="../renderer/desk.css">
+<link rel="stylesheet" href="panel.css">
+<script defer src="../instruments/mac-scales.js"></script>
+<script defer src="notes.js"></script>
+<script defer src="player.js"></script>
+<script defer src="../dictation/strings.js"></script>
+<script defer src="../dictation/page.js"></script>
+<script defer src="../dictation/tactile.js"></script>
+<script defer src="panel.js"></script>
+</head>
+<body>
+<header class="masthead"><div class="mast-inner">
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Tihulu</b> <span data-t="Mac instruments|Mac çalgıları|Mac-Instrumente"></span></div>
+  <div class="actions"><button id="arm" class="start" disabled></button><button id="panic">Panic <kbd>Esc</kbd></button></div>
+</div></header>
+<main>
+  <nav id="pages" aria-label="Tihulu">
+    <button data-page="trackpad">Trackpad</button><button data-page="mouse">Magic Mouse</button>
+    <button data-page="lid" data-t="Lid pedal|Kapak pedalı|Deckelpedal"></button><button data-page="touchbar">Touch Bar</button>
+    <button data-page="midi" data-t="MIDI & haptics|MIDI ve titreşim|MIDI & Haptik"></button>
+    <button data-page="dictation" data-t="Dictation|Dikte|Diktat"></button>
+  </nav>
+  <div id="notice" role="status"></div>
+  <section id="surfaces" class="sheet" hidden>
+    <div class="heading"><h1 id="device"></h1><div class="actions"><span class="light" id="detected"></span><button class="small" id="scan" data-t="Rescan|Yeniden tara|Neu suchen"></button></div></div>
+    <div class="fields" id="mapping">
+      <label><span data-t="Play mode|Çalım biçimi|Spielweise"></span><select id="role"></select></label>
+      <label class="tuning"><span data-t="Root note|Başlangıç notası|Grundton"></span><select id="root" data-map></select></label>
+      <label class="tuning"><span data-t="Scale|Dizi|Tonleiter"></span><select id="scale" data-map></select></label>
+    </div>
+    <label id="gridLine" hidden><span data-t="Pad layout|Pad dizilimi|Pad-Raster"></span><select id="grid" data-map></select></label>
+    <div class="fields" id="axes" hidden>
+     <label><span data-t="Horizontal · X|Yatay · X|Horizontal · X"></span><select id="xTarget" data-map></select></label>
+     <label><span data-t="Vertical · Y|Dikey · Y|Vertikal · Y"></span><select id="yTarget" data-map></select></label>
+    </div>
+    <p id="driver" role="status"></p>
+    <div id="pad" aria-label="Instrument"><div id="lanes"></div><canvas id="points"></canvas></div>
+    <div id="readout"></div>
+    <p id="tip"></p>
+    <div class="quick">
+     <label id="vibLine" class="check"><input id="vibrato" type="checkbox" data-map><span data-t="Y vibrato|Y vibrato|Y-Vibrato"></span></label>
+     <label><span data-t="Contact area|Temas alanı|Kontaktfläche"></span><select id="areaTarget" data-map></select></label>
+     <label id="attack"><span data-t="Velocity|Vuruş gücü|Anschlag"></span><select id="velocity" data-map></select></label>
+    </div>
+    <details id="advanced"><summary data-t="Range, tuning &amp; touch|Aralık, akort ve dokunma|Umfang, Stimmung und Berührung"></summary>
+     <div class="fields" id="rangeFields">
+      <label><span data-t="Lowest note|En pes nota|Tiefster Ton"></span><select id="lower" data-map></select></label>
+      <label><span data-t="Highest note|En tiz nota|Höchster Ton"></span><select id="upper" data-map></select></label>
+      <button type="button" id="followRoot" data-t="Follow root|Kök sesi izle|Grundton folgen"></button>
+     </div>
+     <div id="offsets"></div>
+     <div class="fields">
+      <label id="depthLine"><span data-t="Vibrato depth · ¢|Vibrato derinliği · ¢|Vibratotiefe · ¢"></span><input id="depth" data-map type="number" min="0" max="100"></label>
+      <label id="rateLine"><span data-t="Vibrato rate · Hz|Vibrato hızı · Hz|Vibratotempo · Hz"></span><input id="rate" data-map type="number" min="1" step=".1" max="12"></label>
+      <label><span data-t="Full contact size|Tam temas büyüklüğü|Maximale Kontaktgröße"></span><input id="areaMax" data-map type="number" step=".01" min=".01" max="100"></label>
+      <label id="thresholdLine"><span data-t="Sustain threshold|Sustain eşiği|Halteschwelle"></span><input id="threshold" data-map type="number" step=".01" min=".01" max="1"></label>
+      <label id="fixedLine"><span data-t="Fixed velocity|Sabit vuruş gücü|Fester Anschlag"></span><input id="fixedVelocity" data-map type="number" min="1" max="127"></label>
+     </div>
+     <p data-t="Contact size is relative, not pressure. When unavailable, fixed velocity is used.|Temas alanı göreli bir ölçümdür. Alan bilgisi yoksa sabit vuruş gücü kullanılır.|Die Kontaktgröße ist relativ. Ohne Flächendaten gilt der feste Anschlag."></p>
+     <label id="sourceLine"><span data-t="Touch input|Dokunma kaynağı|Berührungsquelle"></span><select id="source"></select></label>
+    </details>
+  </section>
+  <section id="lidPanel" class="sheet" hidden>
+    <div class="heading"><h1 data-t="Lid pedal|Kapak pedalı|Deckelpedal"></h1><span class="light" id="lidStatus"></span></div>
+    <div class="fields">
+     <label><span data-t="Assignment|Atama|Zuweisung"></span><select id="lid" data-setting></select></label>
+     <label><span data-t="Minimum angle|En düşük açı|Kleinster Winkel"></span><input type="number" id="low" min="5" max="174" data-setting></label>
+     <label><span data-t="Maximum angle|En yüksek açı|Größter Winkel"></span><input type="number" id="high" min="6" max="175" data-setting></label>
+    </div>
+    <p id="lidWhy"></p>
+    <div class="pedal"><canvas id="hinge" width="160" height="120"></canvas><output id="angle">—°</output><meter id="meter" min="0" max="1" value="0"></meter></div>
+    <label class="check"><input id="invert" type="checkbox" data-setting><span data-t="Reverse direction|Yönü ters çevir|Richtung umkehren"></span></label>
+    <label><span data-t="Manual pedal|Elle pedal kontrolü|Manuelles Pedal"></span><input id="manual" type="range" min="0" max="127" value="0"></label>
+    <p data-t="Use the slider if this Mac has no angle sensor.|Açı sensörü olmayan Mac’lerde sürgüyü kullanabilirsin.|Ohne Winkelsensor kannst du den Regler verwenden."></p>
+  </section>
+  <section id="barPanel" class="sheet" hidden>
+    <div class="heading"><h1>Touch Bar</h1><button id="hold" aria-pressed="false" data-t="Sustain lock|Sustain kilidi|Sustain halten"></button></div>
+    <p id="barStatus"></p>
+    <div id="keys"></div>
+    <output id="barNotes"></output>
+    <label><span>Expression · CC11</span><input id="expression" type="range" min="0" max="127" value="127"></label>
+    <p data-t="Hold an on-screen key to play. On a physical Touch Bar, tap 1–8 for short notes or use Hold for sustain.|Ekrandaki tuşa basılı tutarak çal. Fiziksel Touch Bar’da kısa notalar için 1–8’e, sustain için Hold’a dokun.|Halte eine Taste am Bildschirm. Auf der Touch Bar spielen 1–8 kurze Töne. Hold schaltet Sustain um."></p>
+  </section>
+  <section id="midiPanel" class="sheet" hidden>
+    <div class="heading"><h1 data-t="MIDI & haptics|MIDI ve titreşim|MIDI & Haptik"></h1><button id="refresh" data-t="Refresh ports|Portları yenile|Anschlüsse aktualisieren"></button></div>
+    <div class="fields">
+      <label><span>MIDI In</span><select id="input" data-setting></select></label>
+      <label><span>MIDI Out</span><select id="output" data-setting></select></label>
+      <label><span data-t="Channel|Kanal|Kanal"></span><select id="channel" data-setting></select></label>
+    </div>
+    <p data-t="To play a DAW instrument, choose MIDI or Both below and receive Tihulu Mac Studio in your DAW. To feel DAW notes, select Tihulu Haptic In here and send notes to that port.|DAW’da çalmak için aşağıda MIDI veya İkisi seçip DAW girişini Tihulu Mac Studio yap. Titreşim için burada Tihulu Haptic In seç ve DAW’dan o porta nota gönder.|Für ein DAW-Instrument unten MIDI oder Beides wählen und in der DAW Tihulu Mac Studio empfangen. Für Vibration hier Tihulu Haptic In wählen und Noten an diesen Port senden."></p>
+    <label class="check"><input type="checkbox" id="background"><span data-t="Keep MIDI input active in the background|Arka planda MIDI girişini açık tut|MIDI-Eingang im Hintergrund aktiv lassen"></span></label>
+    <hr>
+    <div class="heading"><h2 data-t="Trackpad vibration|Trackpad titreşimi|Trackpad-Vibration"></h2><span class="light" id="motor"></span></div>
+    <div class="actions">
+      <label class="check"><input id="haptic" type="checkbox" data-setting><span data-t="Feel notes|Notaları hisset|Noten spüren"></span></label>
+      <label class="stretch"><span data-t="Strength|Şiddet|Stärke"></span><input type="range" min="0" max="1" step=".01" id="gain" data-setting></label>
+      <button id="pulse" data-t="Test vibration|Titreşimi dene|Vibration testen"></button>
+    </div>
+    <hr><h2>MIDI Helper</h2>
+    <div class="helpers">
+      <button id="helpPad"><span>Trackpad</span><canvas id="padMini" width="320" height="120"></canvas><span id="padValues"></span></button>
+      <button id="helpMouse"><span>Magic Mouse</span><canvas id="mouseMini" width="320" height="120"></canvas><span id="mouseValues"></span></button>
+    </div>
+    <p data-t="Choose a surface to map X, Y and touch area to held notes. MIDI input is monitored locally. The helper sends controls to MIDI Out.|Basılı notaları X, Y ve temas alanıyla değiştirmek için yüzeyi seç. Gelen MIDI notaları yerel çalınır. Yardımcı, kontrolleri MIDI çıkışına yollar.|Wähle eine Fläche für X, Y und Kontaktgröße. Eingehende Noten klingen lokal. Der Helfer sendet Steuerdaten an MIDI Out."></p>
+    <output id="midiValues"></output>
+    <output id="monitor">MIDI In — &nbsp; MIDI Out —</output>
+  </section>
+  <section id="dictationPanel" class="sheet" hidden>
+    <div class="heading"><h1 data-i="title">Dictation</h1></div>
+    <p data-t="Type a phrase and rest a finger on the trackpad. Feel the rhythm and pitch of a synthesized voice.|Bir cümle yaz ve parmağını trackpad’e koy. Yapay sesin ritmini ve perdesini titreşimle hisset.|Gib Text ein und lege einen Finger auf das Trackpad. Spüre Rhythmus und Tonhöhe der synthetisierten Stimme."></p>
+    <div class="editor-heading"><label for="transcript" data-t="Text to feel|Titreştirilecek metin|Text zum Fühlen"></label><button id="copy" data-i="copy" disabled>Copy text</button></div>
+    <textarea id="transcript" spellcheck="true" rows="4"></textarea>
+    <div class="capture"><div class="field"><label for="spoken" data-t="Voice language|Ses dili|Sprache">Spoken language</label><select id="spoken"><option value="en">English</option><option value="tr">Türkçe</option><option value="de">Deutsch</option></select></div>
+     <label class="stretch"><span data-t="Speed|Hız|Tempo"></span><input type="range" id="touchRate" min="100" max="240" step="10" value="160"></label>
+     <button id="speakTouch" type="button" disabled></button>
+    </div>
+    <progress id="touchProgress" max="1" value="0"></progress>
+    <div role="status" id="touchStatus"></div>
+    <details><summary data-t="Optional microphone input|Mikrofondan metin ekle|Mikrofoneingabe"></summary>
+<section class="capture"><div class="field"><label for="provider" data-i="engine">Recognition</label><select id="provider"><option value="apple" data-i="apple">Apple Speech · on device</option><option value="whisper">Whisper.cpp</option></select></div>
+
+<button id="record" type="button" class="primary" disabled><span class="dot" aria-hidden="true"></span><span id="recordLabel">Record</span></button></section>
+<div id="modelRow" hidden><span id="modelName"></span><button id="model" type="button" data-i="choose">Choose model…</button></div>
+<p class="hint" id="guidance"></p><p id="status" role="status" aria-live="polite"></p>
+    </details>
+<details id="lyrics"><summary data-i="cues">Lyric cues</summary><div id="cuePanel"><button type="button" id="prev" data-i="prev">Previous</button><output id="cue"></output><button type="button" id="next" data-i="next">Next</button></div></details>
+    <label class="check"><input id="follow" type="checkbox"><span data-t="Advance one word per MIDI input note|Her MIDI giriş notasında bir sözcük ilerle|Pro MIDI-Eingangsnote ein Wort weiter"></span></label>
+    <label class="check"><input id="feelWords" type="checkbox"><span data-t="Vibrate on word changes|Sözcük değişiminde titreştir|Bei Wortwechsel vibrieren"></span></label>
+  </section>
+  <footer id="mix">
+    <label><span data-t="Output|Çıkış|Ausgabe"></span><select id="route" data-setting></select></label>
+    <label><span data-t="Sound|Ses|Klang"></span><select id="voice" data-setting></select></label>
+    <label class="stretch"><span data-t="Volume|Ses düzeyi|Lautstärke"></span><input id="volume" type="range" min="0" max="1" step=".01" data-setting></label>
+    <button id="test" data-t="Play a note|Nota dene|Ton testen"></button>
+  </footer>
+</main>
+</body></html>

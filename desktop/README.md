@@ -6,7 +6,7 @@ Play the six Tihulu instruments together on macOS, Windows or Linux. Open Gamepa
 
 1. Open **Gamepad Studio** and select **Start playing**. Press a button on each controller to assign its player slot.
 2. Open **Hand Studio** and start the camera. Open **Scale Piano**, connect the USB keyboard, select a scale and choose built-in sound or MIDI. Use distinct MIDI ports or non-overlapping channel groups for instruments that issue independent notes or pitch bends.
-3. In the launcher, **Arrange windows** tiles the open Electron tools. Pin an individual window, save a layout, and restore its windows on a different display. Restoring opens missing tools while preserving any additional live performances. The native Mac instrument uses its own system window.
+3. In the launcher, **Arrange windows** tiles the open Electron tools. Pin an individual window, save a layout, and restore its windows on a different display. Restoring opens missing tools while preserving any additional live performances. Mac instruments and Dictation share one Electron window on macOS. You can pin or tile it like any other studio.
 4. The workspace starts in English. Its language selector remembers English, Türkçe or Deutsch. German covers the desktop controls and core instrument controls. Some pre-existing repertoire, tips and advanced controls retain their source language.
 
 ## Xbox, MIDI and DAWs
@@ -84,9 +84,17 @@ The paired phone player in the Mac hardware module uses the same Air Stick detec
 
 ## Mac hardware and dictation
 
-**Mac Hardware Studio** starts the bundled native AppKit, CoreMIDI and Swift editor. Trackpad, Magic Mouse, Touch Bar, MIDI Helper and lid-angle mappings can run beside the desktop instruments. Hardware capability and macOS permission status are shown in the editor. A Mac with supported physical hardware is needed for Force Touch, Touch Bar or continuous lid angles. Read [Mac integration](native/README.md) for the routes and build prerequisites.
+Choose **Mac instruments** in the launcher. Desktop Studio 0.1.14 opens six views inside one Electron window. No separate installation is required.
 
-**Dictation** opens independently. Record, edit and copy text, or step through the words as lyric cues. On macOS choose Apple Speech where its on-device language is available. Alternatively select a multilingual GGML model and install whisper.cpp's whisper-cli on PATH (all platforms). See [dictation setup](dictation/README.md).
+1. Select **Start hardware**. The trackpad and Magic Mouse display real contacts. Touch the physical surface without clicking. Each contact has its own note, position, size and upward vibrato gesture. Use **Rescan** after reconnecting a device. **Waiting for touch** means a route exists but has yet to deliver a finger. **Live** requires actual data. If the native trackpad never responds, try **Range, tuning & touch → Touch input → AppKit** with the pointer inside the focused window. AppKit reports coordinates only. It cannot enable a missing actuator.
+2. Each device has its own root, range, Pocket scale and per-degree cent adjustments. **Fretted** snaps to each tuned note. **Scale glide** moves continuously between those exact pitches. **Fretless** maps X across the full range. An upward slide controls vibrato from each finger’s own starting point. Contact area can set note velocity, expression or sustain. The 3×3, 4×4 and 5×5 kits have editable note assignments on MIDI channel 10.
+3. Use **MIDI & haptics** to choose MIDI In and Out. For a DAW, choose MIDI or Both and receive **Tihulu Mac Studio**. For expressive notes set a ±2 semitone bend range and enable all input channels. The player reserves the master channel and percussion and allocates independent channels for bends. To feel a DAW return, send to **Tihulu Haptic In**, select it here and enable **Feel notes**. Select background monitoring before changing windows. To control held notes, select a surface under **MIDI Helper** and assign X, Y and area. Incoming MIDI notes are played locally and never echoed back.
+4. Use **Lid pedal** to calibrate the physical hinge or use the manual slider. The Touch Bar follows the trackpad scale, including fractional steps. Hold or slide along the keys, use CC11 and toggle sustain. The onscreen keys also work without a physical strip.
+5. Under **Dictation**, type text, select an installed English, Turkish or German voice, then choose **Feel text**. Rest a finger on the Force Touch trackpad. The local Swift voice analyzer drives the actuator using timed weighted frequencies. Touch notes on that pad pause while the Dictation page is open. The microphone is an optional text source. Whisper.cpp still needs an external installation and model.
+6. Escape stops the session and releases notes, pedals and haptic playback. Physical inputs release when the window loses focus. The host is private to the Electron session and closes on EOF or a lost heartbeat.
+
+Mac hardware availability depends on the computer, OS, attached devices and installed voices. Contact size is a relative measurement. The bundled native editor is retained for compatibility checks and system Bluetooth MIDI configuration. The app uses the integrated Electron instrument interface, a headless hardware driver, an AppKit window adapter and the Swift voice engine.
+
 
 ## Build from this checkout
 

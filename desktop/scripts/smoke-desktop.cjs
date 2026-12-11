@@ -387,7 +387,10 @@ async function checkAyriliq(kind, load) {
   }
   if(config[5] && load)check(Number(get(config[5]).value)===132,'displayed score tempo differs');
   const scale='az.ayriliq-symbtr53';
-  const expected=[[0,31],[0,13,31],[22,53],[31,48,62],[0,17,31]]
+  // The ordered pads begin with chord 2, the D and C passing tones and
+  // chord 4. The original palette (including C sharp) remains on Scale Piano.
+  // SymbTr buselik--turku--semai--fikrimden_geceler-- rows 697–725.
+  const expected=[[0,13,31],[22],[0,13,31],[31,48,62],[13]]
     .map(chord=>chord.map(koma=>57+12*koma/53));
   const checkNotes=chords=>{
     check(Array.isArray(chords) && chords.length===5,'five saved assignments were not retained');
@@ -418,7 +421,7 @@ async function checkAyriliq(kind, load) {
     checkNotes(expected.map((_,index)=>state.activeBank.pads[index]?.notes));
     // The normal pad editor reads the active performance bank after reload.
     get('pad-edit').click();
-    for(const [pad,cents] of [[4,-15.09],[3,-13.21]]) {
+    for(const [pad,cents] of [[4,-5.66],[1,-1.89],[3,-13.21]]) {
       set('pad-slot',String(pad));
       const inputs=[...get('voice-rows').querySelectorAll('input')].map(field=>Number(field.value));
       check(inputs.includes(cents),'pad editor lost the displayed offset '+cents);
@@ -428,8 +431,8 @@ async function checkAyriliq(kind, load) {
     const state=saved('tihulu-gamepad-studio-v1'),player=state.players[state.selected];
     check(player.worldBank.scale===scale && player.worldBank.tonic===57,'saved player tuning differs');
     check(get('world-scale').value===scale,'rendered player bank did not restore the score scale');
-    checkNotes(expected.map((_,index)=>player.buttons[index]?.notes));
-    for(const [pad,pitch] of [[4,expected[4][1]],[3,expected[3][1]]])
+    checkNotes(expected.map((_,index)=>player.buttons[index]?.type==='note'?[player.buttons[index].note]:player.buttons[index]?.notes));
+    for(const [pad,pitch] of [[4,expected[4][0]],[1,expected[1][0]],[3,expected[3][1]]])
       check(document.querySelector('[data-pad="'+pad+'"] .pad-bottom')?.textContent.includes(String(Number(pitch.toFixed(4)))),
         'visible player assignment rounded the score pitch on pad '+(pad+1));
   } else {
@@ -442,8 +445,8 @@ async function checkAyriliq(kind, load) {
     check(get('scale').value===scale,'rendered finger bank did not restore the score scale');
     checkNotes(state.definitions.map(chord=>chord.notes.map(note=>note.midi+note.cents/100)));
     const cents=[...document.querySelectorAll('input[aria-label$=" cents"]')].map(field=>Number(field.value));
-    for(const pitch of [expected[4][1],expected[3][1]])
-      check(cents.some(value=>Math.abs(value-(pitch-Math.round(pitch))*100)<1e-6),'finger editor lost a contextual sharp offset');
+    for(const pitch of [expected[4][0],expected[1][0],expected[3][1]])
+      check(cents.some(value=>Math.abs(value-(pitch-Math.round(pitch))*100)<1e-6),'finger editor lost a score pitch offset');
   }
   return true;
 }

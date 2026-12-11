@@ -159,7 +159,8 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
             const player = saved?.players[saved.selected];
             const close = (actual, koma) => Number.isFinite(actual) && Math.abs(actual - (57 + 12*koma/53)) < 1e-7;
             if (player?.worldBank.scale !== 'az.ayriliq-symbtr53' ||
-                !close(player.buttons[4]?.notes?.[1], 17) || !close(player.buttons[3]?.notes?.[1], 48) ||
+                !close(player.buttons[0]?.notes?.[1], 13) || !close(player.buttons[1]?.note, 22) ||
+                !close(player.buttons[4]?.note, 13) || !close(player.buttons[3]?.notes?.[1], 48) ||
                 get('bpm').value !== '132') return JSON.stringify({stage:'Ayriliq score cents', ...state});
             return 'gamepad-ready';
           }
@@ -237,7 +238,9 @@ text = replace(text, '    private func configure(_ entry: URL) throws {', r'''  
           const pitch = note => note ? note.midi + note.cents/100 : NaN;
           const close = (actual, koma) => Number.isFinite(actual) && Math.abs(actual - (57 + 12*koma/53)) < 1e-7;
           scoreReady = bank?.scale === 'az.ayriliq-symbtr53' && bank.root === 57 &&
-            close(pitch(bank.definitions?.[4]?.notes?.[1]), 17) &&
+            close(pitch(bank.definitions?.[0]?.notes?.[1]), 13) &&
+            close(pitch(bank.definitions?.[1]?.notes?.[0]), 22) &&
+            close(pitch(bank.definitions?.[4]?.notes?.[0]), 13) &&
             close(pitch(bank.definitions?.[3]?.notes?.[1]), 48) && get('accompanimentBpm').value === '132' &&
             !get('presetDialog').open && !get('loadPreset').disabled;
           if (scoreReady) break;

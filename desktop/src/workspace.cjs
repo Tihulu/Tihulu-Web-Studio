@@ -1,7 +1,7 @@
 'use strict';
 const paths=Object.freeze({piano:'scale-piano/',gamepad:'gamepad-studio/',pocket:'mobile-studio/',hand:'camera/',drums:'camera/drums.html',stage:'?view=stage'});
 const ids=[...Object.keys(paths),'mac','dictation','connect'];
-const names={piano:'Scale Piano',gamepad:'Gamepad Studio',pocket:'Pocket Studio',hand:'Hand Studio',drums:'Air Drums',stage:'Performance Studio',mac:'Mac Hardware Studio',dictation:'Dictation',connect:'Connections'};
+const names={piano:'Scale Piano',gamepad:'Gamepad Studio',pocket:'Pocket Studio',hand:'Hand Studio',drums:'Air Drums',stage:'Performance Studio',mac:'Mac Instruments',dictation:'Dictation',connect:'Connections'};
 function normalizePrefs(raw={}) {
   const language=['en','tr','de'].includes(raw?.language)?raw.language:'en';
   const entries=raw?.layout;

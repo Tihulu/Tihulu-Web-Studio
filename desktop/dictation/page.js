@@ -16,7 +16,7 @@ ui.spoken.value = language;
 function renderCue() {
   const words = ui.transcript.value.match(/\S+/gu) || [];
   cueIndex = Math.max(0, Math.min(cueIndex, words.length - 1));
-  ui.cue.textContent = words[cueIndex] || '—';
+  if(ui.cue.textContent !== (words[cueIndex] || '—'))ui.cue.textContent = words[cueIndex] || '—';
   ui.prev.disabled = cueIndex <= 0;
   ui.next.disabled = cueIndex >= words.length - 1;
   ui.copy.disabled = ui.transcript.value.length === 0;
@@ -27,7 +27,7 @@ function render() {
   const isApple = ui.provider.value === 'apple';
   const ready = isApple ? state.apple : state.whisper && state.model;
   document.documentElement.lang = language;
-  document.title = t('title') + ' · Tihulu';
+  if (!window.macPanel) document.title = t('title') + ' · Tihulu';
   document.querySelectorAll('[data-i]').forEach(el => { el.textContent = t(el.dataset.i); });
   ui.transcript.placeholder = t('placeholder');
   ui.recordLabel.textContent = t(phase === 'recording' ? 'stop' : 'record');
@@ -84,7 +84,7 @@ async function finishTake(chunks, mimeType) {
     if (response.error) message = t(response.error) ? response.error : 'failed';
     else {
       const prefix = ui.transcript.value && !/\s$/u.test(ui.transcript.value) ? '\n' : '';
-      ui.transcript.value += prefix + response.text;
+      ui.transcript.value += prefix + response.text;firstCue=true;
       message = 'done';
     }
   } catch (error) { message = error.message === 'invalidAudio' ? 'invalidAudio' : 'failed'; }
@@ -98,14 +98,21 @@ function stopTake() {
   render();
 }
 
+let cancelCapture=false;
+window.addEventListener('tihulu:leave-dictation',()=>{
+  cancelCapture=true;
+  stopTake();
+});
 ui.record.addEventListener('click', async () => {
   if (phase === 'recording') { stopTake(); return; }
   if (phase !== 'idle') return;
+  cancelCapture=false;
   phase = 'permission';
   message = 'permission';
   render();
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 }, video: false });
+    if(cancelCapture){releaseMic();phase='idle';message='';render();return;}
     const chunks = [];
     const capture = new MediaRecorder(stream);
     recorder = capture;
@@ -131,6 +138,14 @@ ui.copy.addEventListener('click', async () => {
   render();
 });
 ui.transcript.addEventListener('input', renderCue);
+// A local note can move a lyric cue without transferring the text to the hardware driver.
+let firstCue = true;
+ui.transcript.addEventListener('input',()=>{firstCue=true;});
+window.addEventListener('tihulu:cue',()=>{
+  if(!ui.transcript.value.trim())return;
+  cueIndex=firstCue?0:cueIndex+1; firstCue=false;
+  renderCue();
+});
 ui.prev.addEventListener('click', () => { cueIndex--; renderCue(); });
 ui.next.addEventListener('click', () => { cueIndex++; renderCue(); });
 ui.provider.addEventListener('change', () => { message = ''; render(); });
