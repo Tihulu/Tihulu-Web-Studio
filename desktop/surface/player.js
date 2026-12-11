@@ -13,7 +13,9 @@
   const bound = (n,min,max,fallback) => Number.isFinite(n) ? Math.max(min,Math.min(max,n)) : fallback;
   const surfaces = ['trackpad','mouse'];
   const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
-  const bendValue = delta => clip(Math.round(8192+4096*delta),16383);
+  // Convert semitones to a 14-bit wire value once, after combining the
+  // tuned note, the helper displacement and the individual vibrato.
+  const bendValue = (delta,range) => clip(Math.round(8192+8192*delta/range),16383);
   const now = () => performance.now();
   const neutralInput = {bend:0,sustain:false,volume:1,expression:1,mod:0,filter:1,wah:0};
   const inputCC = {1:'mod',4:'wah',7:'volume',11:'expression',74:'filter'};
@@ -71,7 +73,7 @@
   }
   const defaults = {
     trackpad:'keys', mouse:'off', lid:'off', low:70, high:120, invert:false,
-    root:60, scale:'major', channel:1, output:'tihulu-virtual-source', input:'',
+    root:60, scale:'major', channel:1, output:'tihulu-virtual-source', input:'', outputBendRange:2,
     route:'audio', haptic:false, gain:.35, volume:.5, voice:'triangle', musicalHaptics:true
   };
 
@@ -94,8 +96,10 @@
     layout(source) { return this.profiles[source]?.pitches.slice() ?? []; }
     configure(next) {
       const prev = this.settings, s = {...prev,...next};
+      if (s.outputBendRange!==12) s.outputBendRange=2;
       const changed = names => names.some(k=>prev[k]!==s[k]);
-      if (changed(['channel','input','output','route'])) {
+      if (changed(['channel','input','output','route']) ||
+          (prev.route!=='audio' && changed(['outputBendRange']))) {
         if (this.voices.size || this.owners.size || this.incoming.size || this.drumAreas.size) this.panic();
       }
       if(changed(['lid','low','high','invert']))this.release('lid');
@@ -244,7 +248,7 @@
       if (route!=='audio' && output) this.send({type:'midi',port:output,bytes});
     }
     bend(ch,delta) {
-      const val=bendValue(delta);
+      const val=bendValue(delta,this.settings.outputBendRange);
       this.wire(224+ch,val&127,val>>7);
     }
     memberCC(v,kind,unit) {
@@ -259,17 +263,27 @@
         this.memberCC(v,kind,kind==='expression'?this.level(v):this.controls[kind]);
     }
     retune(v,attack=false) {
-      // Preserve the Web Audio oscillator, motor owner and physical finger
-      // across the entire range. Only the MIDI note needs a new anchor when
-      // the pitch moves beyond the receiver's ±2 semitone bend range.
-      const base=clip(v.pitch+(this.controls.pitch-.5)*4,127);
-      const reanchor=Math.abs(base-v.note)+v.depth/100>2 && Math.round(base)!==v.note;
+      const range=this.settings.outputBendRange;
+      const target=v.pitch+(this.controls.pitch-.5)*4;
+      const base=clip(target,127);
+      if(attack && v.glide && range===12) {
+        // A tuned octave such as 60.17…72.17 exceeds a bend from key 60.
+        // Choose the adjacent key at the edge when it covers both ends.
+        const p=this.profiles[v.source];
+        if(p) {
+          const low=p.role==='glide'?Math.min(...p.pitches):p.low;
+          const high=p.role==='glide'?Math.max(...p.pitches):p.high;
+          const first=Math.ceil(high-range),last=Math.floor(low+range);
+          if(high-low<=range+1e-9)v.note=bound(v.note,first,last,v.note);
+        }
+      }
+      const reanchor=Math.abs(base-v.note)+v.depth/100>range && Math.round(base)!==v.note;
       if(reanchor && !attack && v.down) {
         this.wire(128+v.ch,v.note,0);
         this.memberCC(v,'sustain',0);
       }
       if(reanchor && (attack || v.down))v.note=Math.round(base);
-      const bend=bendValue(clip(base+v.wave,127)-v.note);
+      const bend=bendValue(clip(target+v.wave,127)-v.note,range);
       if(bend!==v.bend) {
         this.wire(224+v.ch,bend&127,bend>>7);
         v.bend=bend;
@@ -377,7 +391,10 @@
       this.controls[kind]=value;
       const ch=this.settings.channel-1;
       if (kind==='pitch') {
-        if(bendValue((value-.5)*4)!==bendValue((last-.5)*4))this.bend(ch,(value-.5)*4);
+        // The helper still moves the instrument by two semitones in each
+        // direction. Changing sensitivity affects only the wire encoding.
+        const range=this.settings.outputBendRange;
+        if(bendValue((value-.5)*4,range)!==bendValue((last-.5)*4,range))this.bend(ch,(value-.5)*4);
       } else if ((kind!=='expression'||ch!==9) && Math.round(value*127)!==Math.round(last*127))
         this.wire(176+ch,cc[kind],Math.round(value*127));
       if(kind==='expression')this.drumExpression();

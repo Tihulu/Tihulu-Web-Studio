@@ -16,6 +16,7 @@ const cc={off:roleLabels.off,expression:roleLabels.expression,mod:roleLabels.mod
 const choices=(start,count,label=n=>String(n))=>Object.fromEntries(Array.from({length:count},(_,i)=>[i+start,label(i+start)]));
 const options={
  route:{audio:'Built-in|Dahili|Intern',midi:'MIDI',both:'Both|İkisi|Beides'},
+ outputBendRange:{2:'±2 semitones|±2 yarım ses|±2 Halbtöne',12:'±12 semitones|±12 yarım ses|±12 Halbtöne'},
  voice:{triangle:'Warm|Sıcak|Warm',sine:'Pure|Saf|Klar',sawtooth:'Bright|Parlak|Hell'},
  lid:cc,channel:choices(1,16)};
 const mapOpts={root:choices(0,109,n=>note(n)),lower:choices(0,127,n=>note(n)),upper:choices(1,127,n=>note(n)),
@@ -30,7 +31,7 @@ const prefs='tihulu.surface.v1';
 let view='trackpad',armed=false,linked=false,pending=false,dev={},ports={inputs:[],outputs:[]},timers=[],ins=0,outs=0;
 let source='auto',driver='native',windowRoute=true,windowSeen=false,barReady=false,barDriver='',angle=null,raf=0;
 const fingers={trackpad:[],mouse:[]}, usedBar=new Map(), labels=()=>[...$('keys').children].map(n=>n.textContent);
-const s={voice:'triangle',route:'audio',volume:.5,lid:'off',low:70,high:120,invert:false,input:'',output:'tihulu-virtual-source',channel:1,haptic:false,gain:.35,musicalHaptics:false};
+const s={voice:'triangle',route:'audio',volume:.5,lid:'off',low:70,high:120,invert:false,input:'',output:'tihulu-virtual-source',channel:1,outputBendRange:2,haptic:false,gain:.35,musicalHaptics:false};
 let saved={};
 try{saved=JSON.parse(localStorage.getItem(prefs)||'{}')||{};}catch{}
 if(Object.hasOwn(views,saved.view))view=saved.view;
@@ -189,7 +190,7 @@ function layout(){
  mode==='off'?'Choose a play mode.|Bir çalım biçimi seç.|Spielweise auswählen.':
  !tuned?'Touch to control held notes. Lift to reset.|Basılı notaları değiştirmek için dokun. Bırakınca sıfırlanır.|Gehaltene Noten steuern. Loslassen setzt zurück.':
  !pitches.length&&mode!=='fretless'?'No notes in range|Aralıkta nota yok|Keine Noten im Bereich':
- p.vibrato?'Slide a finger up for vibrato. MIDI uses ±2 semitones and individual channels.|Vibrato için parmağını yukarı kaydır. MIDI için tüm kanalları ve ±2 yarım sesi seç.|Für Vibrato nach oben gleiten. MIDI mit Einzelkanälen und ±2 Halbtönen.':
+ p.vibrato?`Slide up for vibrato. Receive all channels at ±${s.outputBendRange} semitones.|Vibrato için yukarı kaydır. Tüm kanalları ±${s.outputBendRange} yarım sesle dinle.|Für Vibrato nach oben gleiten. Alle Kanäle mit ±${s.outputBendRange} Halbtönen empfangen.`:
  'Touch with several fingers to play chords.|Akor için birden fazla parmakla dokun.|Für Akkorde mehrere Finger auflegen.');
  redraw();
 }

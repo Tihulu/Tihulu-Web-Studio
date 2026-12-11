@@ -278,3 +278,85 @@ test('GM kit pressure uses shared CC11, restores the other surface on lift and r
   assert.deepEqual(ccAt(midi(),0,11),[]);
   assert.equal(noteOns(midi()).length,2);
 });
+
+function checkWirePitch(messages,v,expected,range) {
+  const wheel=bendAt(messages,v.ch).at(-1);
+  const observed=v.note+(wheel-8192)*range/8192;
+  assert.ok(Math.abs(expected-observed)<=range/8192+1e-9,
+    'Expected '+expected+', decoded '+observed+' on channel '+(v.ch+1));
+}
+
+test('±12 preserves one attack across a tuned octave in either direction, including the fractional tonic',()=>{
+  const pitches=[60.17,62.49,65.29,69.25,72.17];
+  for(const role of ['glide','fretless'])for(const reverse of [true,false]) {
+    const {player,touch,midi,tone}=setup({outputBendRange:12,profiles:{trackpad:{role,pitches,low:60.17,high:72.17}}});
+    for(let i=0;i<=100;i++) {
+      const x=reverse?1-i/100:i/100;
+      touch([x]);
+      const v=player.voices.get('trackpad:0');
+      checkWirePitch(midi(),v,v.pitch,12);
+      assert.equal(tone().at(-1).notes[0],v.pitch);
+    }
+    assert.equal(noteOns(midi()).length,1);
+    assert.equal(noteOffs(midi()).length,0);
+    touch();
+    assert.equal(noteOffs(midi()).length,1);
+    assert.equal(bendAt(midi(),1).at(-1),8192);
+    assert.equal(player.members.size,0);
+  }
+});
+
+test('±12 combines cents, helper and Y vibrato in semitones while keeping MIDI In at ±2',()=>{
+  const trackpad={role:'glide',pitches:[57.17,63.22],vibrato:true,rate:5,depth:45};
+  const mouse={role:'fretless',low:40,high:59};
+  const {player,midi,incoming}=setup({outputBendRange:12,profiles:{trackpad,mouse}});
+  player.contacts('trackpad',[finger(8,0,.8)]);
+  player.contacts('mouse',[finger(6,.5)]);
+  player.control('pitch',1);
+  player.contacts('trackpad',[finger(8,1,.1)]);
+  const a=player.voices.get('trackpad:8'),b=player.voices.get('mouse:6');
+  player.tick(a.began+50);
+  checkWirePitch(midi(),a,63.22+2+.45,12);
+  checkWirePitch(midi(),b,49.5+2,12);
+  assert.equal(bendAt(midi(),0).at(-1),8192+Math.round(2*8192/12));
+  player.control('pitch',.5);
+  player.contacts('trackpad',[finger(8,1,.8)]);
+  checkWirePitch(midi(),a,63.22,12);
+  checkWirePitch(midi(),b,49.5,12);
+  assert.equal(noteOns(midi()).length,2);
+  incoming(226,0,96);incoming(146,64,100);
+  assert.equal(player.pitch(player.voices.get('midi:2:64')),65);
+  player.panic();
+  for(const ch of [0,a.ch,b.ch])assert.equal(bendAt(midi(),ch).at(-1),8192);
+});
+
+test('wide range still reanchors beyond the bend limit and releases sustained members on a sensitivity change',()=>{
+  const {player,midi,touch}=setup({trackpad:'fretless',outputBendRange:12,profiles:{trackpad:{low:48,high:80}}});
+  touch([0]);player.control('sustain',1);touch([.375]);
+  assert.equal(noteOns(midi()).length,1);
+  touch([.4]);
+  const v=player.voices.get('trackpad:0');
+  checkWirePitch(midi(),v,60.8,12);
+  assert.equal(noteOns(midi()).length,2);
+  touch();
+  assert.equal(player.members.size,1);
+  player.configure({outputBendRange:2});
+  assert.equal(player.members.size,0);
+  assert.equal(ccAt(midi(),v.ch,64).at(-1),0);
+  assert.equal(bendAt(midi(),v.ch).at(-1),8192);
+  touch([.4]);
+  checkWirePitch(midi(),player.voices.get('trackpad:0'),60.8,2);
+  player.panic();
+  assert.deepEqual(noteOns(midi()).map(m=>m[1]),noteOffs(midi()).map(m=>m[1]));
+});
+
+test('invalid sensitivity preserves legacy routing and changing it in audio mode keeps sounding notes',()=>{
+  const {player,touch,midi}=setup({outputBendRange:Infinity,route:'audio',trackpad:'fretless'});
+  assert.equal(player.settings.outputBendRange,2);
+  touch([.4]);
+  const voice=player.voices.get('trackpad:0');
+  player.configure({outputBendRange:12});
+  assert.equal(player.voices.get('trackpad:0'),voice);
+  player.panic();
+  assert.deepEqual(midi(),[]);
+});
