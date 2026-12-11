@@ -1,6 +1,10 @@
 # Mac hardware in Desktop Studio
 
-On macOS, **Mac Hardware Studio** opens a bundled native window. **Enable hardware** arms the supported devices detected on this Mac. Choose each device on the left to edit it. The device's hardware role and MIDI mapping remain active when you select another page of the hardware editor.
+In Desktop 0.1.13 **Mac instruments** and **Dictation** open the Electron panel described in the [desktop guide](../README.md#mac-hardware-and-dictation). The panel starts only TihuluSurface, a headless process with bounded command frames, an idle start, and an active-session heartbeat. The packaged speech executable is invoked only for Apple transcription. See surface/ and src/panel.cjs.
+
+## Legacy native editor and compatibility tests
+
+The following notes describe the retained native editor used in packaging checks. **Enable hardware** arms the supported devices detected on this Mac. Choose each device on the left to edit it. The device's hardware role and MIDI mapping remain active when you select another page of the hardware editor.
 
 For example, set the trackpad to **Instrument → Fretless**, the Magic Mouse to **MIDI Helper**, the lid pedal to **Expression**, and a Touch Bar slot to **Sustain → Hold · slide right to lock**. Under **Sound & MIDI**, select the built-in synth, MIDI, or both. For your DAW, select the **Tihulu Mac Studio** virtual source on a software-instrument track and enable input monitoring. Store the combination under **Saved setups**. Choose **Open original Mac editor** to use the pinned Swift implementation, including its MIDI Helper, hardware presets, Touch Bar, tilt controls, and MIDI/haptic workflows.
 
@@ -27,7 +31,7 @@ The prepared instrument snapshot records each source separately:
 
 | Source | Pinned commit |
 | --- | --- |
-| Public instrument snapshot | `19a5ce13dee15a3f22d4b2507a1770d4d51cb525` |
+| Public instrument snapshot | `cc5bb1977b4af6d35a5f7f37fd3785bc653298e7` |
 | Hand songs and shared MIDI panel (`sourceRevision`) | `2a1ae9428054363c4006938aa3a511e3ff05904d` |
 | Native song catalogue (`nativeSourceRevision`) | `33741e00779f7290767c12852936c378bb28a33d` |
 | Compiled SwiftUI World tuning catalogue | `2deb55e3ef9c1436d3432c9560e271ca7ebdb50c` |

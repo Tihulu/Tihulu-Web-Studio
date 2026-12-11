@@ -1,7 +1,7 @@
 {
   "name": "tihulu-desktop-studio",
   "productName": "Tihulu Desktop Studio",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "private": true,
   "description": "Multi-window instruments, MIDI and dictation for the Tihulu Studios.",
   "author": "Tihulu",
@@ -21,7 +21,7 @@
   },
   "build": {
     "appId": "org.tihulu.desktopstudio",
-    "files": ["src/**","renderer/**","connect/**","dictation/**","!dictation/bin/**","!**/*.test.*","instruments/**","package.json"],
+    "files": ["src/**","surface/**","renderer/**","connect/**","dictation/**","!dictation/bin/**","!**/*.test.*","instruments/**","package.json"],
     "mac": {
       "target": "zip",
       "category": "public.app-category.music",

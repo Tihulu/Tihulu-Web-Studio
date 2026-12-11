@@ -1,0 +1,65 @@
+'use strict';
+const {createSurfaceHost}=require('./surface-host.cjs');
+const pages=['trackpad','mouse','lid','touchbar','midi','dictation'];
+function registerPanel({app,ipcMain,TouchBar,trusted,windowFor}) {
+  let armed=false, background=false;
+  function emit(event){
+    const win=windowFor();
+    if(!win || win.isDestroyed() || win.webContents.isDestroyed())return;
+    if(event.type==='disconnected'||(event.type==='capture'&&!event.active))armed=false;
+    // After focus loss only explicitly enabled MIDI monitoring can continue.
+    if(['contacts','lid','button'].includes(event.type)&&(!armed||!win.isFocused()))return;
+    if(event.type==='midiIn'&&!armed)return;
+    win.webContents.send('surface:event',event);
+  }
+  const host=createSurfaceHost({app,emit});
+  function stop() {
+    armed=false; background=false;
+    host.send({type:'stop'});
+    emit({type:'disarmed'});
+  }
+  ipcMain.handle('surface:connect',async e=>{
+    if(!trusted('mac',e)||!host.available())return false;
+    try{
+      await host.open();
+      if(!trusted('mac',e))return false;
+      return host.send({type:'status'});
+    }catch{return false;}
+  });
+  ipcMain.on('surface:command',(e,cmd)=>{
+    if(!trusted('mac',e)||!cmd||typeof cmd.type!=='string')return;
+    if(cmd.type==='stop'){stop();return;}
+    if(cmd.type==='background'){
+      if(windowFor().isFocused())background=cmd.enabled===true;
+      return;
+    }
+    if(cmd.type==='start'){
+      if(!windowFor().isFocused())return;
+      armed=host.send({type:'start'});
+      if(!armed)emit({type:'disconnected'});
+      return;
+    }
+    if(!armed&&!['status','panic'].includes(cmd.type))return;
+    if(!host.send(cmd)&&armed){stop();emit({type:'sendFailed'});}
+  });
+  function page(section){if(pages.includes(section))emit({type:'page',section});}
+  function bind(win){
+    win.on('blur',()=>{if(armed&&!background)stop();else emit({type:'releaseSurfaces'});});
+    win.on('unresponsive',stop);
+    win.webContents.on('did-start-loading',stop);
+    win.webContents.on('render-process-gone',stop);
+    win.on('closed',()=>{armed=false;background=false;void host.close();});
+    if(!TouchBar||!win.setTouchBar)return;
+    // Each physical button is a timed note, never an indefinite key-down.
+    try{
+      const {TouchBarButton,TouchBarSlider}=TouchBar;
+      const button=(label,fn)=>new TouchBarButton({label,click:()=>{if(win.isFocused())fn();}});
+      const items=Array.from({length:8},(_,index)=>button(String(index+1),()=>emit({type:'bar',index})));
+      items.push(new TouchBarSlider({label:'CC11',minValue:0,maxValue:127,value:127,change:value=>emit({type:'expression',value})}));
+      items.push(button('Hold',()=>emit({type:'sustain'})),button('Stop',stop));
+      win.setTouchBar(new TouchBar({items}));
+    }catch(error){console.warn('Touch Bar is unavailable',error.message);}
+  }
+  return {bind,page,emit,available:()=>process.platform==='darwin',close:()=>host.close()};
+}
+module.exports={registerPanel};

@@ -62,6 +62,19 @@ async function verifyGamepad(parent) {
   });
 }
 (async () => {
+  const {createSurfaceHost}=require('../src/surface-host.cjs');
+  const events=[];
+  const surface=createSurfaceHost({app,resources,emit:e=>events.push(e)});
+  assert.ok(surface.available(), 'Missing packaged headless driver');
+  try {
+    await surface.open();
+    assert.ok(surface.send({type:'status'}));
+    for(let i=0;i<100&&!events.some(e=>e.type==='ports');i++)await new Promise(r=>setTimeout(r,50));
+    assert.ok(events.some(e=>e.type==='ready'&&e.mixer));
+    assert.ok(events.some(e=>e.type==='ports'&&e.inputs.some(p=>p.id==='tihulu-haptic-in')&&e.outputs.some(p=>p.id==='tihulu-virtual-source')));
+    assert.ok(!events.some(e=>e.type==='capture'&&e.active));
+    console.log('Extracted Electron surface, mixer, CoreMIDI input and output passed.');
+  } finally {await surface.close();}
   const host = createMacHost({app,resources});
   assert.ok(host.available(), 'Build the Mac Studio module first');
   try {

@@ -42,3 +42,6 @@ node "$here/prepare-native-gamepad.cjs" "$here/../instruments/gamepad-studio" "$
 node "$here/prepare-native-hand.cjs" "$here/../instruments/camera" "$app/Contents/Resources/gesture-player"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
+
+bash "$here/build-surface.sh"
+"$here/../node_modules/.bin/electron" "$here/../scripts/smoke-surface.cjs"
