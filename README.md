@@ -20,6 +20,8 @@ Kamerana, oyun koluna, klavyene veya dokunmatik ekranına uygun stüdyoyu seç. 
 | [Pocket Studio](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/mobile-studio/) | Telefonunda veya tabletinde aç. Akor ve davul padlerine dokun, bir döngü oluştur veya bilgisayarınla eşleştirerek DAW’a MIDI gönder. |
 | [Performance Studio](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/) | Pocket, Hand, Gamepad ve Scale Piano’yu bir arada çal. Pencere düzeninde ritim ve melodi için ayrı çalışma alanları açabilir ya da doğrudan [Stage görünümüne](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/?view=stage) geçebilirsin. |
 
+[Electron masaüstü uygulaması ve kurulum](desktop/README.md)
+
 ## Kataloğu bilgisayarında çalıştır
 
 Yayımlanan katalog [site/](site/) klasöründedir. Deponun kök dizininde altı çalgının bağlantılarını ve yerel dosyaları kontrol et, ardından önizlemeyi başlat.
@@ -70,6 +72,8 @@ Choose a studio for your camera, gamepad, keyboard or touch screen. Each card op
 | [Scale Piano](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/scale-piano/) | Choose a makam or jazz scale, set the tonic and play the on-screen keys. Connect a USB MIDI keyboard to play the same tuning from physical keys. |
 | [Pocket Studio](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/mobile-studio/) | Open it on a phone or tablet. Tap chord and drum pads, build a loop, or pair with a computer to send MIDI to your DAW. |
 | [Performance Studio](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/) | Play Pocket, Hand, Gamepad and Scale Piano together. Use the window layout to give a rhythm part and a melody part their own space, or open [Stage](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/?view=stage) directly. |
+
+[Electron desktop application and build instructions](desktop/README.md)
 
 ## Run the catalogue locally
 

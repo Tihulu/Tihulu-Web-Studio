@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Device setup · Tihulu Studios</title>
+  <link rel="stylesheet" href="../renderer/desk.css">
+  <link rel="stylesheet" href="./connect.css">
+  <script defer src="./connect.js"></script>
+</head>
+<body>
+  <header class="masthead"><div class="shell mast-inner"><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Tihulu</b> Studios</div></div></header>
+  <main class="connect-shell">
+    <h1 id="page-title">Device setup</h1>
+    <div class="mode-tabs" role="tablist" aria-labelledby="page-title">
+      <button type="button" role="tab" id="tab-wifi" data-mode="wifi" aria-controls="reading" aria-selected="true">Wi-Fi MIDI</button>
+      <button type="button" role="tab" id="tab-ble" data-mode="ble" aria-controls="reading" aria-selected="false" tabindex="-1">Bluetooth MIDI</button>
+      <button type="button" role="tab" id="tab-pads" data-mode="pads" aria-controls="reading" aria-selected="false" tabindex="-1">Controller vibration</button>
+    </div>
+    <section id="reading" role="tabpanel" aria-labelledby="tab-wifi" tabindex="0">
+      <div id="instructions">
+        <h2 id="profile-title"></h2>
+        <p id="route"></p>
+        <ol id="steps"></ol>
+        <p id="compat"></p>
+        <button id="open" class="launch" type="button"></button>
+        <button id="open-routing" class="action-secondary" type="button" hidden></button>
+      </div>
+      <aside class="phone" id="phone">
+        <img src="./pocket-qr.png" alt="" width="226" height="226">
+        <h3 id="scan"></h3>
+        <input id="phone-url" type="url" readonly value="https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/mobile-studio/" aria-labelledby="scan">
+        <button type="button" id="copy"></button>
+      </aside>
+    </section>
+    <p id="feedback" role="status"></p>
+  </main>
+</body>
+</html>

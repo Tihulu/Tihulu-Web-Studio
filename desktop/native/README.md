@@ -1,0 +1,26 @@
+# Mac hardware in Desktop Studio
+
+On macOS, **Mac Hardware Studio** opens a bundled native window. **Enable hardware** arms the supported devices detected on this Mac. Choose each device on the left to edit it. The device's hardware role and MIDI mapping remain active when you select another page of the hardware editor.
+
+For example, set the trackpad to **Instrument → Fretless**, the Magic Mouse to **MIDI Helper**, the lid pedal to **Expression**, and a Touch Bar slot to **Sustain → Hold · slide right to lock**. Under **Sound & MIDI**, select the built-in synth, MIDI, or both. For Logic, select the **Tihulu Mac Studio** virtual source on a software-instrument track and enable input monitoring. Store the combination under **Saved setups**. Choose **Open original Mac editor** to use the pinned Swift implementation, including its MIDI Helper, hardware presets, Touch Bar, tilt controls, and MIDI/haptic workflows.
+
+The hardware window owns one physical input session. The hardware editor releases its notes, haptics, and pointer capture on focus loss. A camera instrument or accompaniment can continue in an Electron window while the hardware editor has focus. Returning from the original Swift editor restores the hardware editor. Close the window or quit Desktop Studio to release its resources. The microphone-based dictation window is a separate instrument.
+
+## Hardware availability
+
+| Input or output | Operation |
+| --- | --- |
+| Force Touch trackpad | Native multitouch contacts, optional measured force for a fresh, uniquely attributable click, pitched and drum haptics on compatible actuators |
+| Magic Mouse | Independent contact surface when macOS can identify it unambiguously, configurable note, drum, gesture and helper roles |
+| Touch Bar | A physical strip on equipped Macs, plus on-screen layout editing, tones, chords, ribbons, sustain hold and slide-to-lock |
+| Lid | Continuous angle after a valid HID reading on compatible models, with calibrated minimum and maximum. The on-screen pedal works without an angle sensor. |
+| MIDI | CoreMIDI destinations, physical inputs, IAC and a virtual output for a DAW |
+| Xbox controllers | Gamepad Studio includes per-player drum and bass vibration. Choose **Native Gamepad Studio** in the Mac hardware window. In this version, the same control panel addresses the actual GameController actuator in each connected controller. Two handle actuators receive separate strengths when available. Hardware that exposes a single locality gets one pulse. |
+
+Native menus and original Swift preset editors retain their supplied translations. The bundled hardware workspace follows the desktop language. Some specialized editor and preset labels retain their upstream English wording.
+
+## Building the Mac bundle
+
+Run the desktop studio preparation steps, including the instrument asset preparation, before `npm run prepare:mac`. The build needs macOS 13 or later, Apple Command Line Tools with Swift 6, Python 3, Git, and the desktop npm dependencies. The first build retrieves native Preview commit `a41b4efb99e6a366e28f03ddeb0a9e4f00cc3812`. Set `TIHULU_MAC_EDITOR_SOURCE` to a local repository containing the commit to build from local source. The build reuses the catalog's Objective-C hardware, Touch Bar, and CoreMIDI bridge and the original Swift editor and motor renderer. The installed hardware application loads the local instrument and has no separate helper installation step.
+
+The physical controller, lid reporting, Touch Bar, motor strength and timing, and DAW routing require the relevant Mac hardware. A Mac build can verify the native module with `node native/smoke-mac.cjs`. Physical actuation stays off during that smoke test.

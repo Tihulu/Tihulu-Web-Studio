@@ -1,0 +1,178 @@
+// Run with Electron from desktop/. Uses normal launcher IPC and bundled studio URLs.
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const {app,BrowserWindow}=require('electron');
+const profile=fs.mkdtempSync(path.join(os.tmpdir(),'tihulu-desktop-smoke-'));
+app.setPath('userData',profile);
+app.commandLine.appendSwitch('use-fake-device-for-media-stream');
+app.commandLine.appendSwitch('use-fake-ui-for-media-stream');
+const errors=[];
+app.on('web-contents-created',(_event,contents)=>{
+  contents.on('render-process-gone',(_event,details)=>{if(details.reason!=='clean-exit')errors.push(details.reason);});
+  contents.on('console-message',detail=>{if(detail.level==='error' && /^Uncaught/.test(detail.message))errors.push(detail.message);});
+});
+require('../src/main.cjs');
+async function find(fragment) {
+  for(let n=0;n<200;n++) {
+    const win=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes(fragment));
+    if(win && !win.webContents.isLoadingMainFrame())return win;
+    await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  throw Error('Window did not load '+fragment);
+}
+
+async function playQuietKick() {
+  const get=id=>document.getElementById(id);
+  const wait=async(test,label)=>{
+    for (let n=0;n<200;n++) {
+      if (test()) return;
+      await new Promise(resolve=>setTimeout(resolve,25));
+    }
+    throw Error('Quiet kick did not reach '+label);
+  };
+  let pulse;
+  const pad={index:0,id:'Electron test controller',connected:true,mapping:'standard',
+    axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0})),timestamp:performance.now(),
+    vibrationActuator:{effects:['dual-rumble'],async playEffect(type,options){pulse={type,...options};return 'complete';}}};
+  Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]});
+  try {
+    await wait(()=>get('connection-count').textContent.startsWith('1/4'),'controller discovery');
+    get('rumble').querySelector('[name="enabled"]').click();
+    const velocity=get('velocity');
+    velocity.value='1';velocity.dispatchEvent(new Event('input',{bubbles:true}));
+    get('start-button').click();
+    await wait(()=>get('live-dot').classList.contains('active'),'playback');
+    pad.buttons[0]={pressed:true,value:1};pad.timestamp=performance.now();
+    await wait(()=>pulse,'the vibration actuator');
+    return pulse;
+  } finally {
+    pad.buttons[0]={pressed:false,value:0};
+    if (get('live-dot').classList.contains('active')) get('start-button').click();
+    delete navigator.getGamepads;
+  }
+}
+app.whenReady().then(async()=>{
+  const home=await find('/renderer/index.html');
+  const call=(name,...args)=>home.webContents.executeJavaScript(`window.studio[${JSON.stringify(name)}](...${JSON.stringify(args)})`);
+  assert.equal((await call('state')).language,'en');
+  for(const id of ['gamepad','hand','piano','pocket','drums','stage','connect','dictation'])await call('open',id);
+  assert.equal((await call('state')).tools.filter(t=>t.open).length,8);
+  const stage=(await find('/?view=stage')).webContents;
+  for(let n=0;n<200;n++) {
+    if(await stage.executeJavaScript("document.querySelector('#studio-count')?.textContent==='4 / 4 loaded'"))break;
+    await new Promise(resolve=>setTimeout(resolve,50));
+  }
+  assert.equal(await stage.executeJavaScript("document.querySelector('#studio-count')?.textContent"),'4 / 4 loaded');
+  const instruments=stage.mainFrame.framesInSubtree.filter(frame=>frame!==stage.mainFrame);
+  assert.deepEqual(instruments.map(frame=>new URL(frame.url).pathname).sort(),['/camera/','/gamepad-studio/','/mobile-studio/','/scale-piano/']);
+  const loadZombie = `(() => {
+    document.getElementById('song-presets').click();
+    for (const [id, value] of [['song-collection', 'popular'], ['song-choice', 'cranberries-zombie']]) {
+      const field = document.getElementById(id);
+      field.value = value;
+      field.dispatchEvent(new Event('change', {bubbles:true}));
+    }
+    document.getElementById('song-load').click();
+    return Number(document.getElementById('bpm').value);
+  })()`;
+  const gamepad = (await find('/gamepad-studio/')).webContents;
+  const pulse=await gamepad.executeJavaScript('('+playQuietKick+')()',true);
+  assert.equal(pulse.type,'dual-rumble');
+  assert.equal(pulse.duration,76);
+  assert.ok(Math.abs(pulse.strongMagnitude-.165039370)<1e-8,'Velocity 1 at 80% gain should drive the kick motor at 16.50%');
+  assert.equal(await gamepad.executeJavaScript(loadZombie), 83);
+  const gamepadFrame = instruments.find(frame => new URL(frame.url).pathname === '/gamepad-studio/');
+  assert.equal(await gamepadFrame.executeJavaScript(loadZombie), 83);
+  assert.equal(await stage.executeJavaScript("Number(document.getElementById('session-bpm').value)"), 83);
+  // Match the dedicated camera page even if the drum camera was opened more recently.
+  const hand=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='tihulu://studio/camera/').webContents;
+  await hand.executeJavaScript("navigator.mediaDevices.getUserMedia({video:true}).then(s=>{window.smokeStream=s;})");
+  await call('open','pocket','bluetooth');
+  const pocket=(await find('/mobile-studio/')).webContents;
+  assert.equal(await pocket.executeJavaScript(`document.querySelector('#mixer').open &&
+    document.querySelector('#daw-pairing').open && !document.querySelector('#daw-system-pair').hidden &&
+    typeof window.TihuluPocketDaw?.openBluetoothSetup === 'function'`),true);
+  assert.equal(await pocket.executeJavaScript(`(() => {
+    document.getElementById('mixer-close').click();
+    const panel = document.getElementById('pocket-midi-panel');
+    if (!panel.open) panel.querySelector('summary').click();
+    const pedal = panel.querySelector('#panel-sustain');
+    const lock = panel.querySelector('#panel-lock');
+    pedal.dispatchEvent(new KeyboardEvent('keydown', {key:' '}));
+    const held = pedal.getAttribute('aria-pressed') === 'true';
+    pedal.dispatchEvent(new KeyboardEvent('keyup', {key:' '}));
+    const released = pedal.getAttribute('aria-pressed') === 'false';
+    pedal.dispatchEvent(new WheelEvent('wheel', {deltaY:50, cancelable:true}));
+    const latched = lock.getAttribute('aria-pressed') === 'true';
+    lock.click();
+    return panel.open && held && released && latched && lock.getAttribute('aria-pressed') === 'false'
+      && Boolean(panel.querySelector('#panel-pitch'));
+  })()`,true),true);
+  assert.equal(await stage.executeJavaScript(`(() => {
+    const frame = document.querySelector('iframe[data-studio="pocket"]');
+    const doc = frame.contentDocument;
+    doc.querySelector('#mixer-open').click();
+    const daw = doc.querySelector('#daw-pairing');
+    if (!daw.open) daw.querySelector('summary').click();
+    if (!daw.open || doc.querySelector('#daw-system-pair').hidden ||
+        typeof frame.contentWindow.TihuluPocketDaw?.openBluetoothSetup !== 'function') return false;
+    doc.querySelector('#mixer-close').click();
+    return true;
+  })()`),true);
+  // Exercise the same parameter and reset implementation in the standalone
+  // Pocket window and the embedded Performance Studio instrument.
+  const checkInstrumentPanel = async frame => frame.executeJavaScript(`(() => {
+    const panel = document.getElementById('pocket-midi-panel');
+    if (!panel.open) panel.querySelector('summary').click();
+    const group = panel.querySelector('#panel-group');
+    const select = id => { group.value = id; group.dispatchEvent(new Event('change')); };
+    const slider = action => panel.querySelector('#panel-' + action);
+    const set = (action, value) => {
+      const field = slider(action);
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+    };
+    select('strings');
+    set('bowPressure', 88);
+    set('bowPosition', 56);
+    panel.querySelector('#panel-reset-bowPressure').click();
+    const isolated = slider('bowPressure').value === '0' && slider('bowPosition').value === '56';
+    select('winds');
+    set('breath', 26);
+    panel.querySelector('#panel-reset-breath').click();
+    const breath = slider('breath').value === '127';
+    select('synth');
+    const synth = Boolean(slider('filterLfo') && slider('subOsc'));
+    select('play');
+    return isolated && breath && synth && Boolean(slider('pitch'));
+  })()`, true);
+  assert.ok(await checkInstrumentPanel(pocket));
+  const pocketFrame = instruments.find(frame => new URL(frame.url).pathname === '/mobile-studio/');
+  assert.ok(await checkInstrumentPanel(pocketFrame));
+  await call('open','gamepad','rumble');
+  assert.equal(await (await find('/gamepad-studio/')).webContents.executeJavaScript("document.querySelector('#rumble').open"),true);
+  await call('tile');await call('pin','piano',true);await call('saveLayout');await call('close','piano');await call('restoreLayout');
+  assert.equal((await call('state')).tools.find(t=>t.id==='piano').pinned,true);
+  for (const [language, pitchLabel] of [['tr','Perde bükme'], ['de','Pitchbend'], ['en','Pitch bend'], ['de','Pitchbend']]) {
+    await call('language',language);
+    const changed = await pocket.executeJavaScript(`(async () => {
+      for (let n = 0; n < 100; n++) {
+        const panel = document.getElementById('pocket-midi-panel');
+        if (panel.open && panel.textContent.includes(${JSON.stringify(pitchLabel)})) return true;
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      return false;
+    })()`);
+    assert.ok(changed,'Open Pocket MIDI panel follows desktop language ' + language);
+  }
+  assert.equal((await call('state')).language,'de');
+  assert.equal(await hand.executeJavaScript("smokeStream.getVideoTracks()[0].readyState"),'live');
+  await hand.executeJavaScript("smokeStream.getTracks().forEach(t=>t.stop())");
+  assert.deepEqual(errors,[]);
+  console.log('Eight concurrent windows, layout restore, three languages, Pocket routing and background camera passed.');
+  app.exit(0);
+}).catch(error=>{console.error(error);app.exit(1);});
+app.on('quit',()=>{try{fs.rmSync(profile,{recursive:true,force:true});}catch{}});

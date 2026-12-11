@@ -1,0 +1,52 @@
+# Tihulu Desktop Studio
+
+Play the six Tihulu instruments together on macOS, Windows or Linux. Open Gamepad Studio, Hand Studio, Scale Piano or Pocket Studio in separate windows, or use Performance Studio for an embedded stage. The application bundles the instruments, camera tracking model and synthesis code. The companion phone browser opens the public Pocket Studio.
+
+## Play a session
+
+1. Open **Gamepad Studio** and select **Start playing**. Press a button on each controller to assign its player slot.
+2. Open **Hand Studio** and start the camera. Open **Scale Piano**, connect the USB keyboard, select a scale and choose built-in sound or MIDI. Use distinct MIDI ports or non-overlapping channel groups for instruments that issue independent notes or pitch bends.
+3. In the launcher, **Arrange windows** tiles the open Electron tools. Pin an individual window, save a layout, and restore its windows on a different display. Restoring opens missing tools while preserving any additional live performances. The native Mac instrument uses its own system window.
+4. The workspace starts in English. Its language selector remembers English, Türkçe or Deutsch. German covers the desktop controls and core instrument controls. Some pre-existing repertoire, tips and advanced controls retain their source language.
+
+## Xbox, MIDI and Logic
+
+In Gamepad Studio, select a drummer and choose a drum kit to assign the controller buttons and internal sound together. The ten factory layouts include Bossa nova and Turkish darbuka. Each player can save a named layout, choose a different kit tone, or follow the drum sequencer’s style. MIDI output uses the assigned note numbers on the selected channel.
+
+In Gamepad Studio, enable **Controller vibration**. Local hits normally go to the performing player's controller. Turn on sharing and select P1 through P4 for an ensemble. **Intensity** controls the strength. Bass and kick emphasize the strong motor. Snares and hats emphasize the weak motor. MIDI velocity determines the size of each pulse. Overlapping bass and drum onsets are combined within a short interval. Digital buttons use the configured velocity; analog triggers, drum patterns and incoming MIDI can supply different levels.
+
+To play Logic’s drum instrument, enable the IAC Driver in macOS Audio MIDI Setup and create two named buses, for example **Tihulu to Logic** and **Logic to Tihulu**. In the Gamepad Studio Routing view choose MIDI or Both for the drummer, send to **Tihulu to Logic**, and let a Logic software instrument track receive it. Load Drum Kit Designer or another velocity-sensitive instrument. Set the player’s channel to match the track. Use channel 10 for GM drums if that matches your setup.
+
+To feel a programmed Logic part, send its **MIDI notes** from Logic to **Logic to Tihulu** using an External MIDI track/route. In Gamepad Routing, select this as the MIDI input. Enable **Receive drum and bass from MIDI In**, set the matching channels (defaults are 10 and 2), select the desired motors and start playing. The return is terminal for matching note-ons and note-offs. A rendered audio or Drummer audio track must supply MIDI notes for velocity-driven feedback. Use separate forward and return routes and keep the Logic return bus out of the software instrument’s live input. Controller motor support depends on the controller, transport, driver and operating system.
+
+## Pocket Studio
+
+Open **MIDI panel** in the Pocket window or its Performance Studio pane. Choose **Follow instrument** to control the part you are playing, or select a part such as Bass to keep its controls at hand while you play chords. Hold the sustain pedal for momentary sustain. Slide right or scroll over it to latch sustain, then press the pedal again to release. Use **Lock sustain** to latch it with one button.
+
+In **Connections → Bluetooth MIDI**, scan the QR code on the sending phone or click **Open Bluetooth / DAW pairing** to open the desktop Mixer. On the Mac running Logic, **Open Bluetooth MIDI setup** opens the system configuration window where you can advertise or connect. On Windows and Linux this button opens system Bluetooth settings when available. Choose the receiving Mac or MIDI port in Pocket, send a test note, listen on the DAW's software instrument track, then assign the parts you want to send. On a single Mac use an IAC bus, or choose the DAW track in Pocket Studio FX.
+
+**Connections** opens the correct Mixer section. A phone and computer on the same Wi-Fi use Pocket Studio's invitation/reply pairing. On the computer connect MIDI, choose the receiver output and create the invite. On the phone, join with that invite. Paste the phone's reply on the computer, then select **Paired MIDI receiver** for the parts you want to send.
+
+In **Mixer → Pair with a MIDI receiver**, choose **Connect Bluetooth MIDI device** for a peripheral advertising the standard BLE MIDI service. Select its port as a part's output if it accepts writes. Incoming BLE channel messages can drive the selected physical receiver output. System-paired BLE MIDI ports also appear in Web MIDI when the operating system exposes them. Phone browsers using Pocket Studio can pair over Wi-Fi. If the computer initiates the connection, the phone must advertise the BLE MIDI service through a compatible app. For the reverse direction, macOS Audio MIDI Setup can advertise the Mac. Choose Window → Show MIDI Studio → Configure Bluetooth → Advertise, then select that Mac in a phone version of Pocket Studio with Web Bluetooth support. Devices needing a typed Bluetooth passcode can be paired in OS settings.
+
+## Mac hardware and dictation
+
+**Mac Hardware Studio** starts the bundled native AppKit, CoreMIDI and Swift editor. Trackpad, Magic Mouse, Touch Bar, MIDI Helper and lid-angle mappings can run beside the desktop instruments. Hardware capability and macOS permission status are shown in the editor. A Mac with supported physical hardware is needed for Force Touch, Touch Bar or continuous lid angles. Read [Mac integration](native/README.md) for the routes and build prerequisites.
+
+**Dictation** opens independently. Record, edit and copy text, or step through the words as lyric cues. On macOS choose Apple Speech where its on-device language is available. Alternatively select a multilingual GGML model and install whisper.cpp's whisper-cli on PATH (all platforms). See [dictation setup](dictation/README.md).
+
+## Build from this checkout
+
+Use Node.js 22.12 or later and Git. From the repository root:
+
+```sh
+cd desktop
+npm ci
+npx install-electron
+npm run prepare:studios
+npm test
+```
+
+On macOS, install Xcode and run `npm run prepare:mac` to build the hardware module and speech helper. Then run `npm start` or `npm run dist` on the target OS. Downloading pinned dependencies and preparing the build requires internet access. Installed packages play the bundled studios locally. Platform previews are unsigned or ad-hoc signed.
+
+The web source is pinned in scripts/prepare.cjs. Its upstream repository contains the shared Gamepad, Pocket and Performance Studio changes for the browser versions. License notices travel inside the instruments and the catalog font/artwork files.

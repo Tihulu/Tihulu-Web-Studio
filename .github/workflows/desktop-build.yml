@@ -1,0 +1,140 @@
+name: Build Desktop Studio
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - desktop/**
+      - site/media/**
+      - index.html
+      - mac-studio/**
+      - mobile-studio/**
+      - camera/**
+      - shared/**
+      - studios/media/**
+      - tools/mac-studio-bridge/**
+      - .github/workflows/desktop-build.yml
+  push:
+    branches: [main]
+    paths:
+      - desktop/**
+      - site/media/**
+      - index.html
+      - mac-studio/**
+      - mobile-studio/**
+      - camera/**
+      - shared/**
+      - studios/media/**
+      - tools/mac-studio-bridge/**
+      - .github/workflows/desktop-build.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: macos-26, label: macOS-arm64, arch: arm64}
+          - {runner: macos-15-intel, label: macOS-Intel, arch: x64}
+          - {runner: windows-2025, label: Windows-x64, arch: x64}
+          - {runner: ubuntu-24.04, label: Linux-x64, arch: x64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - name: Install pinned Electron runtime
+        run: npx --no-install install-electron
+      - name: Prepare offline instruments
+        run: npm run prepare:studios
+      - name: Run desktop tests
+        run: npm test
+      - name: Exercise simultaneous desktop instruments
+        if: runner.os == 'Linux'
+        run: xvfb-run -a ./node_modules/.bin/electron --no-sandbox --disable-gpu scripts/smoke-desktop.cjs
+      - name: Check platform tools and prepare Mac hardware
+        if: runner.os == 'macOS'
+        run: |
+          export DEVELOPER_DIR="$(python3 - <<'PYXCODE'
+          from pathlib import Path
+          import re
+          installed = [(tuple(map(int, m.group(1).split('.'))), p) for p in Path('/Applications').glob('Xcode_26*.app') if (m := re.fullmatch(r'Xcode_(26[.0-9]*)\.app', p.name))]
+          print(max(installed)[1] / 'Contents' / 'Developer')
+          PYXCODE
+          )"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version
+          xcrun swift --version
+          xcrun swift --version | grep -Eq 'Swift version (6|[7-9])\.'
+          node scripts/smoke-midi-mac.cjs
+          npm run prepare:mac
+      - name: Package Mac preview
+        if: runner.os == 'macOS'
+        env:
+          ARCH: ${{ matrix.arch }}
+          CSC_FOR_PULL_REQUEST: 'true'
+        run: npm run dist -- --mac zip "--$ARCH" -c.mac.identity=- -c.mac.hardenedRuntime=false
+      - name: Package Windows portable application
+        if: runner.os == 'Windows'
+        run: npm run dist -- --win portable --x64
+      - name: Package Linux AppImage
+        if: runner.os == 'Linux'
+        run: npm run dist -- --linux AppImage --x64
+      - name: Upload application
+        uses: actions/upload-artifact@v6
+        with:
+          name: Tihulu-Desktop-Studio-${{ matrix.label }}
+          path: |
+            desktop/dist/*.zip
+            desktop/dist/*.exe
+            desktop/dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+      - name: Verify the Mac download and native instruments
+        if: runner.os == 'macOS'
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=(dist/*.zip)
+          test "${#packages[@]}" -eq 1
+          extracted="$RUNNER_TEMP/desktop-installed"
+          mkdir -p "$extracted"
+          ditto -x -k "${packages[0]}" "$extracted"
+          app="$extracted/Tihulu Desktop Studio.app"
+          resources="$app/Contents/Resources"
+          native="$resources/native/Tihulu Mac Studio.app"
+          machine="$ARCH"
+          if [[ "$machine" == x64 ]]; then machine=x86_64; fi
+          lipo "$app/Contents/MacOS/Tihulu Desktop Studio" -verify_arch "$machine"
+          lipo "$native/Contents/MacOS/TihuluMacStudio" -verify_arch "$machine"
+          lipo "$native/Contents/Frameworks/libMacStudioDeviceEditor.dylib" -verify_arch "$machine"
+          lipo "$native/Contents/Frameworks/TihuluStudioHaptics.dylib" -verify_arch "$machine"
+          lipo "$resources/dictation/tihulu-speech" -verify_arch "$machine"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          test -s "$native/Contents/Resources/DesktopHardware/hardware.js"
+          test -s "$native/Contents/Resources/NativeEditor-Licenses/LICENSE"
+          node native/smoke-mac.cjs "$resources"
+          xcrun clang -fobjc-arc -framework AppKit ../tools/mac-studio-bridge/verify-editor.m -o "$RUNNER_TEMP/check-editors"
+          "$RUNNER_TEMP/check-editors" "$native/Contents/Frameworks/libMacStudioDeviceEditor.dylib" --verify-mac-studio-editors

@@ -1,0 +1,35 @@
+'use strict';
+const fs=require('node:fs');
+const path=require('node:path');
+const os=require('node:os');
+const {execFileSync}=require('node:child_process');
+
+const root=path.join(__dirname,'..');
+const revision='22666c3939ed8c7f05cc69f692c2c9c2bc44625e';
+const repo='https://github.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument.git';
+const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'tihulu-studios-'));
+const git=(cwd,...args)=>execFileSync('git',['-C',cwd,...args],{stdio:['ignore','pipe','inherit'],encoding:'utf8'}).trim();
+try {
+  let source=temporary;
+  if(process.env.TIHULU_STUDIOS_CHECKOUT)source=path.resolve(process.env.TIHULU_STUDIOS_CHECKOUT);
+  else {
+    git(source,'init','--quiet');
+    git(source,'config','core.autocrlf','false');
+    git(source,'fetch','--depth=1',repo,revision);
+    git(source,'checkout','--detach','--quiet','FETCH_HEAD');
+  }
+  if(git(source,'rev-parse','HEAD')!==revision || git(source,'status','--porcelain','--','docs'))throw Error('Studio checkout does not match the pinned clean revision.');
+  const docs=path.join(source,'docs'), dest=path.join(root,'instruments');
+  fs.rmSync(dest,{recursive:true,force:true});
+  const manifest=JSON.parse(fs.readFileSync(path.join(docs,'camera/source.json')));
+  fs.cpSync(docs,dest,{recursive:true,filter(file){
+    const rel=path.relative(docs,file).split(path.sep).join('/');
+    if(rel.startsWith('camera/') && /\.[0-9a-f]{40}\./.test(rel))return Object.hasOwn(manifest.files,rel.slice(7));
+    return !rel.startsWith('project-notes');
+  }});
+  fs.copyFileSync(path.join(source,'LICENSE'),path.join(dest,'LICENSE'));
+  require('./localize.cjs')(dest);
+  const media=path.join(root,'renderer/media');
+  fs.cpSync(path.join(root,'../site/media'),media,{recursive:true});
+  console.log('Prepared six instruments at '+revision);
+} finally {fs.rmSync(temporary,{recursive:true,force:true});}
