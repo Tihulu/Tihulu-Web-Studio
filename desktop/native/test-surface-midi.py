@@ -35,12 +35,13 @@ def process(path):
                 assert all(value.get(k)==v for k,v in fields.items()), (value, fields)
                 return value
     try:
-        yield send, expect, queue
+        yield send, expect, queue, child.stdin.close
     finally:
         child.stdin.close()
         try:
             code = child.wait(timeout=5)
         except subprocess.TimeoutExpired:
+            print("Timed out after EOF", path, "last events", list(queue.queue)[-4:], flush=True)
             child.kill()
             child.wait()
             raise
@@ -50,12 +51,12 @@ def process(path):
 production, dummy, fixture = sys.argv[1:]
 note = dict(type='midi', port='tihulu-virtual-source', bytes=[159,60,5])
 for binary in [production, dummy]:
-    with process(binary) as (send, expect, events):
+    with process(binary) as (send, expect, events, close_input):
         expect('ready')
         devices = expect('devices')
         expect('capture', active=False)
         send(dict(type='midiInput',port='tihulu-haptic-in'))
-        with process(fixture) as (peer, receive, output):
+        with process(fixture) as (peer, receive, output, _):
             receive('peer')
             if binary==production:
                 send(note)
@@ -85,4 +86,14 @@ for binary in [production, dummy]:
             receive('out', bytes=note['bytes'])
             expect('capture', active=False)
             receive('out', bytes=[143,60,0])
-print("Surface disarmed gate, virtual MIDI ingress/egress, panic and heartbeat release passed.")
+            for reset in [[191,64,0],[191,123,0],[191,120,0],[191,1,0],[239,0,64]]:
+                receive('out', bytes=reset)
+            # Disconnect with a held note while the independent peer is still
+            # listening. Require a real CoreMIDI note-off before process exit.
+            send(dict(type='start'))
+            expect('capture', active=True)
+            send(note)
+            receive('out', bytes=note['bytes'])
+            close_input()
+            receive('out', bytes=[143,60,0])
+print("Surface disarmed gate, virtual MIDI ingress/egress, panic, heartbeat and EOF release passed.")

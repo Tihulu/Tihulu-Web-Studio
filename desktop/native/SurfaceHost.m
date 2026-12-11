@@ -26,13 +26,14 @@ NSString *SurfaceFrameworks(void) {
 - (void)begin;
 - (void)command:(NSDictionary *)message;
 - (void)shutdown;
+- (BOOL)shutdownComplete;
 @end
 
 @implementation SurfaceHost {
     StudioHardware *_hardware;
     StudioMIDI *_midi;
     NSString *_preferred;
-    BOOL _active, _exiting;
+    BOOL _active, _exiting, _shutdownComplete;
     NSTimeInterval _lastBeat;
     NSTimer *_watchdog;
 }
@@ -72,11 +73,13 @@ NSString *SurfaceFrameworks(void) {
     [self emit:@{@"type":@"inputReset"}];
     [self emit:@{@"type":@"capture",@"active":@NO}];
 }
+- (BOOL)shutdownComplete { return _shutdownComplete; }
 - (void)shutdown {
+    if (_shutdownComplete) return;
     [_watchdog invalidate];
     [self stop];
     _exiting=YES;
-    CFRunLoopStop(CFRunLoopGetMain());
+    _shutdownComplete=YES;
 }
 - (void)begin {
     __weak SurfaceHost *weak=self;
@@ -167,10 +170,11 @@ int main(void) {
         dispatch_resume(termination);
         [host begin];
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{ readCommands(host); });
-        for (;;) {
+        // A stop request can coincide with a run-loop timeout. Keep the
+        // completion state across iterations and quit only after panic/stop.
+        while (![host shutdownComplete]) {
             @autoreleasepool {
-                SInt32 result=CFRunLoopRunInMode(kCFRunLoopDefaultMode,0.1,false);
-                if (result==kCFRunLoopRunStopped || result==kCFRunLoopRunFinished) break;
+                CFRunLoopRunInMode(kCFRunLoopDefaultMode,0.1,true);
             }
         }
         dispatch_source_cancel(termination);
