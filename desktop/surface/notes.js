@@ -27,8 +27,6 @@ function tune(p,preset) {
 function stripPoint(e) {
   if(!e.down || e.cancelled)return null;
   if(e.index===0)return {key:Math.min(7,Math.floor(clamp(e.value,0,1)*8)),x:e.value,y:e.y};
-  if(e.index===1)return {expression:clamp(e.value,0,1)};
-  if(e.index===2)return {hold:true};
   return null;
 }
 const api={tune,stripPoint,kits,clamp};

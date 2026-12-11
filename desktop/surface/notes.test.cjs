@@ -17,11 +17,11 @@ test('Octave starts at edited tonic, includes its tuned repeat, and offers 3 ind
  assert.deepEqual(a.pitches,[60.1,63,67,72.1]);
  for(const size of [3,4,5])assert.equal(kits[size].length,size*size);
 });
-test('Touch Bar strip maps continuous touches across key edges, slider and cancellations',()=>{
+test('Touch Bar strip maps continuous touches across key edges and leaves controllers to their own slots',()=>{
  const on={down:true,y:.2,index:0,value:.8};
  assert.equal(stripPoint(on).key,6);assert.equal(stripPoint({...on,value:1}).key,7);
- assert.equal(stripPoint({...on,index:1}).expression,.8);
- assert.ok(stripPoint({...on,index:2}).hold);
+ assert.equal(stripPoint({...on,index:1}),null);
+ assert.equal(stripPoint({...on,index:2}),null);
  assert.equal(stripPoint({...on,cancelled:true}),null);
  assert.equal(stripPoint({...on,down:false}),null);
 });

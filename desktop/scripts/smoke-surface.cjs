@@ -21,6 +21,102 @@ async function find(part){
   }
   throw Error('Missing window '+part);
 }
+// Exercise the rendered controls without activating physical capture. All layouts
+// and presets in this test are written only to the isolated userData above.
+async function verifyStrip(home,panel,run){
+  await run(panel,`(async()=>{
+    const $=id=>document.getElementById(id), q=s=>document.querySelector(s);
+    const check=(ok,message)=>{if(!ok)throw Error('Touch Bar · '+message);};
+    const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    const pressed=el=>el?.getAttribute('aria-pressed')==='true';
+    const mode=name=>q('[data-bank="'+name+'"]');
+    const tab=name=>q('[data-page="'+name+'"]').click();
+    const count=()=>document.querySelectorAll('#pots [role=slider]').length;
+    const pitch=()=>q('#pitchSlot [role=slider]');
+    const cents=()=>Number(pitch()?.getAttribute('aria-valuenow')??NaN);
+    const spring=()=>q('#pitchSlot .returnMode');
+    const key=(node,type)=>node.dispatchEvent(new KeyboardEvent(type,{
+      key:'ArrowRight',code:'ArrowRight',bubbles:true,cancelable:true
+    }));
+    function checkBank(name,n){
+      check(!$('barPanel').hidden&&pressed(mode(name)),name+' view');
+      check(count()===n,name+' control count');
+      check(document.documentElement.scrollWidth<=innerWidth+2,name+' horizontal overflow');
+    }
+    tab('midi');$('helpStrip').click();
+    checkBank('helper',3);
+    check(pressed(spring())&&cents()===0,'pitch must default to centred spring');
+    pitch().focus();key(pitch(),'keydown');
+    await delay(40);
+    check(cents()>0,'pitch key down');
+    key(pitch(),'keyup');
+    await delay(250);
+    check(cents()===0,'spring did not return exactly to centre');
+
+    tab('midi');$('helpKnobs').click();
+    checkBank('knobs',4);
+    check(pressed(spring()),'knob bank spring default');
+    const knob=q('#pots [role=slider]');
+    const value=()=>Number(knob.getAttribute('aria-valuenow')??NaN);
+    knob.focus();key(knob,'keydown');key(knob,'keyup');await delay(150);
+    check(value()===1,'first knob must keep its new CC value');
+    q('#pots .unit-reset').click();await delay(40);
+    check(value()===0,'individual knob reset');
+    spring().click();
+    check(!pressed(spring()),'Keep switch');
+    pitch().focus();key(pitch(),'keydown');await delay(40);
+    const moved=cents();
+    key(pitch(),'keyup');await delay(250);
+    check(moved>0&&cents()===moved,'Keep did not preserve bend');
+    $('resetStrip').click();await delay(40);
+    check(cents()===0,'Reset all did not centre pitch');
+
+    $('stripPrefs').open=true;
+    const mapping=()=>q('#assignments select');
+    const assign=value=>{
+      const input=mapping();
+      input.value=value;
+      input.dispatchEvent(new Event('change',{bubbles:true}));
+      check(mapping().value===value,'custom CC assignment '+value);
+    };
+    const preset='Preview knobs';
+    const exists=()=>[...$('stripPresets').options].some(o=>o.value===preset);
+    assign('cc:91');
+    $('presetName').value=preset;
+    $('presetName').dispatchEvent(new Event('input',{bubbles:true}));
+    $('saveStrip').click();
+    check(exists(),'save preset');
+    assign('cc:93');
+    spring().click();
+    check(pressed(spring()),'return to spring before preset recall');
+    mode('play').click();
+    check(pressed(mode('play'))&&$('keys').children.length===8,'keyboard layout');
+    $('stripPresets').value=preset;
+    $('stripPresets').dispatchEvent(new Event('change',{bubbles:true}));
+    checkBank('knobs',4);
+    check(mapping().value==='cc:91','preset must restore its original assignment');
+    check(!pressed(spring()),'preset must restore pitch return behaviour');
+    $('deleteStrip').click();
+    check(!exists(),'delete preset');
+    $('stripPrefs').open=false;
+    mode('play').click();
+    tab('trackpad');
+    check(!pressed($('arm')),'controller UI must leave hardware disarmed');
+  })()`);
+  await run(home,"window.studio.open('mac','knobs')");
+  const selected=await run(panel,`(async()=>{
+    for(let n=0;n<50;n++){
+      const bank=document.querySelector('[data-bank="knobs"]');
+      if(!document.getElementById('barPanel').hidden&&bank?.getAttribute('aria-pressed')==='true')
+        return document.getElementById('arm').getAttribute('aria-pressed')==='false';
+      await new Promise(r=>setTimeout(r,40));
+    }
+    return false;
+  })()`);
+  assert.equal(selected,true,'Knobs shortcut did not select the existing unarmed panel');
+  assert.equal(BrowserWindow.getAllWindows().length,2);
+  console.log('Touch Bar MIDI Helper, knobs, spring and Keep pitch, CC layouts, presets and window reuse passed.');
+}
 setTimeout(()=>{console.error('Surface test timed out');app.exit(1);},50000).unref();
 (async()=>{
   await app.whenReady();
@@ -69,10 +165,26 @@ setTimeout(()=>{console.error('Surface test timed out');app.exit(1);},50000).unr
     assert(p.voices.size===2,'Multitouch voice');
     p.panic();
     assert(!p.voices.size,'Panic failed');await p.ctx.close();
-    $('panic').click();
+    // Panic resets the renderer immediately and the native host also sends a
+    // final reset and capture acknowledgement over IPC. A fresh pitch gesture
+    // must start after both, or the previous test can cancel it mid-sweep.
+    await new Promise((resolve,reject)=>{
+      let reset=false;
+      const stopListening=window.macPanel.onEvent(event=>{
+        if(event.type==='inputReset')reset=true;
+        if(reset&&event.type==='capture'&&!event.active){
+          stopListening();clearTimeout(timeout);resolve();
+        }
+      });
+      const timeout=setTimeout(()=>{
+        stopListening();reject(Error('Missing native stop acknowledgment'));
+      },5000);
+      $('panic').click();
+    });
     return true;
   })()`);
   assert.ok(result);
+  await verifyStrip(home,panel,run);
   await run(home,"window.studio.open('dictation')");
   await delay(250);
   assert.equal(BrowserWindow.getAllWindows().length,2);

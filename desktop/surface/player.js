@@ -377,7 +377,22 @@
       if(value!==this.drumLevel)this.wire(185,11,value);
       this.drumLevel=value;
     }
+    // User-mapped CCs target the selected output channel. They do not
+    // duplicate the MIDI In stream or change individual note bends.
+    assignCC(kind,unit,source) {
+      const Driver=typeof window!=='undefined'?window.StripControls:require('./controllers.js').StripControls;
+      if(!Driver.validTarget(kind) || !kind.startsWith('cc:'))return;
+      const map=this.owners.get(kind) || new Map();
+      const last=Array.from(map.values()).at(-1);
+      map.delete(source);
+      if(Number.isFinite(unit))map.set(source,clip(unit));
+      if(map.size)this.owners.set(kind,map);else this.owners.delete(kind);
+      const current=Array.from(map.values()).at(-1) ?? Driver.neutral(kind);
+      if(last===undefined && !map.size || Math.round(last*127)===Math.round(current*127))return;
+      this.wire(175+this.settings.channel,Number(kind.slice(3)),Math.round(current*127));
+    }
     control(kind,unit,source='manual') {
+      if(typeof kind==='string' && kind.startsWith('cc:'))return this.assignCC(kind,unit,source);
       if (!Object.hasOwn(neutral,kind)) return;
       const owners=this.owners.get(kind) || new Map();
       if (Number.isFinite(unit) && owners.get(source)===clip(unit))return;
@@ -539,7 +554,13 @@
       this.drumAreas.clear();
       this.drumExpression();
       for(const [kind,owners] of this.owners) {
-        owners.clear(); this.control(kind,null);
+        if(kind.startsWith('cc:')){
+          // Drop competing owners together to avoid sending stale positions.
+          const key=Array.from(owners.keys()).at(-1);
+          const last=owners.get(key);
+          owners.clear();if(key!==undefined)owners.set(key,last);
+          this.assignCC(kind,null,key);
+        }else{owners.clear();this.control(kind,null);}
       }
     }
     panic() {

@@ -84,7 +84,7 @@ The paired phone player in the Mac hardware module uses the same Air Stick detec
 
 ## Mac hardware and dictation
 
-Choose **Mac instruments** in the launcher. Desktop Studio 0.1.15 opens six views inside one Electron window. No separate installation is required.
+Choose **Mac instruments** in the launcher. Desktop Studio 0.1.16 opens six views inside one Electron window. No separate installation is required.
 
 1. Select **Start hardware**. The trackpad and Magic Mouse display real contacts. Touch the physical surface without clicking. Each contact has its own note, position, size and upward vibrato gesture. Use **Rescan** after reconnecting a device. **Waiting for touch** means a route exists but has yet to deliver a finger. **Live** requires actual data. If the native trackpad never responds, try **Range, tuning & touch → Touch input → AppKit** with the pointer inside the focused window. AppKit reports coordinates only. It cannot enable a missing actuator.
 2. Each device has its own root, range, Pocket scale and per-degree cent adjustments. **Fretted** snaps to each tuned note. **Scale glide** moves continuously between those exact pitches. **Fretless** maps X across the full range. An upward slide controls vibrato from each finger’s own starting point. Contact area can set note velocity, expression or sustain. The 3×3, 4×4 and 5×5 kits have editable note assignments on MIDI channel 10.
@@ -95,6 +95,17 @@ Choose **Mac instruments** in the launcher. Desktop Studio 0.1.15 opens six view
 
 Mac hardware availability depends on the computer, OS, attached devices and installed voices. Contact size is a relative measurement. The bundled native editor is retained for compatibility checks and system Bluetooth MIDI configuration. The app uses the integrated Electron instrument interface, a headless hardware driver, an AppKit window adapter and the Swift voice engine.
 
+
+### Touch Bar and Knobs
+
+Open **Mac instruments → Touch Bar**, or choose **Knobs** in the launcher to jump straight to the four rotary controls in the same session. The onscreen version works on Macs without a physical strip. Select **Start hardware** for the physical Touch Bar, MIDI and haptics.
+
+- **Keys** offers eight notes in the trackpad tuning, expression, pitch bend and sustain. Hold a note with one finger and bend it with another.
+- **MIDI Helper** offers three assignable sliders alongside pitch and sustain. Try vibrato (CC1), expression (CC11) and cutoff (CC74) while playing a connected keyboard. **MIDI & haptics** has shortcuts to both controller layouts.
+- **Knobs** adds a fourth dial for wah (CC4). Drag vertically on screen or horizontally within the corresponding segment on the Mac. Hold Shift while dragging on screen for finer changes. Use arrow keys for single steps or double-click a control to reset it.
+- **Spring** brings pitch back to centre in 90 ms by default. Choose **Keep** to leave it where you lift your finger. Set each dial or slider independently. Sustain supports **Latch** and **Momentary**. **Reset all** clears active strip values and releases the keys without erasing the layout.
+- In **Assignments & presets**, assign a named control or a custom CC such as reverb (CC91), pan (CC10) or resonance (CC71). Selecting an assignment already used in that layout swaps the two. Custom CCs go to the selected output channel with **MIDI** or **Both**. The receiving instrument decides how to interpret them. Bank, parameter selection, data entry and channel mode messages are reserved.
+- Saving a named layout captures assignments and release modes for all three views. Live bends, pedals and notes always start at rest. The current configuration is remembered on this Mac. The trackpad and Magic Mouse are paused while using this panel unless you enable simultaneous playing in **Assignments & presets**.
 
 ## Build from this checkout
 

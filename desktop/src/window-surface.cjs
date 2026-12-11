@@ -1,6 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 'use strict';
 const path=require('node:path');
+const layouts={
+  play:['keys','pitch','slider','sustain'],
+  helper:['pitch','slider','slider','slider','sustain'],
+  knobs:['pitch','knob','knob','knob','knob','sustain']
+};
+const label=s=>typeof s==='string' && s.length<=16 && !/[\p{Cc}\p{Cf}]/u.test(s);
+function encodeBar(cmd){
+  if (!cmd || typeof cmd.mode!=='string' || !Object.hasOwn(layouts,cmd.mode) ||
+      !Array.isArray(cmd.labels) || cmd.labels.length!==8 || !Array.from(cmd.labels).every(label) ||
+      !Array.isArray(cmd.keys) || cmd.keys.length>8 ||
+      !Array.from(cmd.keys).every(k=>Number.isInteger(k)&&k>=0&&k<8) ||
+      typeof cmd.hold!=='boolean' || !Array.isArray(cmd.slots))return null;
+  const kinds=layouts[cmd.mode], slots=[];
+  if(cmd.slots.length!==kinds.length)return null;
+  for(const slot of cmd.slots){
+    if(!slot || slot.kind!==kinds[slots.length] || !label(slot.label) ||
+       !Number.isFinite(slot.value) || slot.value<0 || slot.value>1 ||
+       (slot.spring!==undefined && typeof slot.spring!=='boolean'))return null;
+    slots.push({kind:slot.kind,label:slot.label,value:slot.value,spring:slot.spring===true});
+  }
+  // Only bounded, serializable fields cross the native boundary.
+  return JSON.stringify({mode:cmd.mode,labels:cmd.labels,keys:cmd.keys,hold:cmd.hold,slots});
+}
 function mountSurface(app,win,emit) {
   const root=app.isPackaged?path.join(process.resourcesPath,'native'):path.join(app.getAppPath(),'native','build');
   const device=require(path.join(root,'WindowSurface.node'));
@@ -28,12 +51,9 @@ function mountSurface(app,win,emit) {
     timer=live?setInterval(drain,8):null;
   }
   function state(cmd){
-    if(detached || !Array.isArray(cmd.labels)||cmd.labels.length!==8||
-      !cmd.labels.every(s=>typeof s==='string'&&s.length<=12)||
-      !Array.isArray(cmd.keys)||cmd.keys.length>8||!cmd.keys.every(k=>Number.isInteger(k)&&k>=0&&k<8)||
-      !Number.isFinite(cmd.expression)||cmd.expression<0||cmd.expression>1)return;
-    device.state(JSON.stringify({labels:cmd.labels,pedal:!!cmd.hold,positions:[null,cmd.expression,null],
-      activeKeys:cmd.keys.map(cell=>({index:0,cell}))}));
+    if(detached)return;
+    const payload=encodeBar(cmd);
+    if(payload)device.state(payload);
   }
   function report(){
     if(!detached){drain();emit({type:'touchbarPresence',available:shown,driver:'native'});}
@@ -41,4 +61,4 @@ function mountSurface(app,win,emit) {
   function detach(){if(detached)return;detached=true;clearInterval(timer);device.detach();}
   return {mode,state,report,detach};
 }
-module.exports={mountSurface};
+module.exports={mountSurface,encodeBar};

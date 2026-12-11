@@ -2,6 +2,7 @@
 
 const text = {
   en: {
+    knobs: 'Knobs', knobsInfo: 'Four assignable MIDI knobs, pitch wheel and sustain.',
     skip: 'Skip to instruments', language: 'Language', instruments: 'Instruments', tools: 'Studio tools',
     stageInfo: 'Play Pocket, Hand, Gamepad and Scale Piano together on one stage.', launchStage: 'Open stage', focusStage: 'Show stage',
     windows: 'Open windows', empty: 'Open an instrument to manage its window here.', tile: 'Tile windows', save: 'Save layout', restore: 'Restore layout',
@@ -18,6 +19,7 @@ const text = {
     failed: 'The desktop app could not complete this action.', disconnected: 'The desktop window manager is unavailable.',
   },
   tr: {
+    knobs: 'Potansiyometreler', knobsInfo: 'Dört atanabilir MIDI kontrolü, pitch bend ve sustain.',
     skip: 'Çalgılara geç', language: 'Dil', instruments: 'Çalgılar', tools: 'Stüdyo araçları',
     stageInfo: 'Pocket, Hand, Gamepad ve Scale Piano ile aynı sahnede çal.', launchStage: 'Sahneyi aç', focusStage: 'Sahneyi göster',
     windows: 'Açık pencereler', empty: 'Bir çalgı açtığında penceresini buradan yönetebilirsin.', tile: 'Pencereleri döşe', save: 'Düzeni kaydet', restore: 'Düzeni geri yükle',
@@ -34,6 +36,7 @@ const text = {
     failed: 'Masaüstü uygulaması bu işlemi tamamlayamadı.', disconnected: 'Masaüstü pencere yöneticisine erişilemiyor.',
   },
   de: {
+    knobs: 'Drehregler', knobsInfo: 'Vier MIDI-Regler, Pitchbend und Sustain.',
     skip: 'Zu den Instrumenten', language: 'Sprache', instruments: 'Instrumente', tools: 'Studiowerkzeuge',
     stageInfo: 'Spiele Pocket, Hand, Gamepad und Scale Piano gemeinsam auf einer Bühne.', launchStage: 'Bühne öffnen', focusStage: 'Bühne anzeigen',
     windows: 'Offene Fenster', empty: 'Öffne ein Instrument, um sein Fenster hier zu verwalten.', tile: 'Fenster anordnen', save: 'Layout speichern', restore: 'Layout laden',
@@ -116,7 +119,7 @@ function populate() {
     card.append(picture, copy);
     byId('cards').append(card);
   }
-  for (const id of desktopTools) {
+  for (const id of ['mac','knobs','dictation','connect']) {
     const button = actionButton('activate', id, 'tool');
     const image = element('span', 'tool-icon');
     image.append(icon(id));
@@ -190,7 +193,7 @@ function render() {
   for (const node of document.querySelectorAll('[data-action=activate]')) {
     const id = node.dataset.id;
     const tool = toolState(id);
-    node.hidden = id === 'mac' && state.platform !== 'darwin';
+    node.hidden = (id === 'mac'||id === 'knobs') && state.platform !== 'darwin';
     node.disabled = !api || tool?.available === false;
     label(node, tool?.open ? 'focus' : 'open', id);
   }
@@ -222,7 +225,8 @@ async function perform(node) {
   node.dataset.pending = 'true';
   try {
     let result;
-    if (action === 'activate' && state.platform === 'darwin' && id === 'mac') result = await api.open('mac','trackpad');
+    if(action==='activate' && id==='knobs' && state.platform==='darwin') result=await api.open('mac','knobs');
+    else if (action === 'activate' && state.platform === 'darwin' && id === 'mac') result = await api.open('mac','trackpad');
     else if (action === 'activate') result = await (toolState(id)?.open ? api.focus(id) : api.open(id));
     else if (action === 'pin') result = await api.pin(id, !toolState(id)?.pinned);
     else if (action === 'focus') result = await api.focus(id);
