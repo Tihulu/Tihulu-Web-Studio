@@ -1,0 +1,81 @@
+name: Import a song from a public chord link
+
+on:
+  issues:
+    types: [opened, reopened, edited, labeled]
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Supported public HTTPS chord page
+        required: true
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/song-import.yml
+      - tools/song-import/**
+      - shared/song-import-core.mjs
+  pull_request:
+    paths:
+      - .github/workflows/song-import.yml
+      - tools/song-import/**
+      - shared/song-import-core.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.repository == 'Tihulu/Tihulu-Web-Studio' &&
+       ((github.event_name != 'issues' && github.ref == 'refs/heads/main') ||
+        (github.event_name == 'issues' && github.event.issue.state == 'open' &&
+         startsWith(github.event.issue.title, '[Song import] ') &&
+         (contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association) ||
+          (github.event.action == 'labeled' && github.event.label.name == 'song-import-approved' &&
+           contains(github.event.issue.labels.*.name, 'song-import-approved'))))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      revision: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test parsing, request authorization and result writes without network
+        run: node --test tools/song-import/test-run.mjs
+      - name: Record the tested main revision
+        id: revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  import:
+    needs: test
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.repository == 'Tihulu/Tihulu-Web-Studio' &&
+      (github.event_name == 'issues' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: write
+    concurrency:
+      group: song-import-${{ github.event.issue.number || github.run_id }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Only the tested, trusted main checkout can receive the write token.
+          ref: ${{ needs.test.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch approved sources and publish bounded result records
+        run: node tools/song-import/run.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
