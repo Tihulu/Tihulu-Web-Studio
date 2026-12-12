@@ -28,6 +28,7 @@ try {
     return !rel.startsWith('project-notes');
   }});
   fs.copyFileSync(path.join(source,'LICENSE'),path.join(dest,'LICENSE')); 
+  require('./localize.cjs')(dest);
   // Reproducible provenance for the three performing studios. Never fetch an
   // unpinned live page into a release: validate the exact source checkout.
   const crypto=require('node:crypto');
@@ -43,7 +44,7 @@ try {
     note:'Pocket, Gamepad and Hand are bundled from the same immutable source revision.'
   },null,2)+'\n');
 
-  require('./localize.cjs')(dest);
+
   // Build a classic, local script for the sandboxed file:// renderer.
   // Pocket and the Mac surfaces share the same fractional pitch tables.
   require('esbuild').buildSync({
