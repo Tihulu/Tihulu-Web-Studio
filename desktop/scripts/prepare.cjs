@@ -41,7 +41,7 @@ try {
   fs.writeFileSync(path.join(dest,'desktop-source-manifest.json'),JSON.stringify({
     sourceRepository:repo,sourceCommit:revision,studios:fingerprints,
     note:'Pocket, Gamepad and Hand are bundled from the same immutable source revision.'
-  },null,2)+'\\n');
+  },null,2)+'\n');
 
   require('./localize.cjs')(dest);
   // Build a classic, local script for the sandboxed file:// renderer.
