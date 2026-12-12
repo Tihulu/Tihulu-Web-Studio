@@ -130,3 +130,7 @@ Pocket Studio, Gamepad Studio and Hand Studio are bundled from one immutable Ins
 The repository also includes the GitHub-hosted song-import workflow, parser and tests from the current `main` branch. It runs only in GitHub Actions with bounded source URLs and user-reviewed requests; importing chords is **not** a new automatic background feature in the offline desktop. New songs become available through the existing instrument data and future packaged revisions.
 
 The Mac input/haptic path needs verification on a Mac with physical Trackpad/Magic Mouse/Touch Bar. CI simulation and package integrity are not a substitute for testing the hardware.
+
+## 0.1.18 accompaniment part routing
+
+Gamepad and Hand Studio are bundled from a pinned, independently tested Instrument source commit. The accompaniment section can select independent arpeggio, bass and GM drum destinations, MIDI channels and built-in timbres; the main player, Pocket Studio, Scale Piano, Air Drums and Touch Bar controllers retain their previous routes. Dönence is already present in the shared song repertoire, so the existing Turkish/Anatolian score, 115 BPM metadata and original practice palette are preserved rather than duplicated. This branch remains a preview until physical Mac and DAW tests pass. Gamepad's independent backing parts also preserve their explicitly selected MIDI channel when the main player uses MPE; fractional pitches use per-voice tuning for that route. No automatic gh-pages publication.
