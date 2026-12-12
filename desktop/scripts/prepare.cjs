@@ -27,8 +27,24 @@ try {
     if(rel.startsWith('camera/') && /\.[0-9a-f]{40}\./.test(rel))return Object.hasOwn(manifest.files,rel.slice(7));
     return !rel.startsWith('project-notes');
   }});
-  fs.copyFileSync(path.join(source,'LICENSE'),path.join(dest,'LICENSE'));
+  fs.copyFileSync(path.join(source,'LICENSE'),path.join(dest,'LICENSE')); 
   require('./localize.cjs')(dest);
+  // Reproducible provenance for the three performing studios. Never fetch an
+  // unpinned live page into a release: validate the exact source checkout.
+  const crypto=require('node:crypto');
+  const studios={pocket:'mobile-studio/index.html',gamepad:'gamepad-studio/index.html',hand:'camera/index.html'};
+  const fingerprints={};
+  for(const [name,relative] of Object.entries(studios)){
+    const html=fs.readFileSync(path.join(dest,relative));
+    if(html.length<300)throw Error('Missing studio entry point: '+name);
+    fingerprints[name]={entry:relative,sha256:crypto.createHash('sha256').update(html).digest('hex')};
+  }
+  fs.writeFileSync(path.join(dest,'desktop-source-manifest.json'),JSON.stringify({
+    sourceRepository:repo,sourceCommit:revision,studios:fingerprints,
+    note:'Pocket, Gamepad and Hand are bundled from the same immutable source revision.'
+  },null,2)+'\n');
+
+
   // Build a classic, local script for the sandboxed file:// renderer.
   // Pocket and the Mac surfaces share the same fractional pitch tables.
   require('esbuild').buildSync({

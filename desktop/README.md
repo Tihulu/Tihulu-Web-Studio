@@ -122,3 +122,11 @@ npm test
 On macOS, install Xcode and run `npm run prepare:mac` to build the hardware module and speech helper. Then run `npm start` or `npm run dist` on the target OS. Downloading pinned dependencies and preparing the build requires internet access. Installed packages play the bundled studios locally. Platform previews are unsigned or ad-hoc signed.
 
 The web source is pinned in scripts/prepare.cjs. Its upstream repository contains the shared Gamepad, Pocket and Performance Studio changes for the browser versions. License notices travel inside the instruments and the catalog font/artwork files.
+
+## 0.1.17 source parity and GitHub song import
+
+Pocket Studio, Gamepad Studio and Hand Studio are bundled from one immutable Instrument source commit. The preparation step writes `instruments/desktop-source-manifest.json` recording the exact commit and each studio's SHA-256 entry-page fingerprint, so the Mac/Windows/Linux installers cannot silently pick unrelated live web revisions. This retains the 0.1.16 spring/keep pitch, Touch Bar knob presets, MIDI Helper, and Mac haptics.
+
+The repository also includes the GitHub-hosted song-import workflow, parser and tests from the current `main` branch. It runs only in GitHub Actions with bounded source URLs and user-reviewed requests; importing chords is **not** a new automatic background feature in the offline desktop. New songs become available through the existing instrument data and future packaged revisions.
+
+The Mac input/haptic path needs verification on a Mac with physical Trackpad/Magic Mouse/Touch Bar. CI simulation and package integrity are not a substitute for testing the hardware.
