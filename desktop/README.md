@@ -138,3 +138,7 @@ Gamepad and Hand Studio are bundled from a pinned, independently tested Instrume
 ## 0.1.19 Furkan's Ney
 
 Choose **World → Turkish / Anatolian → Furkan's Ney**. For the original register, set the root to A4 (MIDI 69). This custom eight-note preset repeats at the octave and uses steps 0, 9, 13, 17, 22, 26, 31 and 44 of 53 equal divisions. It leaves existing tuning edits and root choices intact.
+
+## 0.1.20 Hand Studio assignments
+
+Open **Assign any note or chord** and pick a finger or a height lane. Enter a chord such as **F#m7**, or choose notes and enter **C4 E4-12 G4**. Choose **Assign** to keep these pitches when changing the scale or root. A melody lane takes one note. **Use scale** returns the selected assignment to the scale.

@@ -242,6 +242,8 @@ async function playHandChord() {
   const change=(id,value,type='change')=>{
     get(id).value=value;get(id).dispatchEvent(new Event(type,{bubbles:true}));
   };
+  if(!get('freeAssignments') || !get('freeValue') || !get('freeApply'))
+    throw Error('Hand note and chord assignment controls are missing');
   const voices=new Set([...get('tone').options].map(option=>option.value));
   if(voices.size<52 || get('tone').querySelectorAll('optgroup').length<11)
     throw Error('Hand sound bank is incomplete');

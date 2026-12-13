@@ -334,7 +334,8 @@ text = replace(text, ': key == "tihulu.handStudio.fingerBank.v1"', ': key.hasPre
 # The native server changes origin on relaunch. Whitelist only the new
 # musical settings in both the injected Storage bridge and its Swift receiver.
 hand_keys = ('tihulu.airDrums.penKit.v1', 'tihulu.airDrums.savedKits.v1',
-             'tihulu.airDrums.feel.v1', 'tihulu.handStudio.tone.v1')
+             'tihulu.airDrums.feel.v1', 'tihulu.handStudio.tone.v1',
+             'tihulu.handStudio.freeLanes.v1', 'tihulu.customSets.v1:hand')
 text = replace(text, "['tihulu.airDrums.penKit.v1',", '[' + ','.join(map(repr, hand_keys)) + ',')
 text = replace(text, '["tihulu.airDrums.penKit.v1",', '[' + ', '.join(map(json.dumps, hand_keys)) + ',')
 text = replace(text, '    static let handlerName = "studioPreferences"', '''    static let handlerName = "studioPreferences"

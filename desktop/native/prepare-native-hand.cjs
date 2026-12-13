@@ -67,11 +67,13 @@ async function bundleHand(source, output) {
     }]
   });
   // This older Swift server only exposes an allowlist of resource URLs.
-  // The voice library must travel inside player.mjs, never as a new fetch.
+  // The voice library and free assignment editor must travel inside player.mjs.
   const bundle = Object.values(result.metafile.outputs)[0];
-  if (!Object.entries(bundle.inputs).some(([file, entry]) =>
-      path.basename(file) === 'hand-voices.mjs' && entry.bytesInOutput > 0)) {
-    throw new Error('The native Hand player is missing the instrument sound bank.');
+  for (const name of ['hand-voices.mjs','free-assign.mjs','free-pitches.mjs']) {
+    if (!Object.entries(bundle.inputs).some(([file, entry]) =>
+        path.basename(file) === name && entry.bytesInOutput > 0)) {
+      throw new Error('The native Hand player is missing '+name);
+    }
   }
   // Keep the transport reachable on short desktop screens when the shared
   // panel adds controls above the camera. The native HTML uses the same classes.
