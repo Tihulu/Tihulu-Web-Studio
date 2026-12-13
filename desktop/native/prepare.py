@@ -62,6 +62,9 @@ host = change(host, 'if (_ready) [self report];', '''if (_ready) {
 for directory in ['mac-studio', 'mobile-studio', 'camera', 'shared', 'studios']:
     shutil.copytree(root / directory, temp / directory, dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns('*.zip'))
+# The embedded hardware editor must use the same scale data as Pocket and Hand.
+for asset in ('camera/scale-catalog.mjs', 'shared/world-scales.js'):
+    shutil.copyfile(here.parent / 'instruments' / asset, temp / asset)
 mac = temp / 'mac-studio'
 source = (mac / 'app.js').read_text()
 source = change(source, "query.get('play')", "window.studioStartup?.section")

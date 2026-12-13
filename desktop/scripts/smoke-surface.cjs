@@ -143,7 +143,10 @@ setTimeout(()=>{console.error('Surface test timed out');app.exit(1);},50000).unr
     assert($('lanes').children.length===16,'Drum layout');
     const choose=(id,val)=>{$(id).value=val;$(id).dispatchEvent(new Event('change'));};
     choose('grid','5');assert($('lanes').children.length===25,'Wide layout');
-    choose('role','glide');choose('scale','tr.rast');
+    choose('role','glide');choose('scale','tr.furkans-ney');
+    const ney=$('scale').selectedOptions[0];
+    assert(ney?.textContent==="Furkan's Ney"&&ney.parentElement.label==='Turkish / Anatolian','Missing Ney preset or tradition');
+    choose('scale','tr.rast');
     assert($('scale').options.length>100&&$('scale').value==='tr.rast','Missing Pocket scales');
     assert($('vibrato').checked&&$('velocity').value==='area','Missing touch defaults');
     assert($('barStatus').dataset.driver==='native','No AppKit bridge');

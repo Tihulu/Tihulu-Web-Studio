@@ -8,9 +8,9 @@ static NSString *catalogDifference(id snapshot, id expectedValue) {
     if (![snapshot isKindOfClass:NSDictionary.class] || ![expectedValue isKindOfClass:NSArray.class])
         return @"Catalog JSON has the wrong root type";
     NSArray *actual = snapshot[@"catalog"], *expected = expectedValue, *regions = snapshot[@"regions"];
-    if (![actual isKindOfClass:NSArray.class] || actual.count != 133 || expected.count != 133 ||
-        ![snapshot[@"worldCount"] isEqual:@100])
-        return @"Expected 100 compiled World tunings and 133 combined catalog entries";
+    if (![actual isKindOfClass:NSArray.class] || actual.count != 134 || expected.count != 134 ||
+        ![snapshot[@"worldCount"] isEqual:@101])
+        return @"Expected 101 compiled World tunings and 134 combined catalog entries";
     if (![regions isKindOfClass:NSArray.class]) return @"Missing compiled Tradition picker labels";
     NSMutableSet *expectedRegions = [NSMutableSet set];
     NSMutableSet *ids = [NSMutableSet set], *worldIDs = [NSMutableSet set];
@@ -45,12 +45,12 @@ static NSString *catalogDifference(id snapshot, id expectedValue) {
         }
     }
     // The existing picker lists Africa before Americas; catalog rows retain their own order.
-    if (worldIDs.count != 100 || regions.count != expectedRegions.count ||
+    if (worldIDs.count != 101 || regions.count != expectedRegions.count ||
         ![[NSSet setWithArray:regions] isEqualToSet:expectedRegions])
         return @"Compiled Tradition picker labels differ from the installed catalog";
     for (NSString *group in @[@"Turkish / Anatolian", @"Eastern Rome", @"Greek / Bouzouki", @"Azerbaijan", @"Georgia"])
         if (![regions containsObject:group]) return [@"Missing current tradition: " stringByAppendingString:group];
-    for (NSString *identifier in @[@"gr.ousak", @"az.bayati-shiraz", @"ge.score-diatonic"])
+    for (NSString *identifier in @[@"tr.furkans-ney", @"gr.ousak", @"az.bayati-shiraz", @"ge.score-diatonic"])
         if (![worldIDs containsObject:identifier]) return [@"Missing current tuning: " stringByAppendingString:identifier];
     return nil;
 }
@@ -88,7 +88,7 @@ static BOOL verifyCompiledCatalog(void *library, const char *catalogPath) {
     if (![catalogDifference(wrong, expected) hasPrefix:@"Pitch mismatch"]) {
         fprintf(stderr, "Catalog comparator accepted a deliberate wrong pitch\n"); return NO;
     }
-    puts("Verified the compiled native catalog: 100 World tunings, 133 entries, current Tradition labels, complete metadata and original pitches; wrong-pitch control rejected.");
+    puts("Verified the compiled native catalog: 101 World tunings, 134 entries, current Tradition labels, complete metadata and original pitches; wrong-pitch control rejected.");
     return YES;
 }
 

@@ -14,7 +14,7 @@ The bridge accepts controls only from the foreground companion’s official Mac 
 
 Choose a device in the web workspace and use **Open original Mac editor** in **Mac hardware**. The companion opens the original SwiftUI editor in another window of the same process. Trackpad and Magic Mouse use Touch Instrument, MIDI Helper has its own page, and lid and Touch Bar open Touch Bar & Tilt. Web capture releases before the handover. Use the original editor’s workspace controls for native presets. The web editor stores its own setups and exports JSON.
 
-The first local build fetches the exact native Preview source from GitHub and requires a Swift 6 toolchain. The dependency is pinned to commit **a41b4efb99e6a366e28f03ddeb0a9e4f00cc3812**. Open an already built app directly for later sessions. To build from a local repository containing that commit, set **TIHULU_MAC_EDITOR_SOURCE** to its absolute path before launching the build command.
+The first local build fetches the exact native Preview source from GitHub and requires a Swift 6 toolchain. The native host is pinned to **a41b4efb99e6a366e28f03ddeb0a9e4f00cc3812**. The standalone companion takes its Swift and browser tuning catalogues from **1f845f9676e4beccd4f75648113b553509a0de6e**. To play **Furkan's Ney**, choose **World → Turkish / Anatolian** and set the root to A4 (MIDI 69). Open an already built app directly for later sessions. To build from a local repository containing both commits, set **TIHULU_MAC_EDITOR_SOURCE** to its absolute path before launching the build command.
 
 ## Source and build
 

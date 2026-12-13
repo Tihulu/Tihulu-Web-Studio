@@ -25,3 +25,19 @@ test('Touch Bar strip maps continuous touches across key edges and leaves contro
  assert.equal(stripPoint({...on,cancelled:true}),null);
  assert.equal(stripPoint({...on,down:false}),null);
 });
+test("Furkan's Ney keeps eight fractional pitches plus the repeating A in the packaged scale picker", t=>{
+ const fs=require('node:fs');
+ const bundle=require('node:path').join(__dirname,'../instruments/mac-scales.js');
+ if(!fs.existsSync(bundle)&&!process.env.CI)return t.skip('Run npm run prepare:studios first');
+ const {WORLD_SCALES}=require('node:vm').runInNewContext(fs.readFileSync(bundle,'utf8')+'\nPocketScales');
+ const [ney,...duplicates]=WORLD_SCALES.filter(scale=>scale.id==='tr.furkans-ney');
+ assert.equal(duplicates.length,0);
+ assert.equal(ney.label,"Furkan's Ney");
+ assert.equal(ney.group,'Turkish / Anatolian');
+ assert.equal(ney.equalDivisions,53);
+ assert.equal(ney.octavePeriodic,true);
+ const {pitches}=tune({...base,root:69,scale:ney.id},ney);
+ const divisions=[0,9,13,17,22,26,31,44,53];
+ assert.equal(pitches.length,divisions.length);
+ divisions.forEach((step,i)=>assert.ok(Math.abs(pitches[i]-(69+12*step/53))<1e-10));
+});

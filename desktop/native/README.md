@@ -31,10 +31,10 @@ The prepared instrument snapshot records each source separately:
 
 | Source | Pinned commit |
 | --- | --- |
-| Public instrument snapshot | `f3f107a4605edb21b66123b2bf0fbb608f0e7c0f` |
-| Hand songs and shared MIDI panel (`sourceRevision`) | `ba14b7469b524b264631a32be844f4e091a10dc1` |
+| Public instrument snapshot | `73372ad3f829104fab03f5644a0c24379278d1cb` |
+| Hand songs and shared MIDI panel (`sourceRevision`) | `65a02d4e66b663319e2df12077c654e62fd68e0b` |
 | Native song catalogue (`nativeSourceRevision`) | `33741e00779f7290767c12852936c378bb28a33d` |
-| Compiled SwiftUI World tuning catalogue | `2deb55e3ef9c1436d3432c9560e271ca7ebdb50c` |
+| Compiled SwiftUI World tuning catalogue | `1f845f9676e4beccd4f75648113b553509a0de6e` |
 | Native fallback (`upstreamSourceRevision`) | `e85cb240e5adbb5e7cef636b3401a967005843f5` |
 | Air Drums and paired Air Stick (`airDrumsSourceRevision`) | `33741e00779f7290767c12852936c378bb28a33d` |
 
@@ -44,7 +44,7 @@ After the native assets are prepared, the build bundles the Hand and Gamepad sha
 
 The Hand player bundles its 52 sounds for offline playback. The native camera server also admits the exact `hand-voices.mjs` asset used by the standalone output module. Both the embedded storage bridge and the native receiver preserve the selected instrument, named Air Drums kits and dynamics across loopback port changes. The packaged Mac checks select Kanun and the darbuka accompaniment kit, then load Ayrılıq and check the retained settings and per-note tuning.
 
-The original SwiftUI editor's **Scales & Tuning → World** picker compiles the separately pinned `WorldTuningLibrary.swift` recorded in `world-tuning-source.json`. Its 100 World tunings join the 16 classical and 17 jazz entries to form the same 133-entry catalogue used by the browser instruments. This updates Turkish / Anatolian and Eastern Rome labels and includes Greek / Bouzouki, Azerbaijani and Georgian references while preserving existing preset IDs and pitches. The native Hand server's unbundled scale catalogue is also refreshed from the prepared public snapshot so shared import controls use the same data. The Mac package check reads the catalogue from the extracted native editor library and compares every ID, group, metadata field and pitch with that installed catalogue, alongside the existing editor-route checks.
+The original SwiftUI editor's **Scales & Tuning → World** picker compiles the separately pinned `WorldTuningLibrary.swift` recorded in `world-tuning-source.json`. Its 101 World tunings join the 16 classical and 17 jazz entries to form the same 134-entry catalogue used by the browser instruments. The SwiftUI editor and the offline hardware editor both offer **Furkan's Ney** under **Turkish / Anatolian**. The native Hand server's unbundled scale catalogue is also refreshed from the prepared public snapshot so shared import controls use the same data. The Mac package check reads the catalogue from the extracted native editor library and compares every ID, group, metadata field and pitch with that installed catalogue, alongside the existing editor-route checks.
 
 The physical controller, lid reporting, Touch Bar, motor strength and timing, and DAW routing require the relevant Mac hardware. A Mac build can verify the native module with `node native/smoke-mac.cjs`. Physical actuation stays off during that smoke test.
 

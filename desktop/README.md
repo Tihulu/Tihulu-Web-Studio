@@ -134,3 +134,7 @@ The Mac input/haptic path needs verification on a Mac with physical Trackpad/Mag
 ## 0.1.18 accompaniment part routing
 
 Gamepad and Hand Studio are bundled from a pinned, independently tested Instrument source commit. The accompaniment section can select independent arpeggio, bass and GM drum destinations, MIDI channels and built-in timbres; the main player, Pocket Studio, Scale Piano, Air Drums and Touch Bar controllers retain their previous routes. Dönence is already present in the shared song repertoire, so the existing Turkish/Anatolian score, 115 BPM metadata and original practice palette are preserved rather than duplicated. This branch remains a preview until physical Mac and DAW tests pass. Gamepad's independent backing parts also preserve their explicitly selected MIDI channel when the main player uses MPE; fractional pitches use per-voice tuning for that route. No automatic gh-pages publication.
+
+## 0.1.19 Furkan's Ney
+
+Choose **World → Turkish / Anatolian → Furkan's Ney**. For the original register, set the root to A4 (MIDI 69). This custom eight-note preset repeats at the octave and uses steps 0, 9, 13, 17, 22, 26, 31 and 44 of 53 equal divisions. It leaves existing tuning edits and root choices intact.
