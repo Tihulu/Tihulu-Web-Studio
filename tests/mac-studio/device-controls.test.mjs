@@ -68,3 +68,15 @@ test('neutral angle inverts each response curve at the resting pedal position',(
     }
   }
 });
+
+test("Furkan's Ney keeps all eight Turkish / Anatolian pitches when restoring a setup",async()=>{
+  const {getScale,groupLabel,degreePitch}=await import('../../shared/world-scales.js');
+  const id='tr.furkans-ney';
+  const preset=getScale(setup({trackpad:{scale:id}}).trackpad.scale);
+  assert.equal(preset.label,"Furkan's Ney");
+  assert.equal(preset.group,'Turkish / Anatolian');
+  assert.equal(groupLabel(preset.group,'tr'),'Türk / Anadolu makamları');
+  assert.equal(preset.equalDivisions,53);
+  assert.deepEqual(preset.steps.map(step=>Math.round(step*53/12)),[0,9,13,17,22,26,31,44]);
+  assert.equal(degreePitch(preset,8,69),81);
+});
