@@ -142,3 +142,9 @@ Choose **World → Turkish / Anatolian → Furkan's Ney**. For the original regi
 ## 0.1.20 Hand Studio assignments
 
 Open **Assign any note or chord** and pick a finger or a height lane. Enter a chord such as **F#m7**, or choose notes and enter **C4 E4-12 G4**. Choose **Assign** to keep these pitches when changing the scale or root. A melody lane takes one note. **Use scale** returns the selected assignment to the scale.
+
+## Gamepad Custom · Hybrid (0.1.21 preview)
+
+Gamepad Studio in the desktop workspace and embedded Performance Stage share a pinned Instrument source revision with a new Custom · Hybrid controller profile. A/B/X/Y/LB/RB/LT/RT default to eight independent GM drum strikes, D-pad directions to four live chords, and the analog sticks to pitch bend, modulation, filter and expression. Existing mapping editor allows any button/axis reassignment. Loading factory/imported/personal song presets in Hybrid changes only the four directional chord pads; the drum mappings, stick CC controls, custom sounds, session tempo and MIDI destinations remain. Session save/import/reopen restores Custom.
+
+This is a non-production Electron preview. Mac trackpad/haptics, and DAW MIDI outputs still require physical testing; the source is composed on the Hand-free-assignments preview branch (PR #652), preserving its fixed-note and chord editors alongside the new Gamepad Custom profile. Both parts remain preview-only until verified.
