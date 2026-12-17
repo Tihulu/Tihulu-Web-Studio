@@ -360,3 +360,66 @@ test('invalid sensitivity preserves legacy routing and changing it in audio mode
   player.panic();
   assert.deepEqual(midi(),[]);
 });
+
+test('Mac bank keeps one attack per slide, retires every layer and limits tails',async t=>{
+  const entry=require('node:path').join(__dirname,'../instruments/camera/hand-voices.mjs');
+  if(!require('node:fs').existsSync(entry)&&!process.env.CI)return t.skip('Run npm run prepare:studios first');
+  const bank=await import(require('node:url').pathToFileURL(entry).href);
+  const calls=[],sources=[];
+  // Record automation and source ownership with the production voice factory.
+  // The Mac smoke test also meters a real AudioContext in the renderer.
+  const param=()=>({
+    value:0,cancelScheduledValues(){},cancelAndHoldAtTime(){},
+    setValueAtTime(value){this.value=value;},
+    setTargetAtTime(value){this.value=value;calls.push(this);}
+  });
+  const node=()=>({gain:param(),frequency:param(),detune:param(),Q:param(),
+    connect(to){return to;},disconnect(){this.detached=true;}});
+  function source(){
+    const part={...node(),setPeriodicWave(){},start(){this.started=true;},stop(at){this.stopAt=at;}};
+    sources.push(part);return part;
+  }
+  const ctx={state:'running',currentTime:1,sampleRate:48000,destination:node(),
+    createGain:node,createDynamicsCompressor:node,createBiquadFilter:node,
+    createOscillator:source,createBufferSource:source,createPeriodicWave:()=>({}),
+    createBuffer:(_,length,rate)=>({duration:length/rate,getChannelData:()=>new Float32Array(length)})};
+  const previous=globalThis.AudioContext;
+  globalThis.AudioContext=class {constructor(){return ctx;}};
+  t.after(()=>{if(previous===undefined)delete globalThis.AudioContext;else globalThis.AudioContext=previous;});
+  const player=new SurfacePlayer(()=>{},bank);
+  await player.unlock();
+  for(const tone of bank.handTones.filter(tone=>tone.kind!=='wave')){
+    player.configure({voice:tone.id});
+    player.note('f','trackpad',60.125,103,false,true);
+    const v=player.voices.get('f'),instrument=v.instrument,count=sources.length;
+    assert.equal(instrument.id,tone.id);
+    calls.length=0;
+    player.note('f','trackpad',61.375,103,false,true);
+    assert.equal(player.voices.get('f').instrument,instrument);
+    assert.equal(sources.length,count);
+    assert.ok(!calls.includes(instrument.amp.gain),'slide restarted the attack');
+    for(const {osc,ratio} of instrument.oscillators)
+      assert.ok(Math.abs(osc.frequency.value-440*2**((61.375-69)/12)*ratio)<1e-8);
+    player.off('f');
+    assert.equal(instrument.osc.stopAt,1+Math.max(.025,tone.adsr[3]));
+    instrument.osc.onended();
+    assert.equal(player.tails.size,0);
+  }
+  player.configure({voice:'selpe-baglama'});
+  player.bar(0,true);
+  player.control('sustain',1);
+  player.bar(0,false);
+  player.configure({voice:'handpan'});
+  assert.equal(player.voices.get('bar:0').instrument.id,'selpe-baglama');
+  player.control('sustain',0);
+  assert.equal(player.tails.size,1);
+  player.configure({route:'midi'});
+  assert.equal(player.tails.size,0,'MIDI-only routing must silence ringing tails');
+  player.configure({route:'audio'});
+  for(let n=0;n<40;n++){player.bar(1,true);player.bar(1,false);}
+  assert.equal(player.tails.size,32);
+  player.note('m','mouse',62.75,96);
+  player.panic();
+  assert.equal(player.tails.size+player.voices.size,0);
+  assert.ok(sources.every(part=>part.started && Number.isFinite(part.stopAt) && part.detached));
+});

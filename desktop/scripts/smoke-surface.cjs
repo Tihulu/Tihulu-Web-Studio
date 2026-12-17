@@ -142,6 +142,9 @@ setTimeout(()=>{console.error('Surface test timed out');app.exit(1);},50000).unr
     $('role').value='drums';$('role').dispatchEvent(new Event('change'));
     assert($('lanes').children.length===16,'Drum layout');
     const choose=(id,val)=>{$(id).value=val;$(id).dispatchEvent(new Event('change'));};
+    assert($('voice').value==='triangle' && $('voice').options.length>=130,'Missing Mac sound bank or changed default');
+    choose('voice','selpe-baglama');
+    assert(JSON.parse(localStorage.getItem('tihulu.surface.v1')).voice==='selpe-baglama','Mac voice was not saved');
     choose('grid','5');assert($('lanes').children.length===25,'Wide layout');
     choose('role','glide');choose('scale','tr.furkans-ney');
     const ney=$('scale').selectedOptions[0];
@@ -162,12 +165,25 @@ setTimeout(()=>{console.error('Surface test timed out');app.exit(1);},50000).unr
     $('test').click();
     const p=new SurfacePlayer(()=>{});await p.unlock();
     assert(p.ctx.state==='running','Audio did not unlock');
+    p.configure({voice:$('voice').value});
+    const meter=p.ctx.createAnalyser(),samples=new Float32Array(2048);
+    p.master.connect(meter);
     p.event({type:'contacts',source:'trackpad',contacts:[{id:1,x:.2,y:.4}]});
     assert(p.voices.size===1,'Touch voice');
+    const held=p.voices.values().next().value;
+    assert(held.instrument?.id==='selpe-baglama','Mac sound fell back to an oscillator');
+    let heard=false;
+    for(let i=0;i<60&&!heard;i++){
+      await new Promise(resolve=>setTimeout(resolve,16));
+      meter.getFloatTimeDomainData(samples);
+      heard=samples.some(v=>Math.abs(v)>.0001);
+    }
+    assert(heard,'Mac model produced no signal');
+    p.master.disconnect(meter);
     p.event({type:'contacts',source:'trackpad',contacts:[{id:1,x:.2,y:.4},{id:2,x:.8,y:.55,size:.42}]});
     assert(p.voices.size===2,'Multitouch voice');
     p.panic();
-    assert(!p.voices.size,'Panic failed');await p.ctx.close();
+    assert(!p.voices.size && !p.tails.size,'Panic failed');await p.ctx.close();
     // Panic resets the renderer immediately and the native host also sends a
     // final reset and capture acknowledgement over IPC. A fresh pitch gesture
     // must start after both, or the previous test can cancel it mid-sweep.
@@ -201,6 +217,8 @@ setTimeout(()=>{console.error('Surface test timed out');app.exit(1);},50000).unr
     await run(home,"window.studio.language('"+lang+"')");
     await delay(100);
     assert.equal(await run(panel,'document.documentElement.lang'),lang);
+    assert.equal(await run(panel,'document.getElementById("voice").selectedOptions[0].textContent'),
+      {en:'Bağlama · şelpe',tr:'Şelpe bağlama',de:'Bağlama · Şelpe'}[lang]);
   }
   assert.deepEqual(errors,[]);
   await run(home,"window.studio.close('mac')");

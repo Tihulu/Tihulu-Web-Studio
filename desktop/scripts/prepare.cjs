@@ -5,7 +5,7 @@ const os=require('node:os');
 const {execFileSync}=require('node:child_process');
 
 const root=path.join(__dirname,'..');
-const revision='8432312cc954b14fc585227a5c3cc27163c13536';
+const revision='059546c094e628b7f4d02a41589d84b04dab3499';
 const repo='https://github.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument.git';
 const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'tihulu-studios-'));
 const git=(cwd,...args)=>execFileSync('git',['-C',cwd,...args],{stdio:['ignore','pipe','inherit'],encoding:'utf8'}).trim();
@@ -29,10 +29,10 @@ try {
   }});
   fs.copyFileSync(path.join(source,'LICENSE'),path.join(dest,'LICENSE')); 
   require('./localize.cjs')(dest);
-  // Reproducible provenance for the three performing studios. Never fetch an
+  // Reproducible provenance for the four performing studios. Never fetch an
   // unpinned live page into a release: validate the exact source checkout.
   const crypto=require('node:crypto');
-  const studios={pocket:'mobile-studio/index.html',gamepad:'gamepad-studio/index.html',hand:'camera/index.html'};
+  const studios={pocket:'mobile-studio/index.html',gamepad:'gamepad-studio/index.html',hand:'camera/index.html',piano:'scale-piano/index.html'};
   const fingerprints={};
   for(const [name,relative] of Object.entries(studios)){
     const html=fs.readFileSync(path.join(dest,relative));
@@ -41,7 +41,7 @@ try {
   }
   fs.writeFileSync(path.join(dest,'desktop-source-manifest.json'),JSON.stringify({
     sourceRepository:repo,sourceCommit:revision,studios:fingerprints,
-    note:'Pocket, Gamepad and Hand are bundled from the same immutable source revision.'
+    note:'Pocket, Gamepad, Hand and Scale Piano are bundled from the same immutable source revision.'
   },null,2)+'\n');
 
 
@@ -51,6 +51,13 @@ try {
     entryPoints:[path.join(dest,'shared','world-scales.js')],bundle:true,
     format:'iife',globalName:'PocketScales',platform:'browser',
     outfile:path.join(dest,'mac-scales.js')
+  });
+  // The hardware panel runs on file://, so bundle the local models and
+  // renderer together without importing modules or samples at note-on.
+  require('esbuild').buildSync({
+    entryPoints:[path.join(dest,'camera','hand-voices.mjs')],bundle:true,
+    format:'iife',globalName:'MacVoices',platform:'browser',
+    outfile:path.join(dest,'mac-voices.js')
   });
   const media=path.join(root,'renderer/media');
   fs.cpSync(path.join(root,'../site/media'),media,{recursive:true});

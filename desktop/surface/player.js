@@ -78,8 +78,10 @@
   };
 
   class SurfacePlayer {
-    constructor(send) {
+    constructor(send, bank=globalThis.MacVoices) {
       this.send = send;
+      this.bank = bank;
+      this.tails = new Set();
       this.settings = {...defaults};
       this.voices = new Map();
       this.owners = new Map();
@@ -100,7 +102,7 @@
       const changed = names => names.some(k=>prev[k]!==s[k]);
       if (changed(['channel','input','output','route']) ||
           (prev.route!=='audio' && changed(['outputBendRange']))) {
-        if (this.voices.size || this.owners.size || this.incoming.size || this.drumAreas.size) this.panic();
+        if (this.voices.size || this.owners.size || this.incoming.size || this.drumAreas.size || this.tails.size) this.panic();
       }
       if(changed(['lid','low','high','invert']))this.release('lid');
       for(const source of surfaces) {
@@ -126,6 +128,9 @@
       if (typeof AudioContext === 'undefined') return;
       if (!this.ctx || this.ctx.state === 'closed') {
         const ctx = this.ctx = new AudioContext({latencyHint:'interactive'});
+        // Vibrato comes from each finger's pitch below. Leave shared LFO
+        // depth silent and keep the waveform/noise cache per audio context.
+        this.createVoice=this.bank?.createHandVoiceFactory(ctx,ctx.createGain());
         this.master = ctx.createGain();
         this.master.gain.value = clip(this.settings.volume);
         this.master.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
@@ -145,6 +150,20 @@
       v.amp.connect(this.master);
       v.filter=ctx.createBiquadFilter();
       v.filter.connect(v.amp);
+      const tone=this.settings.voice;
+      if (!v.drum && this.createVoice && !['sine','triangle','sawtooth'].includes(tone) && this.bank.isHandTone(tone)) {
+        const pitch=this.pitch(v);
+        const voice=v.instrument=this.createVoice(tone,pitch,0);
+        const [attack,decay,sustain]=voice.model.adsr;
+        // Keep the envelope separate from the live expression and wah path.
+        // A slide or pressure change must never attack a sustained note again.
+        v.osc=voice.osc;
+        voice.strike(now,attack,v.velocity,hz(pitch));
+        voice.amp.gain.setTargetAtTime(1,now,Math.max(.0001,attack/3));
+        voice.amp.gain.setTargetAtTime(sustain,now+attack,Math.max(.0001,decay/3));
+        voice.begin(now,v.filter);
+        return;
+      }
       if (!v.drum || v.note===36 || [41,43,45,47,48].includes(v.note)) {
         const osc = v.osc = ctx.createOscillator();
         osc.type = v.drum?'sine':(['sine','triangle','sawtooth'].includes(this.settings.voice)?this.settings.voice:'triangle');
@@ -179,6 +198,29 @@
         v.osc.stop(end);
       }
     }
+    finishTail(v,immediate=false) {
+      if (!this.tails.delete(v)) return;
+      v.osc.onended=null;
+      if(immediate)v.instrument.stop(this.ctx.currentTime);
+      v.instrument.detach();
+      v.filter.disconnect();v.amp.disconnect();
+    }
+    releaseInstrument(v,force) {
+      const now=this.ctx.currentTime, gain=v.instrument.amp.gain;
+      const duration=force ? .025 : Math.max(.025,v.instrument.model.adsr[3]);
+      this.tails.add(v);
+      if(this.ctx.state!=='running')return this.finishTail(v,true);
+      if(gain.cancelAndHoldAtTime)gain.cancelAndHoldAtTime(now);
+      else {
+        const level=gain.value;
+        gain.cancelScheduledValues(now);
+        gain.setValueAtTime(level,now);
+      }
+      gain.setTargetAtTime(0,now,duration/7);
+      v.osc.onended=()=>this.finishTail(v);
+      v.instrument.stop(now+duration);
+      if(this.tails.size>32)this.finishTail(this.tails.values().next().value,true);
+    }
     input(v) {
       return v.source==='midi' ? this.incoming.get(v.ch) ?? neutralInput : neutralInput;
     }
@@ -210,7 +252,11 @@
     refresh(v,attack=false) {
       if (!v.drum && v.osc) {
         const now=this.ctx.currentTime, c=this.controls, input=this.input(v);
-        v.osc.frequency.setTargetAtTime(hz(this.pitch(v)),now,.005);
+        const frequency=hz(this.pitch(v));
+        if(v.instrument) {
+          for(const {osc,ratio} of v.instrument.oscillators)
+            osc.frequency.setTargetAtTime(frequency*ratio,now,.005);
+        } else v.osc.frequency.setTargetAtTime(frequency,now,.005);
         const cutoff=c.filter*input.filter*(1-.85*Math.max(c.wah,input.wah));
         v.filter.frequency.setTargetAtTime(160+14000*cutoff,now,.012);
         v.amp.gain.setTargetAtTime(.18*this.level(v)*v.velocity/127,now,.005);
@@ -352,7 +398,8 @@
         for(const kind of Object.keys(cc))this.memberCC(v,kind,neutral[kind]);
         this.members.delete(v.ch);
       }
-      if (v.osc && (!v.drum || force)) {
+      if (v.instrument) this.releaseInstrument(v,force);
+      else if (v.osc && (!v.drum || force)) {
         const now=this.ctx.currentTime;
         v.amp.gain.cancelScheduledValues(now);
         v.amp.gain.setTargetAtTime(0,now,.008);
@@ -566,6 +613,7 @@
     panic() {
       this.releaseSurfaces();
       for(const key of this.voices.keys())this.off(key,true);
+      for(const tail of this.tails)this.finishTail(tail,true);
       for(const drum of this.drums) drum.osc.stop(this.ctx.currentTime);
       this.drums.clear();
       this.incoming.clear();
