@@ -14,6 +14,18 @@ fi
 work="build/native-editor-$ref"
 mkdir -p "$work"
 git -C "$cache" archive "$ref" studio/Package.swift studio/Sources studio/Resources studio/logic studio/NOTICE studio/ATTRIBUTION.md studio/LICENSE-MIT studio/LICENSING.md studio/LICENSE LICENSE | tar -xf - -C "$work"
+# Desktop installs its own verified Swift and web catalogues. For the
+# standalone companion, overlay just the tuning files on the stable host.
+if [[ -z "${TIHULU_DESKTOP_HAND_MANIFEST:-}" ]]; then
+  tuning_ref=1f845f9676e4beccd4f75648113b553509a0de6e
+  if [[ -z "${TIHULU_MAC_EDITOR_SOURCE:-}" ]] && ! git -C "$cache" cat-file -e "$tuning_ref^{commit}" 2>/dev/null; then
+    git -C "$cache" fetch --depth=1 --no-tags https://github.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument.git "$tuning_ref"
+  fi
+  git -C "$cache" archive "$tuning_ref" \
+    studio/Sources/NoSpeakerCore/WorldTuningLibrary.swift \
+    studio/Resources/gesture-player/scale-catalog.mjs \
+    studio/Resources/shared/world-scales.js | tar -xf - -C "$work"
+fi
 # Build a dynamic product from the same sources. Only the top-level app entry and
 # the initial instrument selection differ. All device views and engines stay original.
 python3 - "$work/studio" <<'PY'

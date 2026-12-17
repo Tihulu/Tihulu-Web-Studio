@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Dictation · Tihulu</title><link rel="stylesheet" href="style.css"><script defer src="strings.js"></script><script defer src="page.js"></script></head>
+<body><main>
+<header><span class="brand">TIHULU <span>/</span> STUDIO</span><h1 data-i="title">Dictation</h1></header>
+<section class="capture"><div class="field"><label for="provider" data-i="engine">Recognition</label><select id="provider"><option value="apple" data-i="apple">Apple Speech · on device</option><option value="whisper">Whisper.cpp</option></select></div>
+<div class="field"><label for="spoken" data-i="spoken">Spoken language</label><select id="spoken"><option value="en">English</option><option value="tr">Türkçe</option><option value="de">Deutsch</option></select></div>
+<button id="record" type="button" class="primary" disabled><span class="dot" aria-hidden="true"></span><span id="recordLabel">Record</span></button></section>
+<div id="modelRow" hidden><span id="modelName"></span><button id="model" type="button" data-i="choose">Choose model…</button></div>
+<p class="hint" id="guidance"></p><p id="status" role="status" aria-live="polite"></p>
+<div class="editor-heading"><label for="transcript" data-i="transcript">Transcript</label><button id="copy" data-i="copy" disabled>Copy text</button></div>
+<textarea id="transcript" spellcheck="true" rows="8"></textarea>
+<details id="lyrics"><summary data-i="cues">Lyric cues</summary><div id="cuePanel"><button type="button" id="prev" data-i="prev">Previous</button><output id="cue"></output><button type="button" id="next" data-i="next">Next</button></div></details>
+</main></body></html>
