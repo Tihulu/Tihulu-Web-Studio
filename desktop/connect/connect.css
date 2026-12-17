@@ -1,0 +1,21 @@
+.connect-shell { max-width: 1030px; margin-inline: auto; padding: 32px clamp(18px, 4vw, 52px) 40px; }
+.connect-shell h1 { font-size: clamp(42px, 6vw, 67px); margin-bottom: 22px; }
+.mode-tabs { display: flex; flex-wrap: wrap; gap: 7px; padding: 2px 0 16px; }
+.mode-tabs button { font-size: 13px; font-weight: 650; border: 1px solid var(--line); background: var(--card); padding: 8px 13px; border-radius: 20px; }
+.mode-tabs button[aria-selected=true] { border-color: #20342c; color: white; background: #20342c; }
+#reading { display: flex; gap: 24px; align-items: flex-start; background: var(--card); padding: clamp(20px, 3vw, 33px); border: 1px solid var(--line); border-radius: 13px; }
+#instructions { flex: 1; min-width: 0; }
+#profile-title { font-size: clamp(24px, 3.2vw, 37px); overflow-wrap: anywhere; }
+#route { font-size: 14px; color: #536147; margin: 8px 0 20px; line-height: 1.4; }
+#steps { padding-left: 1.45em; font-size: 15px; line-height: 1.52; }
+#steps li { padding-left: 4px; margin: 0 0 12px; }
+#steps li::marker { font-weight: 720; color: #84512d; }
+#compat { font-size: 13px; color: var(--dim); margin: 13px 0; line-height: 1.45; }
+.phone { width: clamp(152px, 23vw, 192px); border-left: 1px solid var(--line); padding-left: 19px; margin: 0; flex: none; }
+.phone img { display: block; width: min(100%, 170px); height: auto; }
+.phone h3 { font-size: 14px; margin: 5px 0 10px; }
+.phone input { width: 100%; font: 12px/1.5 Bricolage,sans-serif; padding: 5px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); color: var(--ink); }
+#copy { border: 1px solid var(--line); border-radius: 5px; margin-top: 6px; padding: 6px 9px; font-size: 12px; font-weight: 650; }
+#feedback { min-height: 24px; font-size: 14px; padding-top: 12px; }
+@media (max-width: 620px) { #reading { flex-direction: column; } .phone { width: 100%; display: grid; grid-template-columns: 90px 1fr; gap: 3px 12px; border-left: 0; border-top: 1px solid var(--line); padding: 14px 0 0; } .phone img { grid-row: span 3; } .phone h3 { margin: 0; } #copy { justify-self: start; margin: 0; } }
+.action-secondary { font-size: 13px; font-weight: 680; padding: 8px 11px; border-radius: 5px; border: 1px solid var(--line); margin-block: 4px; min-height: 38px; }

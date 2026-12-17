@@ -1,0 +1,6 @@
+node_modules/
+dist/
+instruments/
+renderer/media/
+native/build/
+dictation/bin/
