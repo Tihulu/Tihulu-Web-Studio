@@ -10,7 +10,7 @@ app.setPath('userData',mkdtempSync(path.join(tmpdir(),'tihulu-surface-')));
 app.getAppPath=()=>path.resolve(__dirname,'..');
 const errors=[];
 app.on('web-contents-created',(_event,contents)=>{
-  contents.on('console-message',detail=>{if(detail.level==='error' && /^Uncaught/.test(detail.message))errors.push(detail.message);});
+  contents.on('console-message',detail=>{if(detail.level==='error' && /^Uncaught/.test(detail.message))errors.push(detail.message); if(detail.level==='error')console.error('Surface renderer:',detail.message.slice(0,200));});
 });
 require('../src/main.cjs');
 async function find(part){
@@ -127,8 +127,21 @@ setTimeout(()=>{console.error('Surface test timed out');app.exit(1);},50000).unr
   const result=await run(panel,`(async()=>{
     const $=id=>document.getElementById(id);
     const assert=(ok,msg)=>{if(!ok)throw Error(msg);};
-    for(let n=0;n<180&&!$('input').querySelector('option[value="tihulu-haptic-in"]');n++)await new Promise(r=>setTimeout(r,60));
-    assert($('input').querySelector('option[value="tihulu-haptic-in"]'),'Missing haptic input');
+    // The host allows 15 s to start on a cold machine. Ask for the same
+    // port refresh available in the MIDI tab. Never synthesize a port.
+    const hasHaptic=()=>$('input').querySelector('option[value="tihulu-haptic-in"]');
+    const events=[];
+    const done=window.macPanel.onEvent(e=>{if(events.length<16)events.push(e.type);});
+    for(let n=0;n<400&&!hasHaptic();n++){
+      if(n===50||n===270)$('refresh').click();
+      await new Promise(r=>setTimeout(r,60));
+    }
+    done();
+    assert(hasHaptic(),'Missing haptic input '+JSON.stringify({
+      events,inputs:[...$('input').options].map(o=>o.value),
+      voices:$('voice').options.length,notice:$('notice').textContent,
+      bridge:$('barStatus').dataset.driver
+    }));
     assert($('output').value==='tihulu-virtual-source','Missing virtual output');
     assert($('arm').getAttribute('aria-pressed')==='false','Capture on at launch');
     for(const b of document.querySelectorAll('[data-page]')){
