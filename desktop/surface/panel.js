@@ -14,10 +14,13 @@ const roleLabels={off:'Off|Kapalı|Aus',keys:'Fretted|Perdeli|Mit Bünden',glide
  pitch:'Pitch bend',mod:'Vibrato · CC1',expression:'Expression · CC11',sustain:'Sustain · CC64'};
 const cc={off:roleLabels.off,expression:roleLabels.expression,mod:roleLabels.mod,pitch:roleLabels.pitch,sustain:roleLabels.sustain,wah:'Wah · CC4',filter:'Filter · CC74'};
 const choices=(start,count,label=n=>String(n))=>Object.fromEntries(Array.from({length:count},(_,i)=>[i+start,label(i+start)]));
+const voiceLabel=name=>[name.en,name.tr||name.en,name.de||name.en].join('|');
+const voiceNames={triangle:'Warm|Sıcak|Warm',sine:'Pure|Saf|Klar',sawtooth:'Bright|Parlak|Hell'};
+for(const tone of MacVoices.handTones)if(tone.kind!=='wave')voiceNames[tone.id]=voiceLabel(tone.name);
 const options={
  route:{audio:'Built-in|Dahili|Intern',midi:'MIDI',both:'Both|İkisi|Beides'},
  outputBendRange:{2:'±2 semitones|±2 yarım ses|±2 Halbtöne',12:'±12 semitones|±12 yarım ses|±12 Halbtöne'},
- voice:{triangle:'Warm|Sıcak|Warm',sine:'Pure|Saf|Klar',sawtooth:'Bright|Parlak|Hell'},
+ voice:voiceNames,
  lid:cc,channel:choices(1,16)};
 const mapOpts={root:choices(0,109,n=>note(n)),lower:choices(0,127,n=>note(n)),upper:choices(1,127,n=>note(n)),
  areaTarget:{off:cc.off,expression:cc.expression,sustain:cc.sustain},
@@ -117,6 +120,17 @@ function update(){
  tactile.update();redraw();
 }
 function select(id,opts,value){
+ if(id==='voice'){
+   const groups=MacVoices.handToneGroups.map(group=>{
+     const section=document.createElement('optgroup');
+     section.label=tr(voiceLabel(group.name));
+     for(const tone of MacVoices.handTones)if(tone.group===group.id)
+       section.append(new Option(tr(opts[tone.id]),tone.id));
+     return section;
+   });
+   $(id).replaceChildren(...groups);$(id).value=value;
+   return;
+ }
  $(id).replaceChildren(...Object.entries(opts).map(([v,label])=>new Option(tr(label),v)));$(id).value=String(value);
 }
 function listPorts(){

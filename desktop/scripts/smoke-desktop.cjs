@@ -106,7 +106,7 @@ async function checkInternetSound() {
         if(bytes[0]===192)return this.deliver([208,0]);
         check(bytes[0]===48,'unexpected MQTT publish flags');
         const wire=new TextDecoder().decode(bytes);
-        check(!['felt-piano','bouzouki','chords','TI1.'].some(token=>wire.includes(token)),'unencrypted performance data');
+        check(!['felt-piano','bouzouki','selpe-baglama','chords','TI1.'].some(token=>wire.includes(token)),'unencrypted performance data');
         for(const socket of sockets)if(socket!==this)socket.deliver(bytes);
       }
       close(){sockets.delete(this);}
@@ -147,6 +147,8 @@ async function checkInternetSound() {
     await wait(()=>matches('felt-piano') && computer.remoteAudio.getLevel()>0,'receiver sound');
     phone.setPartSound('chords','bouzouki');
     await wait(()=>matches('bouzouki'),'change held instrument');
+    phone.setPartSound('chords','selpe-baglama');
+    await wait(()=>matches('selpe-baglama'),'new desktop voice kept all three microtonal pitches');
     phone.chordOff('desktop-qr');
     await wait(()=>!held().length,'note release');
     phone.chordOn('disconnect-test',[61.25]);
@@ -177,6 +179,10 @@ async function playControllerKicks() {
   Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]});
   try {
     await wait(()=>get('connection-count').textContent.startsWith('1/4'),'controller discovery');
+    for(const field of ['drum-kit-select','kit-select']) {
+      const kits=new Set(Array.from(get(field).options,o=>o.value));
+      if(!kits.has('kasik') || !kits.has('glitch'))throw Error('Missing Gamepad drum banks in '+field);
+    }
     get('rumble').querySelector('[name="enabled"]').click();
     const velocity=get('velocity');
     velocity.value='1';velocity.dispatchEvent(new Event('input',{bubbles:true}));
@@ -245,9 +251,9 @@ async function playHandChord() {
   if(!get('freeAssignments') || !get('freeValue') || !get('freeApply'))
     throw Error('Hand note and chord assignment controls are missing');
   const voices=new Set([...get('tone').options].map(option=>option.value));
-  if(voices.size<52 || get('tone').querySelectorAll('optgroup').length<11)
+  if(voices.size<130 || get('tone').querySelectorAll('optgroup').length<15)
     throw Error('Hand sound bank is incomplete');
-  if(new Set([...get('accompanimentKit').options].map(option=>option.value)).size<20)
+  if(new Set([...get('accompanimentKit').options].map(option=>option.value)).size<22)
     throw Error('Hand drum kit bank is incomplete');
   for(const id of ['triangle','sine','sawtooth','baglama','kanun','ney','grand-piano','warm-pad']) {
     if(!voices.has(id))throw Error('Hand instrument missing: '+id);
@@ -659,12 +665,34 @@ app.whenReady().then(async()=>{
     const readable=getComputedStyle(field('guide')).backgroundColor==='rgba(0, 0, 0, 0)';
     return recalled && readable && !!field('preset-export') && !!field('preset-import');
   })()`,true);
+  // Both renderers must actually show the bank. Hand loads revisioned URLs,
+  // while Pocket and Gamepad share the same modeled instrument definitions.
+  const banks={pocket:['#chord-sound',142],controller:['[data-field="noteSound"]',142],
+    hand:['#tone',130],scale:['#preset',128]};
   for(const [pathname,id] of [['/mobile-studio/','pocket'],['/gamepad-studio/','controller'],['/camera/','hand'],['/scale-piano/','scale']]) {
     const dedicated=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='tihulu://studio'+pathname)?.webContents;
     assert.ok(dedicated,'Dedicated '+id+' window');
     assert.ok(await checkPresetPanel(dedicated,'Desktop '+id),'Saved panel mode in dedicated '+id);
     const embedded=instruments.find(frame=>new URL(frame.url).pathname===pathname);
     assert.ok(await checkPresetPanel(embedded,'Stage '+id),'Saved panel mode in embedded '+id);
+    const [selector,minimum]=banks[id];
+    for(const [host,frame] of [['Desktop',dedicated],['Stage',embedded]]) {
+      // Stage can open Pocket on a non-pitched surface. Mount the actual
+      // chord tab before inspecting its lazily populated select.
+      const voices=await frame.executeJavaScript(`(() => {
+        const studio=${JSON.stringify(id)}, selector=${JSON.stringify(selector)};
+        if(studio==='pocket')document.querySelector('[data-tab="chords"]').click();
+        if(studio==='controller'&&!document.querySelector(selector))
+          document.querySelector('[data-select-player="3"]').click();
+        if(studio==='scale'){
+          const bank=document.getElementById('soundBank');
+          if(bank.value!=='all'){bank.value='all';bank.dispatchEvent(new Event('change',{bubbles:true}));}
+        }
+        return Array.from(document.querySelector(selector).options,o=>o.value).filter(Boolean);
+      })()`,true);
+      assert.equal(new Set(voices).size,voices.length,host+' '+id+' duplicate sound ID');
+      assert.ok(voices.length>=minimum && voices.includes('selpe-baglama'),host+' '+id+' sound bank incomplete: '+voices.length+' options, first '+voices.slice(0,4));
+    }
   }
   assert.equal(await stage.executeJavaScript(`(() => {
     const frame = document.querySelector('iframe[data-studio="pocket"]');

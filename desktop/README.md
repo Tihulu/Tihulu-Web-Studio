@@ -11,7 +11,7 @@ Play the six Tihulu instruments together on macOS, Windows or Linux. Open Gamepa
 
 ## Xbox, MIDI and DAWs
 
-In Gamepad Studio, select a drummer and choose a drum kit to assign the controller buttons and internal sound together. The ten factory layouts include Bossa nova and Turkish darbuka. Each player can save a named layout, choose a different kit tone, or follow the drum sequencer’s style. MIDI output uses the assigned note numbers on the selected channel.
+In Gamepad Studio, select a drummer and choose a drum kit to assign the controller buttons and internal sound together. The 24 factory layouts include Bossa nova, Turkish darbuka, Spoons & jingle tongs and Glitch & FM. Each player can save a named layout, choose a different kit tone, or follow the drum sequencer’s style. MIDI output uses the assigned note numbers on the selected channel.
 
 In Gamepad Studio, enable **Controller vibration**. Local hits normally go to the performing player's controller. Turn on sharing and select P1 through P4 for an ensemble. **Intensity** controls the strength. Bass and kick emphasize the strong motor. Snares and hats emphasize the weak motor. MIDI velocity determines the size of each pulse. Overlapping bass and drum onsets are combined within a short interval. Digital buttons use the configured velocity; analog triggers, drum patterns and incoming MIDI can supply different levels.
 
@@ -66,7 +66,7 @@ In **Mixer → Pair with a MIDI receiver**, choose **Connect Bluetooth MIDI devi
 
 ## Hand Studio sounds
 
-In Hand Studio, choose **This device · synth** as the output. Open **Sound bank** or type in **Search instruments** to explore 52 sounds in 11 families. Search works with Turkish or English names and accepts unaccented spelling. Try **Kanun**, **Bağlama**, **Ney**, **Oud**, electric piano or a string ensemble. Choose **Finger chords**, load a song and press **Preview chord** to hear the voicing without starting the camera.
+In Hand Studio, choose **This device · synth** as the output. Open **Sound bank** or type in **Search instruments** to explore 130 sounds. Search works with Turkish or English names and accepts unaccented spelling. Try **Kanun**, **Bağlama**, **Ney**, **Oud**, electric piano or a string ensemble. Choose **Finger chords**, load a song and press **Preview chord** to hear the voicing without starting the camera.
 
 The sounds are synthesized locally and work offline. You can switch sounds as you play. Held notes finish with their original sound, and new attacks use the new one. Each chord note keeps its own tuning. The latest sound and the kit selected in **Accompaniment → Drum kit** survive reopening Hand Studio. For MIDI output, choose the instrument on the receiving device or DAW track.
 
@@ -125,7 +125,7 @@ The web source is pinned in scripts/prepare.cjs. Its upstream repository contain
 
 ## 0.1.17 source parity and GitHub song import
 
-Pocket Studio, Gamepad Studio and Hand Studio are bundled from one immutable Instrument source commit. The preparation step writes `instruments/desktop-source-manifest.json` recording the exact commit and each studio's SHA-256 entry-page fingerprint, so the Mac/Windows/Linux installers cannot silently pick unrelated live web revisions. This retains the 0.1.16 spring/keep pitch, Touch Bar knob presets, MIDI Helper, and Mac haptics.
+Pocket Studio, Gamepad Studio, Hand Studio and Scale Piano are bundled from one immutable Instrument source commit. The preparation step writes `instruments/desktop-source-manifest.json` recording the exact commit and each studio's SHA-256 entry-page fingerprint, so the Mac/Windows/Linux installers cannot silently pick unrelated live web revisions. This retains the 0.1.16 spring/keep pitch, Touch Bar knob presets, MIDI Helper, and Mac haptics.
 
 The repository also includes the GitHub-hosted song-import workflow, parser and tests from the current `main` branch. It runs only in GitHub Actions with bounded source URLs and user-reviewed requests; importing chords is **not** a new automatic background feature in the offline desktop. New songs become available through the existing instrument data and future packaged revisions.
 
@@ -148,3 +148,13 @@ Open **Assign any note or chord** and pick a finger or a height lane. Enter a ch
 Gamepad Studio in the desktop workspace and embedded Performance Stage share a pinned Instrument source revision with a new Custom · Hybrid controller profile. A/B/X/Y/LB/RB/LT/RT default to eight independent GM drum strikes, D-pad directions to four live chords, and the analog sticks to pitch bend, modulation, filter and expression. Existing mapping editor allows any button/axis reassignment. Loading factory/imported/personal song presets in Hybrid changes only the four directional chord pads; the drum mappings, stick CC controls, custom sounds, session tempo and MIDI destinations remain. Session save/import/reopen restores Custom.
 
 This is a non-production Electron preview. Mac trackpad/haptics, and DAW MIDI outputs still require physical testing; the source is composed on the Hand-free-assignments preview branch (PR #652), preserving its fixed-note and chord editors alongside the new Gamepad Custom profile. Both parts remain preview-only until verified.
+
+## Built-in sounds (0.1.22 preview)
+
+Try **Bağlama · şelpe** (Turkish **Şelpe bağlama**) with local audio enabled. In Scale Piano, open **Find a sound**. In Hand Studio, use **Search instruments**. In Pocket Studio, choose **Pad instrument**. In Gamepad Studio, load a chord preset and choose **Built-in note sound** or **Built-in chord sound**.
+
+The desktop windows and Performance Studio use the same local sounds. Scale Piano offers 128 instruments, Hand Studio offers 130, and Pocket and Gamepad each offer 142 including the classic voices and chord textures. Pocket and Gamepad also share 60 percussion sounds and 26 kit tones.
+
+On a Mac, open **Mac instruments**, select **Built-in** or **Both** and pick a **Sound** for the Trackpad, Magic Mouse, Touch Bar or incoming MIDI. The three original waves are still available, with **Warm** selected by default. The other 127 instruments use the Hand Studio models. A held note keeps its sound while you change the selection for the next note.
+
+To switch to a new sound from a paired phone, update both the sending Pocket Studio and the desktop receiver. Older receivers accept only sounds they already have.
