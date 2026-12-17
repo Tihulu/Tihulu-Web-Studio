@@ -677,9 +677,21 @@ app.whenReady().then(async()=>{
     assert.ok(await checkPresetPanel(embedded,'Stage '+id),'Saved panel mode in embedded '+id);
     const [selector,minimum]=banks[id];
     for(const [host,frame] of [['Desktop',dedicated],['Stage',embedded]]) {
-      const voices=await frame.executeJavaScript(`Array.from(document.querySelector(${JSON.stringify(selector)}).options,o=>o.value).filter(Boolean)`);
+      // Stage can open Pocket on a non-pitched surface. Mount the actual
+      // chord tab before inspecting its lazily populated select.
+      const voices=await frame.executeJavaScript(`(() => {
+        const studio=${JSON.stringify(id)}, selector=${JSON.stringify(selector)};
+        if(studio==='pocket')document.querySelector('[data-tab="chords"]').click();
+        if(studio==='controller'&&!document.querySelector(selector))
+          document.querySelector('[data-select-player="3"]').click();
+        if(studio==='scale'){
+          const bank=document.getElementById('soundBank');
+          if(bank.value!=='all'){bank.value='all';bank.dispatchEvent(new Event('change',{bubbles:true}));}
+        }
+        return Array.from(document.querySelector(selector).options,o=>o.value).filter(Boolean);
+      })()`,true);
       assert.equal(new Set(voices).size,voices.length,host+' '+id+' duplicate sound ID');
-      assert.ok(voices.length>=minimum && voices.includes('selpe-baglama'),host+' '+id+' sound bank incomplete');
+      assert.ok(voices.length>=minimum && voices.includes('selpe-baglama'),host+' '+id+' sound bank incomplete: '+voices.length+' options, first '+voices.slice(0,4));
     }
   }
   assert.equal(await stage.executeJavaScript(`(() => {
