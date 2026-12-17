@@ -2,6 +2,12 @@
 
 Play the six Tihulu instruments together on macOS, Windows or Linux. Open Gamepad Studio, Hand Studio, Air Drums, Scale Piano or Pocket Studio in separate windows, or use Performance Studio for an embedded stage. The application bundles the instruments, camera tracking model and synthesis code. The companion phone browser opens the public Pocket Studio.
 
+## Download 0.1.23
+
+[Download a package and verify its SHA-256 digest](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.23). The Mac builds have an ad hoc signature and have not been notarized. Choose Apple Silicon or Intel according to your Mac. Windows uses an unsigned portable application. On Linux, make the AppImage executable before you open it.
+
+The local library includes recordings of piano, bağlama and percussion alongside playable instrument models. Start with **Built-in** or **Both**. On a first launch the Mac panel uses the grand piano. Stored instrument choices take precedence. The Studio setting uses the recordings where available. Switch to the original sounds to compare the same patch.
+
 ## Play a session
 
 1. Open **Gamepad Studio** and select **Start playing**. Press a button on each controller to assign its player slot.
@@ -66,9 +72,9 @@ In **Mixer → Pair with a MIDI receiver**, choose **Connect Bluetooth MIDI devi
 
 ## Hand Studio sounds
 
-In Hand Studio, choose **This device · synth** as the output. Open **Sound bank** or type in **Search instruments** to explore 130 sounds. Search works with Turkish or English names and accepts unaccented spelling. Try **Kanun**, **Bağlama**, **Ney**, **Oud**, electric piano or a string ensemble. Choose **Finger chords**, load a song and press **Preview chord** to hear the voicing without starting the camera.
+In Hand Studio, choose **This device · synth** as the output. Open **Sound bank** or type in **Search instruments** to explore 142 sounds. Search works with Turkish or English names and accepts unaccented spelling. Try **Kanun**, **Bağlama**, **Ney**, **Oud**, electric piano or a string ensemble. Choose **Finger chords**, load a song and press **Preview chord** to hear the voicing without starting the camera.
 
-The sounds are synthesized locally and work offline. You can switch sounds as you play. Held notes finish with their original sound, and new attacks use the new one. Each chord note keeps its own tuning. The latest sound and the kit selected in **Accompaniment → Drum kit** survive reopening Hand Studio. For MIDI output, choose the instrument on the receiving device or DAW track.
+Recordings and synthesis work locally, including offline. You can switch sounds as you play. Held notes finish with their original sound, and new attacks use the new one. Each chord note keeps its own tuning. The latest sound and the kit selected in **Accompaniment → Drum kit** survive reopening Hand Studio. For MIDI output, choose the instrument on the receiving device or DAW track.
 
 ## Air Drums
 
@@ -149,12 +155,12 @@ Gamepad Studio in the desktop workspace and embedded Performance Stage share a p
 
 This is a non-production Electron preview. Mac trackpad/haptics, and DAW MIDI outputs still require physical testing; the source is composed on the Hand-free-assignments preview branch (PR #652), preserving its fixed-note and chord editors alongside the new Gamepad Custom profile. Both parts remain preview-only until verified.
 
-## Built-in sounds (0.1.22 preview)
+## Built-in sounds
 
 Try **Bağlama · şelpe** (Turkish **Şelpe bağlama**) with local audio enabled. In Scale Piano, open **Find a sound**. In Hand Studio, use **Search instruments**. In Pocket Studio, choose **Pad instrument**. In Gamepad Studio, load a chord preset and choose **Built-in note sound** or **Built-in chord sound**.
 
-The desktop windows and Performance Studio use the same local sounds. Scale Piano offers 128 instruments, Hand Studio offers 130, and Pocket and Gamepad each offer 142 including the classic voices and chord textures. Pocket and Gamepad also share 60 percussion sounds and 26 kit tones.
+The desktop windows and Performance Studio use the same local sounds. Scale Piano offers 140 instruments, Hand Studio offers 142, and Pocket and Gamepad each offer 154 including the classic voices and chord textures. Pocket and Gamepad also share 60 percussion sounds and 26 kit tones.
 
-On a Mac, open **Mac instruments**, select **Built-in** or **Both** and pick a **Sound** for the Trackpad, Magic Mouse, Touch Bar or incoming MIDI. The three original waves are still available, with **Warm** selected by default. The other 127 instruments use the Hand Studio models. A held note keeps its sound while you change the selection for the next note.
+On a Mac, open **Mac instruments**, select **Built-in** or **Both** and pick a **Sound** for the Trackpad, Magic Mouse, Touch Bar or incoming MIDI. The three original waves are still available alongside the Hand Studio instruments. A held note keeps its sound while you change the selection for the next note.
 
 To switch to a new sound from a paired phone, update both the sending Pocket Studio and the desktop receiver. Older receivers accept only sounds they already have.

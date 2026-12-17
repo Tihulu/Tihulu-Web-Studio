@@ -35,7 +35,7 @@ let strip;
 let view='trackpad',armed=false,linked=false,pending=false,dev={},ports={inputs:[],outputs:[]},timers=[],ins=0,outs=0;
 let source='auto',driver='native',windowRoute=true,windowSeen=false,barReady=false,barDriver='',angle=null,raf=0;
 const fingers={trackpad:[],mouse:[]}, usedBar=new Map(), labels=()=>[...$('keys').children].map(n=>n.textContent);
-const s={voice:'triangle',route:'audio',volume:.5,lid:'off',low:70,high:120,invert:false,input:'',output:'tihulu-virtual-source',channel:1,outputBendRange:2,haptic:false,gain:.35,musicalHaptics:false};
+const s={voice:'grand-piano',route:'audio',volume:.5,lid:'off',low:70,high:120,invert:false,input:'',output:'tihulu-virtual-source',channel:1,outputBendRange:2,haptic:false,gain:.35,musicalHaptics:false};
 let saved={};
 try{saved=JSON.parse(localStorage.getItem(prefs)||'{}')||{};}catch{}
 if(Object.hasOwn(views,saved.view))view=saved.view;
@@ -75,6 +75,7 @@ function send(cmd){
  api.send(cmd);
 }
 const player=new SurfacePlayer(send);
+MacVoices.installStudioSwitch($('voice'));
 const tactile=window.createTactile({send,state:()=>({armed,dev,gain:s.gain}),onStart:()=>player.release('trackpad',true)});
 function configure(){
  const trackpad=profile('trackpad'),mouse=profile('mouse');

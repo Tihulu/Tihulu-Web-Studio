@@ -2,7 +2,7 @@
 const path=require('node:path');
 const fs=require('node:fs/promises');
 const {pathToFileURL}=require('node:url');
-const type={'.js':'text/javascript','.mjs':'text/javascript','.wasm':'application/wasm','.css':'text/css','.json':'application/json','.html':'text/html; charset=utf-8'};
+const type={'.flac':'audio/flac','.bin':'application/octet-stream','.js':'text/javascript','.mjs':'text/javascript','.wasm':'application/wasm','.css':'text/css','.json':'application/json','.html':'text/html; charset=utf-8'};
 const origin='tihulu://studio';
 function resolveStudio(request,root) {
   const url=new URL(request);

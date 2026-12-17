@@ -345,7 +345,7 @@ text = replace(text, '        let saved = UserDefaults.standard.dictionary(forKe
         let songs = UserDefaults.standard.dictionary(forKey: Self.songImportDefaultsKey) as? [String: String] ?? [:]
         saved = saved.filter { !$0.key.hasPrefix("tihulu.songImport.v1.") }
         saved.merge(songs) { _, latest in latest }''')
-text = replace(text, 'const owns = key => gamepad ?', "const owns = key => key.startsWith('tihulu.songImport.v1.') || (gamepad ?")
+text = replace(text, 'const owns = key => gamepad ?', "const owns = key => key === 'tihulu.studio.engine.v1' || key.startsWith('tihulu.songImport.v1.') || (gamepad ?")
 text = replace(text, "key.startsWith('tihulu.handStudio.presets.v1.'));", "key.startsWith('tihulu.handStudio.presets.v1.')));")
 text = replace(text, '          const names = () => Object.keys(local).filter(owns);', '''          const names = () => Object.keys(local).filter(owns);
           const songPrefix = 'tihulu.songImport.v1.';
@@ -364,7 +364,7 @@ text = replace(text, '            const name = String(key), text = String(value)
             const song = name.startsWith(songPrefix);
             const storedKeys = names().filter(key => key.startsWith(songPrefix) === song);''')
 text = replace(text, 'names().length >= 128', 'storedKeys.length >= 128')
-text = replace(text, '        let allowed = studio == "gamepad"', '        let allowed = key.hasPrefix("tihulu.songImport.v1.") || (studio == "gamepad"')
+text = replace(text, '        let allowed = studio == "gamepad"', '        let allowed = key == "tihulu.studio.engine.v1" || key.hasPrefix("tihulu.songImport.v1.") || (studio == "gamepad"')
 text = replace(text, '''|| key.hasPrefix("tihulu.handStudio.presets.v1.")
         guard allowed''', '''|| key.hasPrefix("tihulu.handStudio.presets.v1."))
         guard allowed''')

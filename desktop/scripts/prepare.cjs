@@ -5,7 +5,7 @@ const os=require('node:os');
 const {execFileSync}=require('node:child_process');
 
 const root=path.join(__dirname,'..');
-const revision='059546c094e628b7f4d02a41589d84b04dab3499';
+const revision='6b5bf81ddffafc3de20f71ffa1c0faee02bd38ec';
 const repo='https://github.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument.git';
 const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'tihulu-studios-'));
 const git=(cwd,...args)=>execFileSync('git',['-C',cwd,...args],{stdio:['ignore','pipe','inherit'],encoding:'utf8'}).trim();
@@ -52,10 +52,15 @@ try {
     format:'iife',globalName:'PocketScales',platform:'browser',
     outfile:path.join(dest,'mac-scales.js')
   });
-  // The hardware panel runs on file://, so bundle the local models and
-  // renderer together without importing modules or samples at note-on.
+  // The Mac panel is served from surface/, outside the instrument root.
+  // Bundle both libraries in one script to share the same sample cache.
   require('esbuild').buildSync({
-    entryPoints:[path.join(dest,'camera','hand-voices.mjs')],bundle:true,
+    stdin:{contents:`export * from './camera/hand-voices.mjs';
+      export {warmInstrument,installStudioSwitch} from './shared/studio-bank.mjs';
+      export {prepareDrumRoom, drumTake} from './shared/drum-room.mjs';`,
+      resolveDir:dest,sourcefile:'mac-instruments.js'},
+    banner:{js:"globalThis.tihuluStudioAssetRoot = new URL('../instruments/shared/',document.baseURI).href;"},
+    bundle:true,
     format:'iife',globalName:'MacVoices',platform:'browser',
     outfile:path.join(dest,'mac-voices.js')
   });

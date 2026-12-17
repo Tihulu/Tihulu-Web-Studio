@@ -142,7 +142,7 @@ setTimeout(()=>{console.error('Surface test timed out');app.exit(1);},50000).unr
     $('role').value='drums';$('role').dispatchEvent(new Event('change'));
     assert($('lanes').children.length===16,'Drum layout');
     const choose=(id,val)=>{$(id).value=val;$(id).dispatchEvent(new Event('change'));};
-    assert($('voice').value==='triangle' && $('voice').options.length>=130,'Missing Mac sound bank or changed default');
+    assert($('voice').value==='grand-piano' && $('voice').options.length>=142 && $('voice').querySelector('[value="triangle"]'),'Missing Mac sound bank or changed default');
     choose('voice','selpe-baglama');
     assert(JSON.parse(localStorage.getItem('tihulu.surface.v1')).voice==='selpe-baglama','Mac voice was not saved');
     choose('grid','5');assert($('lanes').children.length===25,'Wide layout');
@@ -165,6 +165,9 @@ setTimeout(()=>{console.error('Surface test timed out');app.exit(1);},50000).unr
     $('test').click();
     const p=new SurfacePlayer(()=>{});await p.unlock();
     assert(p.ctx.state==='running','Audio did not unlock');
+    assert(await MacVoices.warmInstrument(p.ctx,'grand-piano',60,90),'Offline Mac grand piano did not load');
+    await MacVoices.prepareDrumRoom(p.ctx);
+    assert(MacVoices.drumTake(p.ctx,36,.9)?.source?.buffer?.length,'Offline Mac drum kit did not load');
     p.configure({voice:$('voice').value});
     const meter=p.ctx.createAnalyser(),samples=new Float32Array(2048);
     p.master.connect(meter);

@@ -251,7 +251,7 @@ async function playHandChord() {
   if(!get('freeAssignments') || !get('freeValue') || !get('freeApply'))
     throw Error('Hand note and chord assignment controls are missing');
   const voices=new Set([...get('tone').options].map(option=>option.value));
-  if(voices.size<130 || get('tone').querySelectorAll('optgroup').length<15)
+  if(voices.size<142 || get('tone').querySelectorAll('optgroup').length<15)
     throw Error('Hand sound bank is incomplete');
   if(new Set([...get('accompanimentKit').options].map(option=>option.value)).size<22)
     throw Error('Hand drum kit bank is incomplete');
@@ -667,8 +667,8 @@ app.whenReady().then(async()=>{
   })()`,true);
   // Both renderers must actually show the bank. Hand loads revisioned URLs,
   // while Pocket and Gamepad share the same modeled instrument definitions.
-  const banks={pocket:['#chord-sound',142],controller:['[data-field="noteSound"]',142],
-    hand:['#tone',130],scale:['#preset',128]};
+  const banks={pocket:['#chord-sound',154],controller:['[data-field="noteSound"]',154],
+    hand:['#tone',142],scale:['#preset',140]};
   for(const [pathname,id] of [['/mobile-studio/','pocket'],['/gamepad-studio/','controller'],['/camera/','hand'],['/scale-piano/','scale']]) {
     const dedicated=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL()==='tihulu://studio'+pathname)?.webContents;
     assert.ok(dedicated,'Dedicated '+id+' window');
@@ -710,6 +710,22 @@ app.whenReady().then(async()=>{
   // Use the normal dialogs and shared project origin in standalone windows and
   // in every Performance Studio frame. The importer stays offline in this check.
   const piano=(await find('/scale-piano/')).webContents;
+  // Decode the packaged recordings through tihulu://studio. This catches
+  // a missing binary or a broken custom protocol before producing installers.
+  await piano.executeJavaScript(`(async()=>{
+    const {warmInstrument,studioSample,studioEnabled}=await import('../shared/studio-bank.mjs');
+    const {prepareDrumRoom,drumTake}=await import('../shared/drum-room.mjs');
+    const ctx=new OfflineAudioContext(1,44100,44100);
+    if(!studioEnabled())throw Error('Studio sounds must be the initial bank');
+    for(const id of ['grand-piano','baglama','kanun']){
+      if(!await warmInstrument(ctx,id,62,86)||!studioSample(ctx,id,62,86)?.buffer?.length)
+        throw Error('Could not decode the offline '+id+' recording.');
+    }
+    await prepareDrumRoom(ctx);
+    for(const n of [36,38,42,46,51])if(!drumTake(ctx,n,.8)?.source?.buffer?.length)
+      throw Error('Missing recorded drum '+n);
+  })()`,true);
+  console.log('Offline piano, bağlama, kanun and acoustic kit recordings decoded through the desktop protocol.');
   const library=(frame,kind,id)=>frame.executeJavaScript('('+checkSongLibrary+')('+JSON.stringify(kind)+','+JSON.stringify(id??null)+')',true);
   const importedID=await library(piano,'piano');
   for(const [kind,contents] of [['gamepad',gamepad],['pocket',pocket],['hand',hand]]) {

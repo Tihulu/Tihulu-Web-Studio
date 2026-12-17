@@ -29,6 +29,10 @@ fi
 if [[ -n "$server" ]]; then
   git -C "$repository" show "$revision:studio/Sources/NoSpeakerMac/RemoteLoopbackPageServer.swift" | \
     python3 "$here/prepare-air-drums.py" "$server"
+  # Preserve older template-only builds which have no studio bank.
+  if [[ -d "$(dirname "$manifest")/../shared/samples-pro" ]]; then
+    python3 "$here/prepare-bank.py" "$(dirname "$manifest")/.." "$server"
+  fi
 fi
 mkdir -p "$output"
 git -C "$repository" archive "$revision:studio/Resources/gesture-player" | tar -xf - -C "$output"
@@ -39,3 +43,7 @@ cp -R "$(dirname "$manifest")/vendor/." "$output/vendor/"
 # Hand and Gamepad resolve the common song library from their shared parent.
 mkdir -p "$(dirname "$output")/shared"
 cp -R "$(dirname "$manifest")/../shared/." "$(dirname "$output")/shared/"
+if [[ -d "$(dirname "$manifest")/../scale-piano/samples" ]]; then
+  mkdir -p "$(dirname "$output")/scale-piano/samples"
+  cp -R "$(dirname "$manifest")/../scale-piano/samples/." "$(dirname "$output")/scale-piano/samples/"
+fi

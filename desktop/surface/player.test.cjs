@@ -405,6 +405,26 @@ test('Mac bank keeps one attack per slide, retires every layer and limits tails'
     instrument.osc.onended();
     assert.equal(player.tails.size,0);
   }
+  // Simulate a sample ending while the key remains pressed. Its MIDI
+  // owner survives until lift and no spent source may enter the tail set.
+  const unwrapped=player.createVoice;
+  player.createVoice=(id)=>{
+    const osc=ctx.createBufferSource();
+    return {id,osc,recorded:true,model:{adsr:[.001,.07,1,.2]},amp:ctx.createGain(),
+      oscillators:[{osc,ratio:1/440}],strike(){},begin(at){osc.start(at);},
+      stop(){assert.fail('Spent source scheduled a second release');},
+      detach(){osc.disconnect();}};
+  };
+  player.configure({voice:'grand-piano'});
+  player.note('ring','trackpad',60.125,100,false,true);
+  const held=player.voices.get('ring'),ended=held.osc;
+  ended.stopAt=1;ended.onended();
+  assert.ok(ended.detached && !held.osc);
+  player.note('ring','trackpad',61.125,100,false,true);
+  assert.equal(player.voices.get('ring'),held);
+  player.off('ring');
+  assert.equal(player.tails.size,0);
+  player.createVoice=unwrapped;
   player.configure({voice:'selpe-baglama'});
   player.bar(0,true);
   player.control('sustain',1);

@@ -37,12 +37,12 @@ concurrency:
 
 jobs:
   plan:
-    # The release branch runs the same matrix on push. Do not start a
-    # second matrix for the PR, or rebuild its identical tree on main.
-    if: github.event_name != 'pull_request' || github.head_ref != 'release/desktop-0.1.23'
+    # A release ref can be validated through either a branch push or a PR.
+    # Avoid rebuilding a published tree when the branch is merged into main.
     runs-on: ubuntu-latest
     outputs:
       build: ${{ steps.plan.outputs.build }}
+      publish: ${{ steps.plan.outputs.publish }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -54,13 +54,17 @@ jobs:
         run: |
           set -euo pipefail
           build=true
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
-            tag=desktop-v$(node -p "require('./desktop/package.json').version")
+          publish=false
+          tag=desktop-v$(node -p "require('./desktop/package.json').version")
+          if [[ "$GITHUB_REPOSITORY" == Tihulu/Tihulu-Web-Studio && "$tag" == desktop-v0.1.23 ]]; then
             if gh release view "$tag" --json isDraft --jq '.isDraft' | grep -q '^false$'; then
               published="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .commit.tree.sha)"
-              if [[ "$published" == "$(git rev-parse 'HEAD^{tree}')" ]]; then build=false; fi
+              if [[ "$published" == "$(git rev-parse 'HEAD^{tree}')" && "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then build=false; fi
+            elif [[ "$GITHUB_EVENT_NAME" == push && ( "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/heads/release/desktop-0.1.23 ) ]]; then
+              publish=true
             fi
           fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
           echo "build=$build" >> "$GITHUB_OUTPUT"
   package:
     needs: plan
@@ -171,8 +175,8 @@ jobs:
           "$RUNNER_TEMP/check-editors" "$native/Contents/Frameworks/libMacStudioDeviceEditor.dylib" --verify-mac-studio-editors "$native/Contents/Resources/gesture-player/scale-catalog.mjs"
 
   publish:
-    needs: package
-    if: github.event_name == 'push' && github.ref == 'refs/heads/release/desktop-0.1.23' && github.repository == 'Tihulu/Tihulu-Web-Studio'
+    needs: [plan, package]
+    if: github.event_name == 'push' && needs.plan.outputs.publish == 'true' && github.repository == 'Tihulu/Tihulu-Web-Studio'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -209,7 +213,7 @@ jobs:
         run: |
           set -euo pipefail
           tag=desktop-v0.1.23
-          test "$(gh api "repos/$GH_REPO/git/ref/heads/release/desktop-0.1.23" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
           test "$(gh api "repos/$GH_REPO/contents/desktop/package.json?ref=$GITHUB_SHA" --jq .content | base64 -d | jq -r .version)" = 0.1.23
           revision="$(gh api "repos/$GH_REPO/contents/desktop/scripts/prepare.cjs?ref=$GITHUB_SHA" --jq .content | base64 -d | sed -n "s/^const revision='\([a-f0-9]\{40\}\)';$/\1/p")"
           test "${#revision}" = 40

@@ -74,7 +74,7 @@
   const defaults = {
     trackpad:'keys', mouse:'off', lid:'off', low:70, high:120, invert:false,
     root:60, scale:'major', channel:1, output:'tihulu-virtual-source', input:'', outputBendRange:2,
-    route:'audio', haptic:false, gain:.35, volume:.5, voice:'triangle', musicalHaptics:true
+    route:'audio', haptic:false, gain:.35, volume:.5, voice:'grand-piano', musicalHaptics:true
   };
 
   class SurfacePlayer {
@@ -114,6 +114,7 @@
       if(prev.root!==s.root || !same(this.barSteps,barSteps))this.release('bar',true);
       this.barSteps=barSteps;
       this.settings = s;
+      if (changed(['voice','route'])) this.warm();
       if (changed(['gain'])) this.send({type:'hapticGain',value:clip(s.gain)});
       if (changed(['volume']) && this.master) this.master.gain.setTargetAtTime(clip(s.volume),this.ctx.currentTime,.01);
       if (changed(['haptic','musicalHaptics'])) {
@@ -123,6 +124,12 @@
         }
         this.timer();
       }
+    }
+    warm() {
+      if (!this.ctx?.decodeAudioData || this.settings.route==='midi') return;
+      // Do not block MIDI or interrupt held notes while the next timbre decodes.
+      this.bank?.warmInstrument?.(this.ctx,this.settings.voice)?.catch(()=>{});
+      this.bank?.prepareDrumRoom?.(this.ctx)?.catch(()=>{});
     }
     async unlock() {
       if (typeof AudioContext === 'undefined') return;
@@ -134,6 +141,7 @@
         this.master = ctx.createGain();
         this.master.gain.value = clip(this.settings.volume);
         this.master.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
+        this.warm();
       }
       if (this.ctx.state !== 'running') await this.ctx.resume();
     }
@@ -153,18 +161,41 @@
       const tone=this.settings.voice;
       if (!v.drum && this.createVoice && !['sine','triangle','sawtooth'].includes(tone) && this.bank.isHandTone(tone)) {
         const pitch=this.pitch(v);
-        const voice=v.instrument=this.createVoice(tone,pitch,0);
+        const voice=v.instrument=this.createVoice(tone,pitch,0,v.velocity);
         const [attack,decay,sustain]=voice.model.adsr;
         // Keep the envelope separate from the live expression and wah path.
         // A slide or pressure change must never attack a sustained note again.
         v.osc=voice.osc;
+        // A pluck can finish naturally long before a held finger or MIDI
+        // sustain pedal lifts. Keep ownership and the eventual note-off,
+        // but retire the audio nodes now. Release replaces this handler
+        // with finishTail when the key is lifted before playback ends.
+        if (voice.recorded) v.osc.onended=()=>{
+          v.osc.onended=null;
+          voice.detach();
+          v.filter.disconnect();v.amp.disconnect();
+          v.osc=v.instrument=v.filter=v.amp=null;
+          if(this.interval)this.timer();
+        };
         voice.strike(now,attack,v.velocity,hz(pitch));
         voice.amp.gain.setTargetAtTime(1,now,Math.max(.0001,attack/3));
         voice.amp.gain.setTargetAtTime(sustain,now+attack,Math.max(.0001,decay/3));
         voice.begin(now,v.filter);
         return;
       }
-      if (!v.drum || v.note===36 || [41,43,45,47,48].includes(v.note)) {
+      const take=v.drum && this.bank?.drumTake?.(ctx,v.note,v.velocity/127);
+      if (take) {
+        if (v.note===42 || v.note===44) {
+          for (const other of this.drums) if (other.note===46) {
+            other.amp.gain.cancelScheduledValues(now);
+            other.amp.gain.setTargetAtTime(0,now,.005);
+            other.osc.stop(now+.035);
+          }
+        }
+        v.osc=take.source;
+        v.filter.type='allpass';
+        v.amp.gain.setValueAtTime(.32*take.gain*this.level(v),now);
+      } else if (!v.drum || v.note===36 || [41,43,45,47,48].includes(v.note)) {
         const osc = v.osc = ctx.createOscillator();
         osc.type = v.drum?'sine':(['sine','triangle','sawtooth'].includes(this.settings.voice)?this.settings.voice:'triangle');
         if (!v.drum) {
@@ -192,6 +223,7 @@
       v.osc.start(now);
       if (v.drum) {
         this.drums.add(v);
+        if(take)return; // A recorded hit ends on its own, including its room tail.
         const end=now+([42,44,37].includes(v.note) ? .075 : [49,51,46].includes(v.note) ? .6 : .26);
         v.amp.gain.setValueAtTime(.46*v.velocity/127*this.level(v),now);
         v.amp.gain.exponentialRampToValueAtTime(.0001,end);

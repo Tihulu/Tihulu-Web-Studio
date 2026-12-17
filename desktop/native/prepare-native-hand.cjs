@@ -66,6 +66,12 @@ async function bundleHand(source, output) {
       }
     }]
   });
+  // The paired Air Drums and pen-camera shells request /gesture/drums.mjs
+  // directly. Its dependencies need to use the same local sample loader.
+  await build({
+    entryPoints:[path.join(source,'drums.mjs')],
+    outfile:path.join(output,'drums.mjs'),bundle:true,format:'esm',target:'safari16'
+  });
   // This older Swift server only exposes an allowlist of resource URLs.
   // The voice library and free assignment editor must travel inside player.mjs.
   const bundle = Object.values(result.metafile.outputs)[0];
