@@ -72,6 +72,7 @@ test('validates channel messages, haptic limits, routes and command fields befor
   const tone = {type:'hapticTone',owner:'player-1',notes:[69,72.25],velocity:100,gain:1,kind:'note'};
   const commands = [
     ...['start','stop','panic','rescan','heartbeat','status'].map(type=>({type})),
+    ...[true,false].map(enabled=>({type:'clickGuard',enabled})),
     ...['','-24','tihulu-haptic-in'].map(port=>({type:'midiInput',port})),
     midi, {...midi,port:'125',bytes:[0xc7,19]}, {...midi,bytes:[0xdf,45]}, {...midi,bytes:[0xe0,0,64]},
     {type:'hapticGain',value:0.35},{type:'haptic',pattern:'levelChange'},tone,
@@ -80,6 +81,8 @@ test('validates channel messages, haptic limits, routes and command fields befor
   for (const command of commands) assert.equal(host.send(command), true, JSON.stringify(command));
   for (const bad of [
     null, [], 0, {type:'shutdown'}, {type:'start',extra:true}, {type:'midiInput',port:'2147483648'},
+    {type:'clickGuard'}, {type:'clickGuard',enabled:1}, {type:'clickGuard',enabled:'false'},
+    {type:'clickGuard',enabled:true,background:true}, {type:'clickGuard',enabled:true,mask:1},
     {...midi,port:'tihulu-haptic-in'}, {...midi,port:123}, {...midi,bytes:[0x7f,60,127]},
     {...midi,bytes:[0xf0,60,127]}, {...midi,bytes:[0x90,60]}, {...midi,bytes:[0xc0,60,1]},
     {...midi,bytes:[0x90,60,128]}, {...midi,bytes:[0x90,60.1,1]}, {type:'hapticGain',value:Infinity},

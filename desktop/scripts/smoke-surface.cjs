@@ -172,7 +172,15 @@ setTimeout(()=>{console.error('Surface test timed out');app.exit(1);},50000).unr
     choose('outputBendRange','12');
     assert(JSON.parse(localStorage.getItem('tihulu.surface.v1')).outputBendRange===12,'Bend range was not saved');
     $('helpMouse').click();
+    assert($('device').textContent==='Magic Mouse' && $('role').value==='pitch','Opening a monitor changed the mouse role');
+    choose('role','helper');
     assert($('role').value==='helper'&&!$('axes').hidden,'XY helper');
+    tab('map');
+    const maps=[...document.querySelectorAll('.map-role')];
+    assert(maps.length===2 && maps[0].value==='glide' && maps[1].value==='helper','Mini Map should mirror both devices');
+    assert($('guard').disabled && $('guard').getAttribute('aria-pressed')==='false','Click guard must be inactive');
+    tab('midi');$('helpPad').click();
+    assert($('role').value==='glide' && $('device').textContent==='Trackpad','Opening a monitor changed the trackpad role');
     tab('trackpad');assert($('role').value==='glide','Trackpad state lost');
     assert($('tip').textContent.includes('±12'),'Incorrect sensitivity in trackpad instructions');
     $('test').click();
@@ -238,6 +246,6 @@ setTimeout(()=>{console.error('Surface test timed out');app.exit(1);},50000).unr
   }
   assert.deepEqual(errors,[]);
   await run(home,"window.studio.close('mac')");
-  console.log('Electron Mac instruments, CoreMIDI ports, audio, six views, dictation, lyric cues, EN/TR/DE passed.');
+  console.log('Electron Mac instruments, CoreMIDI ports, audio, seven views, dictation, lyric cues, EN/TR/DE passed.');
   app.quit();
 })().catch(error=>{console.error(error,errors);app.exit(1);});

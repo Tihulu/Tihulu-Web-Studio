@@ -69,7 +69,7 @@ xcrun --sdk macosx clang -std=c11 -Wall -Wextra -Werror "$here/test-surface-inpu
 "$tmp/input-test"
 xcrun --sdk macosx clang -O2 -fobjc-arc -fblocks -mmacosx-version-min=13.0 -Wall -Wextra \
   -Wno-unused-parameter -Wno-deprecated-declarations -Werror=implicit-function-declaration \
-  -I"$bridge" -framework AppKit -framework CoreGraphics -framework IOKit -framework CoreMIDI \
+  -I"$bridge" -framework AppKit -framework ApplicationServices -framework CoreGraphics -framework IOKit -framework CoreMIDI \
   "$here/SurfaceHost.m" "$here/SurfaceHardware.m" "$tmp/MIDI.m" -o "$exe"
 codesign --force --sign - "$exe"
 codesign --force --sign - "$app"
@@ -100,5 +100,5 @@ PY
 compiler=(xcrun --sdk macosx clang -O2 -fobjc-arc -fblocks -mmacosx-version-min=13.0
   -Wno-deprecated-declarations -I"$bridge" -framework AppKit -framework CoreMIDI)
 "${compiler[@]}" "$here/test-surface-midi.m" -o "$tmp/peer"
-"${compiler[@]}" -DTEST_HARDWARE "$here/test-surface-midi.m" "$here/SurfaceHost.m" "$tmp/MIDI.m" -o "$tmp/test-host"
+"${compiler[@]}" -framework ApplicationServices -framework CoreGraphics -DTEST_HARDWARE "$here/test-surface-midi.m" "$here/SurfaceHost.m" "$tmp/MIDI.m" -o "$tmp/test-host"
 python3 "$here/test-surface-midi.py" "$exe" "$tmp/test-host" "$tmp/peer"

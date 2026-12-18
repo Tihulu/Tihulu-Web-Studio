@@ -2,7 +2,7 @@
 
 Play the six Tihulu instruments together on macOS, Windows or Linux. Open Gamepad Studio, Hand Studio, Air Drums, Scale Piano or Pocket Studio in separate windows, or use Performance Studio for an embedded stage. The application bundles the instruments, camera tracking model and synthesis code. The companion phone browser opens the public Pocket Studio.
 
-## Download 0.1.23
+## Stable download 0.1.23
 
 [Download a package and verify its SHA-256 digest](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.23). The Mac builds have an ad hoc signature and have not been notarized. Choose Apple Silicon or Intel according to your Mac. Windows uses an unsigned portable application. On Linux, make the AppImage executable before you open it.
 
@@ -90,7 +90,28 @@ The paired phone player in the Mac hardware module uses the same Air Stick detec
 
 ## Mac hardware and dictation
 
-Choose **Mac instruments** in the launcher. Desktop Studio 0.1.16 opens six views inside one Electron window. No separate installation is required.
+In the 0.1.24 preview, choose **Mac instruments** to open **Mini Map**. Both surfaces, the lid and the Touch Bar share one Electron window. No separate companion is required.
+
+### Mini Map
+
+Set each surface to an instrument, MIDI Helper, a single control, or Off. Click a device name to edit its range and tuning. The maps display the physical contacts, played pitches and control values. **Float on top** reduces the same window to a monitor. Keep it focused to play. **Expand** restores its size and pin state.
+
+| Setup | Trackpad | Magic Mouse | Lid | Touch Bar |
+| --- | --- | --- | --- | --- |
+| Trackpad lead | Scale glide | Bend and vibrato | Sustain | Knobs |
+| Mouse lead | Filter and wah | Fretless | Expression | Keys |
+| Drums and melody | Drum pads | Fretted | Sustain | MIDI Helper |
+| Two instruments | Fretted | Scale glide | Expression | Knobs |
+| Two helpers | Bend and vibrato | Filter and wah | Expression | Keys |
+| Touch Bar solo | Off | Off | Sustain | Keys |
+
+**Swap roles** exchanges the two surfaces’ assignments. Each surface keeps its own tuning, range, drum kit and response settings. **Save roles** stores assignments, contact targets, lid target, Touch Bar mode and the simultaneous-play switch on this Mac. The map never arms hardware, activates the click lock or changes MIDI ports when recalling a preset. The Touch Bar has its own detailed layout presets. All six factory setups allow simultaneous play when viewing that panel.
+
+**Feel notes** enables the compatible trackpad actuator. Under **MIDI & haptics**, choose any combination of Trackpad, Magic Mouse, Touch Bar and MIDI In as vibration sources. For example, leave only MIDI In selected to feel a DAW return without a second pulse from local notes. **Test vibration** checks the actuator independently. For a live lid sensor, use the two buttons to capture the minimum and maximum angles. Sustain has a small dead band to avoid toggling when the lid is still.
+
+**Block clicks** is off at every start. While hardware is live and the window is focused, it can pause left and right clicks on **all pointing devices**, including a separate mouse. Movement, scrolling, keyboard input and raw musical touches remain available. Enable Accessibility only if you want this option. If macOS asks, grant access in System Settings → Privacy & Security → Accessibility, return to the panel, start hardware again and retry. Press **⌘⇧L** to restore clicks while playing or **Esc** to stop. Changing windows restores clicks even with background MIDI on. The guard also releases on a rescan, lost heartbeat or shutdown.
+
+### Instrument settings
 
 1. Select **Start hardware**. The trackpad and Magic Mouse display real contacts. Touch the physical surface without clicking. Each contact has its own note, position, size and upward vibrato gesture. Use **Rescan** after reconnecting a device. **Waiting for touch** means a route exists but has yet to deliver a finger. **Live** requires actual data. If the native trackpad never responds, try **Range, tuning & touch → Touch input → AppKit** with the pointer inside the focused window. AppKit reports coordinates only. It cannot enable a missing actuator.
 2. Each device has its own root, range, Pocket scale and per-degree cent adjustments. **Fretted** snaps to each tuned note. **Scale glide** moves continuously between those exact pitches. **Fretless** maps X across the full range. An upward slide controls vibrato from each finger’s own starting point. Contact area can set note velocity, expression or sustain. The 3×3, 4×4 and 5×5 kits have editable note assignments on MIDI channel 10.

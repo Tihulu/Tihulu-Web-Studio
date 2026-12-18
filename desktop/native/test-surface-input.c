@@ -67,12 +67,27 @@ static void checkFingers(void) {
     sample(data,3,3,.1f,.1f,NAN);
     assert(TIReadContact(data,1,0,&p) && !p.hasSize);
 }
+static void checkClickGuard(void) {
+    bool left=false,right=false;
+    assert(TIButtonFilter(&left,TI_BUTTON_DRAG)==TI_PASS);
+    assert(TIButtonFilter(&left,TI_BUTTON_UP)==TI_PASS);
+    assert(TIButtonFilter(&left,TI_BUTTON_DOWN)==TI_SUPPRESS);
+    assert(TIButtonFilter(&right,TI_BUTTON_UP)==TI_PASS);
+    assert(TIButtonFilter(&right,TI_BUTTON_DOWN)==TI_SUPPRESS);
+    assert(TIButtonFilter(&left,TI_BUTTON_DRAG)==TI_MOVE);
+    assert(TIButtonFilter(&left,TI_BUTTON_UP)==TI_SUPPRESS);
+    assert(TIButtonFilter(&left,TI_BUTTON_UP)==TI_PASS);
+    assert(TIButtonFilter(&right,TI_BUTTON_DRAG)==TI_MOVE);
+    assert(TIButtonFilter(&right,TI_BUTTON_UP)==TI_SUPPRESS);
+    assert(!left && !right);
+}
 int main(void) {
+    checkClickGuard();
     checkInventory();
     checkFingers();
     const uint8_t report[]={1,124,0};
     assert(TIReadLid(report,3)==124 && TIReadLid(report,2)==-1);
     assert(TIReadLid((uint8_t[]){1,255,255},3)==-1);
-    puts("Actuator-first inventory, duplicate isolation, two-finger coordinates, area, liftoff and hinge decoding passed.");
+    puts("Click filtering, actuator-first inventory, duplicate isolation, two-finger coordinates, area, liftoff and hinge decoding passed.");
     return 0;
 }

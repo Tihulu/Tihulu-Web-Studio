@@ -89,6 +89,137 @@ const noteOns=messages=>messages.filter(([s])=>(s&0xf0)===144);
 const noteOffs=messages=>messages.filter(([s])=>(s&0xf0)===128);
 const bendAt=(messages,channel)=>messages.filter(([s])=>s===224+channel).map(([,lsb,msb])=>lsb+(msb<<7));
 const ccAt=(messages,channel,number)=>messages.filter(([s,n])=>s===176+channel && n===number).map(m=>m[2]);
+test('both Helpers keep a lead finger by device and hand shared axes back after lift or loss',()=>{
+  const helper={role:'helper',xTarget:'pitch',yTarget:'expression'};
+  const {player,midi,incoming}=setup({profiles:{trackpad:helper,mouse:helper}});
+  const pad=finger(7,.25,.25),second=finger(3,1,.75),mouse=finger(7,.75,.5);
+  incoming(144,60,90);
+  const held=player.voices.get('midi:0:60');
+  player.contacts('trackpad',[pad,second]);
+  player.contacts('trackpad',[second,pad]);
+  assert.equal(player.pitch(held),59);
+  assert.equal(player.level(held),.75);
+  player.contacts('mouse',[mouse]);
+  player.contacts('trackpad',[second,{...pad,x:.251,y:.252}]);
+  assert.equal(player.pitch(held),61);
+  assert.equal(player.level(held),.5);
+  player.contacts('trackpad',[second,{...pad,x:.125}]);
+  assert.equal(player.pitch(held),58.5);
+  assert.equal(player.level(held),.5,'an X move must not reclaim a resting Y');
+  player.contacts('trackpad',[second]);
+  assert.equal(player.pitch(held),62);
+  assert.equal(player.level(held),.25);
+  player.event({type:'devices',trackpad:false,mouse:true});
+  assert.equal(player.pitch(held),61);
+  assert.equal(player.level(held),.5);
+  player.contacts('mouse',[]);
+  assert.deepEqual(bendAt(midi(),0),[4096,12288,2048,16383,12288,8192]);
+  assert.deepEqual(ccAt(midi(),0,11),[95,64,32,64,127]);
+  assert.equal(player.owners.size,0);
+  assert.equal(noteOns(midi()).length,0);
+  player.panic();
+});
+
+test('instrument, Helper, Touch Bar, lid and incoming notes share sustain until the last owner lifts',()=>{
+  for(const [instrument,helper] of [['trackpad','mouse'],['mouse','trackpad']]) {
+    const profiles={
+      [instrument]:{role:'glide',pitches:[60.25,66.5]},
+      [helper]:{role:'helper',xTarget:'pitch',yTarget:'expression',areaTarget:'sustain'}
+    };
+    const {player,incoming,midi,tone}=setup({profiles,lid:'sustain',outputBendRange:12});
+    const {StripControls}=require('./controllers.js');
+    const strip=new StripControls({onValue:(...args)=>player.control(...args)});
+    player.contacts(instrument,[finger(4,0)]);
+    player.bar(1,true);
+    incoming(145,64,88);
+    player.contacts(helper,[finger(4,.75,.25,.8)]);
+    const voice=player.voices.get(instrument+':4');
+    checkWirePitch(midi(),voice,61.25,12);
+    assert.equal(player.pitch(player.voices.get('bar:1')),63);
+    assert.equal(player.level(player.voices.get('midi:1:64')),.75);
+    strip.touch(3,'pedal');strip.end('pedal');
+    player.event({type:'lid',degrees:112});
+    player.contacts(instrument,[]);
+    player.bar(1,false);
+    incoming(129,64,0);
+    player.release(helper);
+    strip.clear();
+    assert.equal(player.voices.size,3);
+    assert.deepEqual(ccAt(midi(),0,64),[127]);
+    player.event({type:'devices',lid:false});
+    assert.equal(player.voices.size,0);
+    assert.equal(player.members.size,0);
+    assert.equal(player.owners.size,0);
+    assert.deepEqual(ccAt(midi(),0,64),[127,0]);
+    assert.deepEqual(ccAt(midi(),voice.ch,64),[127,0]);
+    assert.equal(noteOns(midi()).length,2);
+    assert.equal(noteOffs(midi()).length,2);
+    assert.equal(tone().filter(t=>t.notes.length===0).length,3);
+  }
+});
+
+test('manual pedal survives missing sensor reports and hands off without chatter around the midpoint',()=>{
+  for(const invert of [true,false]){
+    const {player,midi}=setup({lid:'sustain',low:80,high:110,invert});
+    const sample=offset=>player.event({type:'lid',degrees:95+(invert?-offset:offset)});
+    player.pedal(1);
+    player.bar(0,true);player.bar(0,false);
+    player.event({type:'devices',lid:false,mouse:true});
+    player.event({type:'devices',lid:false,trackpad:true});
+    for (const offset of [2,0,-1,0,1,-1])sample(offset);
+    assert.equal(player.voices.size,1);
+    assert.deepEqual(ccAt(midi(),0,64),[127]);
+    sample(-2);sample(-1);
+    assert.equal(player.voices.size,0);
+    sample(0);
+    player.event({type:'devices',lid:false});
+    assert.deepEqual(ccAt(midi(),0,64),[127,0,127,0]);
+    player.pedal(1);
+    player.configure({lid:'expression'});
+    assert.equal(player.controls.sustain,0);
+    player.pedal(.25);
+    player.panic();
+    assert.equal(player.owners.size,0);
+    assert.deepEqual(ccAt(midi(),0,11),[32,127]);
+  }
+});
+
+test('per-source haptics change held motor voices independently without MIDI retriggers',()=>{
+  const hapticSources={trackpad:true,mouse:true,bar:true,midi:false};
+  const {player,incoming,midi,tone}=setup({hapticSources,mouse:'keys'});
+  player.contacts('trackpad',[finger(1,0)]);
+  player.contacts('mouse',[finger(1,1)]);
+  player.bar(1,true);
+  incoming(145,67,80);
+  assert.deepEqual(tone().map(t=>t.owner),['trackpad:1','mouse:1','bar:1']);
+  hapticSources.mouse=false;
+  hapticSources.midi=true;
+  player.configure({hapticSources});
+  assert.deepEqual(tone().slice(3).map(t=>[t.owner,t.notes]),[['mouse:1',[]],['midi:1:67',[67]]]);
+  player.control('pitch',.75);
+  assert.deepEqual(tone().slice(5).map(t=>t.owner),['trackpad:1','bar:1','midi:1:67']);
+  player.configure({hapticSources:{bar:false,trackpad:false}});
+  assert.equal(player.voices.size,4);
+  assert.equal(noteOns(midi()).length,3);
+  assert.equal(noteOffs(midi()).length,0);
+  player.configure({haptic:false});
+  player.configure({haptic:true});
+  assert.deepEqual(tone().slice(-2).map(t=>[t.owner,t.notes]),[['midi:1:67',[]],['midi:1:67',[68]]]);
+  player.panic();
+  assert.deepEqual(tone().at(-1).notes,[]);
+  assert.equal(noteOffs(midi()).length,3);
+});
+
+test('source mutes also gate drum attacks and pulse-only devices',()=>{
+  for(const musicalHaptics of [true,false]){
+    const {player,log,midi}=setup({trackpad:'drums',mouse:'drums',musicalHaptics,hapticSources:{mouse:false}});
+    for(const id of ['mouse','trackpad'])player.contacts(id,[finger(1,id==='mouse'?0:1)]);
+    assert.equal(log.filter(e=>e.type===(musicalHaptics?'hapticTone':'haptic')).length,1);
+    assert.equal(noteOns(midi()).length,2);
+    player.panic();
+  }
+});
+
 test('microtonal frets retain exact pitches across concurrent surfaces, remaps, and the Touch Bar',()=>{
   const steps=[0,12*5/53,12*13/53,12*17/53,12*22/53];
   const trackpad={role:'keys',root:57,steps,low:57,high:69};

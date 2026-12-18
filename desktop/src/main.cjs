@@ -21,7 +21,7 @@ const studioURL=url=>{try {const u=new URL(url);return u.protocol==='tihulu:' &&
 const cameraWindows=new Map([[origin+'/'+paths.hand,'hand'],[origin+'/camera/index.html','hand'],[origin+'/'+paths.drums,'drums']]);
 protocol.registerSchemesAsPrivileged([{scheme:'tihulu',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true,codeCache:true}}]);
 if(process.platform==='linux')app.commandLine.appendSwitch('enable-features','WebBluetooth');
-const mac=registerPanel({app,ipcMain,TouchBar,trusted,windowFor:()=>wins.get('mac')});
+const mac=registerPanel({app,ipcMain,TouchBar,screen,trusted,windowFor:()=>wins.get('mac')});
 const dawPairing=createDawPairing({app,shell});
 let prefs,settingsPath,quitting=false;
 

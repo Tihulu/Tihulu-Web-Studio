@@ -12,6 +12,7 @@
   const hz = pitch => 440 * Math.pow(2,(pitch-69)/12);
   const bound = (n,min,max,fallback) => Number.isFinite(n) ? Math.max(min,Math.min(max,n)) : fallback;
   const surfaces = ['trackpad','mouse'];
+  const hapticSources = [...surfaces,'bar','midi'];
   const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
   // Convert semitones to a 14-bit wire value once, after combining the
   // tuned note, the helper displacement and the individual vibrato.
@@ -74,7 +75,8 @@
   const defaults = {
     trackpad:'keys', mouse:'off', lid:'off', low:70, high:120, invert:false,
     root:60, scale:'major', channel:1, output:'tihulu-virtual-source', input:'', outputBendRange:2,
-    route:'audio', haptic:false, gain:.35, volume:.5, voice:'grand-piano', musicalHaptics:true
+    route:'audio', haptic:false, gain:.35, volume:.5, voice:'grand-piano', musicalHaptics:true,
+    hapticSources:Object.fromEntries(hapticSources.map(id=>[id,true]))
   };
 
   class SurfacePlayer {
@@ -93,11 +95,18 @@
       this.drumLevel = 127;
       this.profiles = Object.fromEntries(surfaces.map(source=>[source,profile(this.settings,source)]));
       this.fingers = new Map();
+      this.helperLead = new Map();
+      this.manualPedal = false;
       this.barSteps = scales.major;
     }
     layout(source) { return this.profiles[source]?.pitches.slice() ?? []; }
     configure(next) {
       const prev = this.settings, s = {...prev,...next};
+      // The panel edits one shared settings object. Keep a snapshot so
+      // enabling or muting a single source can update its held tones.
+      s.hapticSources={...prev.hapticSources};
+      for(const id of hapticSources)if(typeof next?.hapticSources?.[id]==='boolean')
+        s.hapticSources[id]=next.hapticSources[id];
       if (s.outputBendRange!==12) s.outputBendRange=2;
       const changed = names => names.some(k=>prev[k]!==s[k]);
       if (changed(['channel','input','output','route']) ||
@@ -117,8 +126,10 @@
       if (changed(['voice','route'])) this.warm();
       if (changed(['gain'])) this.send({type:'hapticGain',value:clip(s.gain)});
       if (changed(['volume']) && this.master) this.master.gain.setTargetAtTime(clip(s.volume),this.ctx.currentTime,.01);
-      if (changed(['haptic','musicalHaptics'])) {
+      const motorChanged=changed(['haptic','musicalHaptics']);
+      if (motorChanged || hapticSources.some(id=>s.hapticSources[id]!==prev.hapticSources[id])) {
         for (const v of this.voices.values()) {
+          if(!motorChanged && s.hapticSources[v.source]===prev.hapticSources[v.source])continue;
           this.unfeel(v);
           if (!v.drum && s.haptic) this.feel(v);
         }
@@ -265,7 +276,7 @@
     }
     feel(v,attack=false) {
       const s=this.settings;
-      if (!s.haptic || (v.drum && !attack)) return;
+      if (!s.haptic || s.hapticSources[v.source]===false || (v.drum && !attack)) return;
       if (!s.musicalHaptics) {
         if (attack && s.gain>0) this.send({type:'haptic',pattern:'generic'});
         return;
@@ -443,6 +454,8 @@
     }
     release(source,force=false) {
       this.fingers.delete(source);
+      this.helperLead.delete(source);
+      if(source==='lid')this.manualPedal=false;
       for (const v of this.voices.values()) if(v.source===source) this.off(v.key,force);
       if(this.drumAreas.delete(source))this.drumExpression();
       for (const [kind,owners] of this.owners) if(owners.has(source)) this.control(kind,null,source);
@@ -474,7 +487,15 @@
       if(typeof kind==='string' && kind.startsWith('cc:'))return this.assignCC(kind,unit,source);
       if (!Object.hasOwn(neutral,kind)) return;
       const owners=this.owners.get(kind) || new Map();
-      if (Number.isFinite(unit) && owners.get(source)===clip(unit))return;
+      if (Number.isFinite(unit) && owners.has(source)) {
+        const previous=owners.get(source);
+        if(previous===clip(unit))return;
+        // A resting finger should not steal a shared axis from the
+        // other surface or a Touch Bar slider on every noisy sample.
+        // Only a displaced owner waits for 1 cent or one CC step.
+        if(surfaces.includes(source) && kind!=='sustain' && previous!==this.controls[kind] &&
+           Math.abs(previous-clip(unit))+Number.EPSILON<(kind==='pitch' ? .0025 : 1/127))return;
+      }
       owners.delete(source);
       if(Number.isFinite(unit)) owners.set(source,clip(unit));
       if(owners.size) this.owners.set(kind,owners); else this.owners.delete(kind);
@@ -503,19 +524,38 @@
       }
       if(kind==='mod')this.timer();
     }
-    pedal(unit) { this.control(this.settings.lid,unit,'lid'); }
+    pedal(unit,fromSensor=false) {
+      const s=this.settings;
+      // The manual slider and the sensor share one owner. On handoff
+      // there must be no intermediate pedal-up cancelling held notes.
+      this.manualPedal=!fromSensor && Number.isFinite(unit);
+      if(fromSensor && s.lid==='sustain') {
+        const held=this.owners.get('sustain')?.get('lid')>=.5;
+        // Allow a one-degree wobble around the calibrated midpoint.
+        const margin=Math.min(.25,1.5/(s.high-s.low));
+        unit=Number(unit>=(held ? .5-margin : .5));
+      }
+      this.control(s.lid,unit,'lid');
+    }
     contacts(source,points) {
       if(!surfaces.includes(source) || !Array.isArray(points))return;
       const p=this.profiles[source], role=p.role;
       const valid=points.filter(q=>Number.isFinite(q?.x) && Number.isFinite(q.y) && Number.isInteger(q.id));
       if(!valid.length || role==='off'){this.release(source);return;}
-      const first=valid[0], helper=role==='helper' || Object.hasOwn(neutral,role);
+      const helper=role==='helper' || Object.hasOwn(neutral,role);
       const maximum=valid.reduce((max,q)=>Math.max(max,areaFor(p,q)??-1),-1);
       const mapped=new Map();
-      if(role==='helper') {
-        mapped.set(p.xTarget,clip(first.x));
-        mapped.set(p.yTarget,1-clip(first.y));
-      } else if(helper)mapped.set(role,role==='sustain'?1:role==='pitch'?clip(first.x):1-clip(first.y));
+      if(helper) {
+        // Native contact order may change between frames. Follow the
+        // original finger until it lifts, independently on each device.
+        const id=this.helperLead.get(source);
+        const first=valid.find(q=>q.id===id)??valid[0];
+        this.helperLead.set(source,first.id);
+        if(role==='helper'){
+          mapped.set(p.xTarget,clip(first.x));
+          mapped.set(p.yTarget,1-clip(first.y));
+        }else mapped.set(role,role==='sustain'?1:role==='pitch'?clip(first.x):1-clip(first.y));
+      }
       if(p.areaTarget==='sustain') {
         // Small variations near the threshold must not chatter CC64.
         const held=this.owners.get('sustain')?.get(source)>=.5;
@@ -593,11 +633,11 @@
         case 'lid':
           if(Number.isFinite(e.degrees) && s.high>s.low) {
             const unit=clip((e.degrees-s.low)/(s.high-s.low));
-            this.pedal(s.invert?1-unit:unit);
+            this.pedal(s.invert?1-unit:unit,true);
           }
           break;
         case 'devices':
-          if(e.lid===false)this.release('lid');
+          if(e.lid===false && !this.manualPedal)this.release('lid');
           for(const source of surfaces)if(e[source]===false)this.release(source,true);
           break;
         case 'inputReset':this.panic();break;
@@ -624,6 +664,8 @@
     }
     releaseSurfaces() {
       this.fingers.clear();
+      this.helperLead.clear();
+      this.manualPedal=false;
       clearTimeout(this.testTimer);clearTimeout(this.motorTimer);
       if (this.motorTimer) {
         this.send({type:'hapticTone',owner:'preview',notes:[]});

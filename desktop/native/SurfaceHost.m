@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// One private stdio session. No window, pointer interception, or network listener.
+// One private stdio session. No window or network listener.
 #import "Bridge.h"
+#import "SurfaceInput.h"
+#import <ApplicationServices/ApplicationServices.h>
 #import <CoreMIDI/CoreMIDI.h>
 #import <mach-o/dyld.h>
 #include <errno.h>
@@ -27,7 +29,12 @@ NSString *SurfaceFrameworks(void) {
 - (void)command:(NSDictionary *)message;
 - (void)shutdown;
 - (BOOL)shutdownComplete;
+- (CGEventRef)filter:(CGEventRef)event type:(CGEventType)type;
 @end
+
+static CGEventRef filterClick(CGEventTapProxy proxy,CGEventType type,CGEventRef event,void *context) {
+    return [(__bridge SurfaceHost *)context filter:event type:type];
+}
 
 @implementation SurfaceHost {
     StudioHardware *_hardware;
@@ -36,6 +43,11 @@ NSString *SurfaceFrameworks(void) {
     BOOL _active, _exiting, _shutdownComplete;
     NSTimeInterval _lastBeat;
     NSTimer *_watchdog;
+    NSRunningApplication *_desktop;
+    CFMachPortRef _tap;
+    CFRunLoopSourceRef _tapSource;
+    BOOL _clickGuard;
+    bool _left,_right;
 }
 - (void)emit:(NSDictionary *)event {
     if (_exiting) return;
@@ -59,13 +71,90 @@ NSString *SurfaceFrameworks(void) {
         p+=n; left-=(NSUInteger)n;
     }
 }
+// A session tap cannot reliably identify the originating mouse. Guard the
+// two standard buttons only. No keyboard, scroll or movement subscription.
+// The tap, commands, watchdog and cleanup all run on the helper's main loop.
+- (void)reportGuard:(NSString *)reason {
+    [self emit:@{@"type":@"clickGuard",@"enabled":@(_clickGuard),@"reason":reason}];
+}
+- (void)releaseGuard:(NSString *)reason {
+    _clickGuard=NO;
+    _left=_right=false;
+    if (_tap) CGEventTapEnable(_tap,false);
+    if (_tapSource) {
+        CFRunLoopSourceInvalidate(_tapSource);
+        CFRelease(_tapSource); _tapSource=NULL;
+    }
+    if (_tap) { CFMachPortInvalidate(_tap); CFRelease(_tap); _tap=NULL; }
+    _desktop=nil;
+    [self reportGuard:reason];
+}
+- (NSString *)guardFailure {
+    if (!_active || _exiting) return @"inactive";
+    if (NSProcessInfo.processInfo.systemUptime-_lastBeat>=4.0) return @"timeout";
+#ifndef TEST_HARDWARE
+    // Electron also checks the specific BrowserWindow. Independently let go
+    // on an app switch, even if a background MIDI session keeps sending beats.
+    if (!_desktop.active || _desktop.processIdentifier!=getppid()) return @"focus";
+#endif
+    return nil;
+}
+- (void)enableGuard {
+    if (!_active) { [self releaseGuard:@"inactive"]; return; }
+#ifndef TEST_HARDWARE
+    _desktop=[NSRunningApplication runningApplicationWithProcessIdentifier:getppid()];
+#endif
+    NSString *failure=[self guardFailure];
+    if (failure) { [self releaseGuard:failure]; return; }
+    if (_clickGuard) { [self reportGuard:@"on"]; return; }
+#ifndef TEST_HARDWARE
+    // This is the only permission request. Starting musical input never asks.
+    NSDictionary *options=@{(__bridge NSString *)kAXTrustedCheckOptionPrompt:@YES};
+    if (!AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options)) {
+        [self releaseGuard:@"permission"]; return;
+    }
+    CGEventMask mask=CGEventMaskBit(kCGEventLeftMouseDown)|CGEventMaskBit(kCGEventLeftMouseUp)|
+        CGEventMaskBit(kCGEventRightMouseDown)|CGEventMaskBit(kCGEventRightMouseUp)|
+        CGEventMaskBit(kCGEventLeftMouseDragged)|CGEventMaskBit(kCGEventRightMouseDragged);
+    _tap=CGEventTapCreate(kCGSessionEventTap,kCGHeadInsertEventTap,kCGEventTapOptionDefault,
+                          mask,filterClick,(__bridge void *)self);
+    if (_tap) _tapSource=CFMachPortCreateRunLoopSource(kCFAllocatorDefault,_tap,0);
+    if (!_tapSource) { [self releaseGuard:@"unavailable"]; return; }
+    CFRunLoopAddSource(CFRunLoopGetMain(),_tapSource,kCFRunLoopCommonModes);
+    CGEventTapEnable(_tap,true);
+    if (!CGEventTapIsEnabled(_tap)) { [self releaseGuard:@"unavailable"]; return; }
+#endif
+    _clickGuard=YES;
+    [self reportGuard:@"on"];
+}
+- (CGEventRef)filter:(CGEventRef)event type:(CGEventType)type {
+    if (!_clickGuard) return event;
+    NSString *failure=[self guardFailure];
+    if (type==kCGEventTapDisabledByTimeout) failure=@"timeout";
+    if (type==kCGEventTapDisabledByUserInput) failure=@"off";
+    if (failure) { [self releaseGuard:failure]; return event; }
+    TIButtonAction action;
+    switch (type) {
+        case kCGEventLeftMouseDown: action=TIButtonFilter(&_left,TI_BUTTON_DOWN); break;
+        case kCGEventLeftMouseDragged: action=TIButtonFilter(&_left,TI_BUTTON_DRAG); break;
+        case kCGEventLeftMouseUp: action=TIButtonFilter(&_left,TI_BUTTON_UP); break;
+        case kCGEventRightMouseDown: action=TIButtonFilter(&_right,TI_BUTTON_DOWN); break;
+        case kCGEventRightMouseDragged: action=TIButtonFilter(&_right,TI_BUTTON_DRAG); break;
+        case kCGEventRightMouseUp: action=TIButtonFilter(&_right,TI_BUTTON_UP); break;
+        default: return event;
+    }
+    if (action==TI_MOVE) CGEventSetType(event,kCGEventMouseMoved);
+    return action==TI_SUPPRESS ? NULL : event;
+}
 - (void)report {
     [self emit:_hardware.devices];
     [_midi publishPorts];
+    [self reportGuard:_clickGuard?@"on":@"off"];
     [self emit:@{@"type":@"capture",@"active":@(_active)}];
 }
 - (void)stop {
     _active=NO;
+    if (_clickGuard) [self releaseGuard:@"off"];
     [_midi selectInput:@""];
     [_midi panic];
     [_hardware mute];
@@ -88,9 +177,15 @@ NSString *SurfaceFrameworks(void) {
     _midi=[[StudioMIDI alloc] initWithEvents:events];
     _watchdog=[NSTimer scheduledTimerWithTimeInterval:0.20 repeats:YES block:^(NSTimer *timer){
         SurfaceHost *host=weak;
-        if (host && host->_active && NSProcessInfo.processInfo.systemUptime-host->_lastBeat>=4.0) {
+        if (!host || !host->_active) return;
+        if (NSProcessInfo.processInfo.systemUptime-host->_lastBeat>=4.0) {
+            if (host->_clickGuard) [host releaseGuard:@"timeout"];
             [host stop];
             [host emit:@{@"type":@"status",@"message":@"Hardware stopped after losing the desktop heartbeat."}];
+        } else if (host->_clickGuard) {
+            NSString *failure=[host guardFailure];
+            if (!failure && host->_tap && !CGEventTapIsEnabled(host->_tap)) failure=@"unavailable";
+            if (failure) [host releaseGuard:failure];
         }
     }];
     [self emit:@{@"type":@"ready",@"mixer":@(NSClassFromString(@"TihuluMacStudioHapticMixer") != Nil)}];
@@ -103,7 +198,16 @@ NSString *SurfaceFrameworks(void) {
     if ([type isEqual:@"heartbeat"]) { _lastBeat=NSProcessInfo.processInfo.systemUptime; return; }
     if ([type isEqual:@"status"]) { [self report]; return; }
     if ([type isEqual:@"stop"]) { [self stop]; return; }
-    if ([type isEqual:@"panic"]) { [_hardware mute]; [_midi panic]; return; }
+    if ([type isEqual:@"clickGuard"]) {
+        id value=message[@"enabled"];
+        if (message.count==2 && value==(__bridge id)kCFBooleanTrue) [self enableGuard];
+        else [self releaseGuard:@"off"];
+        return;
+    }
+    if ([type isEqual:@"panic"]) {
+        if (_clickGuard) [self releaseGuard:@"off"];
+        [_hardware mute]; [_midi panic]; return;
+    }
     if ([type isEqual:@"start"]) {
         if (!_active) {
             _active=YES;
@@ -130,6 +234,7 @@ NSString *SurfaceFrameworks(void) {
     }
     if (!_active) return;
     if ([type isEqual:@"rescan"]) {
+        if (_clickGuard) [self releaseGuard:@"off"];
         [_hardware mute];
         [_hardware stop];
         [_hardware start];
