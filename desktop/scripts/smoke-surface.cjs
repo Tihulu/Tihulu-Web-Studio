@@ -238,6 +238,6 @@ setTimeout(()=>{console.error('Surface test timed out');app.exit(1);},50000).unr
   }
   assert.deepEqual(errors,[]);
   await run(home,"window.studio.close('mac')");
-  console.log('Electron Mac instruments, CoreMIDI ports, audio, six views, dictation, lyric cues, EN/TR/DE passed.');
+  console.log('Electron Mac instruments, CoreMIDI ports, audio, seven views, dictation, lyric cues, EN/TR/DE passed.');
   app.quit();
 })().catch(error=>{console.error(error,errors);app.exit(1);});

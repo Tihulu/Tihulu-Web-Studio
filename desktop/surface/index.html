@@ -16,21 +16,73 @@
 <script defer src="../dictation/strings.js"></script>
 <script defer src="../dictation/page.js"></script>
 <script defer src="../dictation/tactile.js"></script>
+<link rel="stylesheet" href="map.css">
+<script defer src="combos.js"></script>
+<script defer src="map.js"></script>
 <script defer src="panel.js"></script>
 </head>
 <body>
 <header class="masthead"><div class="mast-inner">
   <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><b>Tihulu</b> <span data-t="Mac instruments|Mac çalgıları|Mac-Instrumente"></span></div>
-  <div class="actions"><button id="arm" class="start" disabled></button><button id="panic">Panic <kbd>Esc</kbd></button></div>
-</div></header>
+  <div class="actions"><button id="guard" disabled aria-pressed="false" aria-describedby="guardInfo"></button><button id="arm" class="start" disabled></button><button id="panic">Panic <kbd>Esc</kbd></button></div>
+</div><div id="guardInfo" role="status" hidden></div></header>
 <main>
   <nav id="pages" aria-label="Tihulu">
-    <button data-page="trackpad">Trackpad</button><button data-page="mouse">Magic Mouse</button>
+    <button data-page="map">Mini Map</button><button data-page="trackpad">Trackpad</button><button data-page="mouse">Magic Mouse</button>
     <button data-page="lid" data-t="Lid pedal|Kapak pedalı|Deckelpedal"></button><button data-page="touchbar">Touch Bar</button>
     <button data-page="midi" data-t="MIDI & haptics|MIDI ve titreşim|MIDI & Haptik"></button>
     <button data-page="dictation" data-t="Dictation|Dikte|Diktat"></button>
   </nav>
   <div id="notice" role="status"></div>
+  <section id="miniMap" class="sheet" hidden>
+    <div class="map-head">
+      <h1>Mini Map</h1>
+      <select id="combo" aria-label="Preset"></select>
+      <button id="swap" class="small" data-t="⇄ Swap roles|⇄ Rolleri değiştir|⇄ Rollen tauschen"></button>
+      <button id="compact" class="small" aria-pressed="false"></button>
+    </div>
+    <div id="mapDevices"></div>
+    <div class="map-aux">
+      <label><span data-t="Lid pedal|Kapak pedalı|Deckelpedal"></span><select id="mapLid"></select></label>
+      <button id="mapAngle" class="map-link"><span id="mapDegrees">—°</span><meter id="mapMeter" min="0" max="1" value="0"></meter></button>
+      <label><span>Touch Bar</span><select id="mapStrip"></select></label>
+      <button id="mapKeys" class="map-link"><span id="miniBar"></span><span id="miniBank"></span></button>
+    </div>
+    <div class="map-feel">
+      <label class="check"><input type="checkbox" id="mapFeel"><span data-t="Feel notes|Notaları hisset|Noten spüren"></span></label>
+      <input id="mapGain" type="range" min="0" max="1" step=".01" aria-label="Force Touch">
+      <output for="mapGain" id="mapLevel"></output>
+      <button id="mapPulse" class="small" data-t="Test vibration|Titreşimi dene|Vibration testen"></button>
+      <button id="mapMidi" class="small" data-t="MIDI & sources|MIDI ve kaynaklar|MIDI und Quellen"></button>
+    </div>
+    <div class="map-foot">
+      <output id="liveMix"></output>
+      <details id="comboEditor">
+        <summary data-t="Save roles|Rolleri kaydet|Rollen speichern"></summary>
+        <div class="combo-save">
+          <label><span data-t="Preset name|Ayar adı|Preset-Name"></span><input id="comboName" type="text" maxlength="40" autocomplete="off"></label>
+          <button id="comboSave" data-t="Save|Kaydet|Speichern"></button>
+          <button id="comboDelete" data-t="Delete|Sil|Löschen"></button>
+        </div>
+        <label class="check"><input type="checkbox" id="mapTogether"><span data-t="Keep both surfaces active on the Touch Bar page|Touch Bar sekmesinde iki yüzey de etkin kalsın|Beide Flächen in der Touch Bar-Ansicht aktiv lassen"></span></label>
+        <p data-t="Saves both roles, axes, contact assignments, lid and Touch Bar mode. Tuning and outputs stay as set.|İki yüzeyin rolleri, eksenleri, temas atamaları, kapak ve Touch Bar modu kaydolur. Akort ve çıkışlar korunur.|Speichert Rollen, Achsen, Kontaktbelegung, Deckel und Touch Bar-Modus. Stimmung und Ausgänge bleiben erhalten."></p>
+        <div id="comboMessage" role="status"></div>
+      </details>
+    </div>
+  </section>
+  <template id="miniDevice">
+    <article class="map-device">
+      <div class="map-title"><button class="edit-device"></button><span class="light"></span></div>
+      <div class="map-fields">
+        <select class="map-role"></select>
+        <label><span>X</span><select class="map-x"></select></label>
+        <label><span>Y</span><select class="map-y"></select></label>
+        <span class="map-tuning"></span>
+      </div>
+      <div class="map-face"><div class="map-guide"></div><canvas></canvas></div>
+      <output class="map-readout"></output>
+    </article>
+  </template>
   <section id="surfaces" class="sheet" hidden>
     <div class="heading"><h1 id="device"></h1><div class="actions"><span class="light" id="detected"></span><button class="small" id="scan" data-t="Rescan|Yeniden tara|Neu suchen"></button></div></div>
     <div class="fields" id="mapping">
@@ -76,6 +128,10 @@
      <label><span data-t="Assignment|Atama|Zuweisung"></span><select id="lid" data-setting></select></label>
      <label><span data-t="Minimum angle|En düşük açı|Kleinster Winkel"></span><input type="number" id="low" min="5" max="174" data-setting></label>
      <label><span data-t="Maximum angle|En yüksek açı|Größter Winkel"></span><input type="number" id="high" min="6" max="175" data-setting></label>
+    </div>
+    <div class="learn-angles">
+      <button class="small" id="learnLow" disabled data-t="Set current as minimum|Bu açıyı alt sınır yap|Aktuellen Winkel als Minimum setzen"></button>
+      <button class="small" id="learnHigh" disabled data-t="Set current as maximum|Bu açıyı üst sınır yap|Aktuellen Winkel als Maximum setzen"></button>
     </div>
     <p id="lidWhy"></p>
     <div class="pedal"><canvas id="hinge" width="160" height="120"></canvas><output id="angle">—°</output><meter id="meter" min="0" max="1" value="0"></meter></div>
@@ -139,6 +195,13 @@
       <label class="stretch"><span data-t="Strength|Şiddet|Stärke"></span><input type="range" min="0" max="1" step=".01" id="gain" data-setting></label>
       <button id="pulse" data-t="Test vibration|Titreşimi dene|Vibration testen"></button>
     </div>
+    <fieldset id="hapticSources">
+      <legend data-t="Send vibration to the trackpad from|Trackpad’i titreştiren kaynaklar|Vibration am Trackpad auslösen durch"></legend>
+      <label class="check"><input type="checkbox" data-feel="trackpad">Trackpad</label>
+      <label class="check"><input type="checkbox" data-feel="mouse">Magic Mouse</label>
+      <label class="check"><input type="checkbox" data-feel="bar">Touch Bar</label>
+      <label class="check"><input type="checkbox" data-feel="midi">MIDI In</label>
+    </fieldset>
     <hr><div class="heading"><h2>MIDI Helper</h2>
       <div class="actions"><button id="helpStrip">Touch Bar</button><button id="helpKnobs" data-t="Knobs|Potansiyometreler|Drehregler"></button></div>
     </div>
@@ -146,7 +209,7 @@
       <button id="helpPad"><span>Trackpad</span><canvas id="padMini" width="320" height="120"></canvas><span id="padValues"></span></button>
       <button id="helpMouse"><span>Magic Mouse</span><canvas id="mouseMini" width="320" height="120"></canvas><span id="mouseValues"></span></button>
     </div>
-    <p data-t="Choose a surface to map X, Y and touch area to held notes. MIDI input is monitored locally. The helper sends controls to MIDI Out.|Basılı notaları X, Y ve temas alanıyla değiştirmek için yüzeyi seç. Gelen MIDI notaları yerel çalınır. Yardımcı, kontrolleri MIDI çıkışına yollar.|Wähle eine Fläche für X, Y und Kontaktgröße. Eingehende Noten klingen lokal. Der Helfer sendet Steuerdaten an MIDI Out."></p>
+    <p data-t="Open either surface and select MIDI Helper to map X, Y and contact area. MIDI input is monitored locally. The helper sends controls to MIDI Out.|X, Y ve temas alanını atamak için bir yüzeyi aç ve MIDI Helper’ı seç. Gelen MIDI notaları yerel çalınır. Yardımcı, kontrolleri MIDI çıkışına yollar.|Fläche öffnen und MIDI Helper für X, Y und Kontaktgröße auswählen. Eingehende Noten klingen lokal. Der Helfer sendet Steuerdaten an MIDI Out."></p>
     <output id="midiValues"></output>
     <output id="monitor">MIDI In — &nbsp; MIDI Out —</output>
   </section>

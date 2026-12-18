@@ -50,10 +50,12 @@ def process(path):
 
 production, dummy, fixture = sys.argv[1:]
 note = dict(type='midi', port='tihulu-virtual-source', bytes=[159,60,5])
+guard = dict(type='clickGuard', enabled=True)
 for binary in [production, dummy]:
     with process(binary) as (send, expect, events, close_input):
         expect('ready')
         devices = expect('devices')
+        expect('clickGuard', enabled=False, reason='off')
         expect('capture', active=False)
         send(dict(type='midiInput',port='tihulu-haptic-in'))
         with process(fixture) as (peer, receive, output, _):
@@ -69,10 +71,24 @@ for binary in [production, dummy]:
                 continue
             # Only the dummy class can pass this guard. Never arm production.
             assert devices.get("testDouble") is True
+            # The dummy compiles out Accessibility requests and tap installation.
+            send(guard)
+            expect('clickGuard', enabled=False, reason='inactive')
             send(dict(type='start'))
             expect('capture', active=True)
+            send(dict(guard, enabled=1))
+            expect('clickGuard', enabled=False)
+            send(guard)
+            expect('clickGuard', enabled=True, reason='on')
+            send(dict(guard, enabled=False))
+            expect('clickGuard', enabled=False, reason='off')
+            send(guard)
+            expect('clickGuard', enabled=True)
             send(dict(type='rescan'))
+            expect('clickGuard', enabled=False)
             expect('capture', active=True)
+            send(guard)
+            expect('clickGuard', enabled=True)
             peer('send')
             receive('sent')
             expect('midiIn', port='tihulu-haptic-in', bytes=[147,65,59])
@@ -84,14 +100,18 @@ for binary in [production, dummy]:
                 send(change)
                 receive('out', bytes=change['bytes'])
             send(dict(type='panic'))
+            expect('clickGuard', enabled=False)
             receive('out', bytes=[143,60,0])
             for reset in [[191,64,0],[191,123,0],[191,120,0],[191,1,0],[239,0,64]]:
                 receive('out', bytes=reset)
             for cc, value in [(10,64),(11,127),(74,127),(91,0)]:
                 receive('out', bytes=[191,cc,value])
             send(dict(type='heartbeat'))
+            send(guard)
+            expect('clickGuard', enabled=True)
             send(note)
             receive('out', bytes=note['bytes'])
+            expect('clickGuard', enabled=False, reason='timeout')
             expect('capture', active=False)
             receive('out', bytes=[143,60,0])
             for reset in [[191,64,0],[191,123,0],[191,120,0],[191,1,0],[239,0,64]]:
@@ -99,9 +119,13 @@ for binary in [production, dummy]:
             # Disconnect with a held note while the independent peer is still
             # listening. Require a real CoreMIDI note-off before process exit.
             send(dict(type='start'))
+            expect('clickGuard', enabled=False)
             expect('capture', active=True)
+            send(guard)
+            expect('clickGuard', enabled=True)
             send(note)
             receive('out', bytes=note['bytes'])
             close_input()
+            expect('clickGuard', enabled=False)
             receive('out', bytes=[143,60,0])
-print("Surface disarmed gate, virtual MIDI ingress/egress, panic, heartbeat and EOF release passed.")
+print("Surface disarmed gate, click guard, virtual MIDI ingress/egress, panic, heartbeat and EOF release passed.")

@@ -29,10 +29,10 @@ const mapOpts={root:choices(0,109,n=>note(n)),lower:choices(0,127,n=>note(n)),up
 const modes={auto:'Automatic|Otomatik|Automatisch',native:'Multitouch',window:'AppKit · window|AppKit · pencere|AppKit · Fenster'};
 const optionsFor=selector=>[...document.querySelectorAll(selector)];
 const nodes=optionsFor('[data-setting]'),maps=optionsFor('[data-map]'),buttons=optionsFor('[data-page]');
-const views={trackpad:'surfaces',mouse:'surfaces',midi:'midiPanel',touchbar:'barPanel',lid:'lidPanel',dictation:'dictationPanel'};
+const views={map:'miniMap',trackpad:'surfaces',mouse:'surfaces',midi:'midiPanel',touchbar:'barPanel',lid:'lidPanel',dictation:'dictationPanel'};
 const prefs='tihulu.surface.v1';
-let strip;
-let view='trackpad',armed=false,linked=false,pending=false,dev={},ports={inputs:[],outputs:[]},timers=[],ins=0,outs=0;
+let strip,mini;
+let view='map',armed=false,linked=false,pending=false,dev={},ports={inputs:[],outputs:[]},timers=[],ins=0,outs=0;
 let source='auto',driver='native',windowRoute=true,windowSeen=false,barReady=false,barDriver='',angle=null,raf=0;
 const fingers={trackpad:[],mouse:[]}, usedBar=new Map(), labels=()=>[...$('keys').children].map(n=>n.textContent);
 const s={voice:'grand-piano',route:'audio',volume:.5,lid:'off',low:70,high:120,invert:false,input:'',output:'tihulu-virtual-source',channel:1,outputBendRange:2,haptic:false,gain:.35,musicalHaptics:false};
@@ -44,6 +44,12 @@ for(const key of Object.keys(options))if(Object.hasOwn(options[key],saved[key])&
 for(const key of ['volume','gain'])if(Number.isFinite(saved[key])&&saved[key]>=0&&saved[key]<=1)s[key]=saved[key];
 if(Number.isInteger(saved.low)&&Number.isInteger(saved.high)&&saved.low>=5&&saved.high<=175&&saved.high>saved.low){s.low=saved.low;s.high=saved.high;}
 for(const key of ['invert','haptic'])s[key]=saved[key]===true;
+s.hapticSources={};
+for(const box of optionsFor('[data-feel]')){
+ const id=box.dataset.feel;
+ box.checked=s.hapticSources[id]=saved.hapticSources?.[id]!==false;
+ box.onchange=()=>{s.hapticSources[id]=box.checked;apply();};
+}
 if(typeof saved.input==='string'&&/^(tihulu-haptic-in|-?\d{1,10})$/.test(saved.input))s.input=saved.input;
 if(typeof saved.output==='string'&&/^-?\d{1,10}$/.test(saved.output))s.output=saved.output;
 function defaults(id){
@@ -60,6 +66,7 @@ function defaults(id){
  if(typeof a.vibrato==='boolean')p.vibrato=a.vibrato;
  for(const [key,edits] of Object.entries(a.tuning||{}))if(PocketScales.getScale(key)&&edits&&typeof edits==='object')p.tuning[key]=edits;
  for(const n of [3,4,5])if(a.kits?.[n]?.length===n*n&&Array.isArray(a.kits[n])&&a.kits[n].every(v=>Number.isInteger(v)&&v>=0&&v<128))p.kits[n]=a.kits[n];
+ if(p.xTarget===p.yTarget)p.xTarget='off';
  return p;
 }
 const profiles={trackpad:defaults('trackpad'),mouse:defaults('mouse')};
@@ -79,6 +86,7 @@ MacVoices.installStudioSwitch($('voice'));
 const tactile=window.createTactile({send,state:()=>({armed,dev,gain:s.gain}),onStart:()=>player.release('trackpad',true)});
 function configure(){
  const trackpad=profile('trackpad'),mouse=profile('mouse');
+ if(player.settings.root!==trackpad.root || JSON.stringify(player.barSteps)!==JSON.stringify(trackpad.steps))releaseKeys();
  player.configure({...s,profiles:{trackpad,mouse},root:trackpad.root,steps:trackpad.steps});
 }
 configure();
@@ -118,7 +126,13 @@ function update(){
  else if(!armed)notice('Start hardware and touch anywhere on the device. No click needed.|Donanımı başlat ve aygıtın herhangi bir yerine dokun. Tıklamana gerek yok.|Hardware starten und Fläche berühren. Kein Klick nötig.');
  else if(s.route!=='audio'&&!ports.outputs.some(p=>p.id===s.output))notice('Choose a connected MIDI output.|Bağlı bir MIDI çıkışı seç.|Einen verfügbaren MIDI-Ausgang wählen.');
  else notice($('background').checked?'Live · MIDI stays active in the background.|Etkin · MIDI girişi arka planda açık.|Aktiv · MIDI-Eingang bleibt aktiv.':'Live · Switching windows stops capture. Esc stops all notes.|Etkin · Pencere değiştirince algılama durur. Esc tüm notaları keser.|Aktiv · Fensterwechsel stoppt Aufnahme. Esc beendet alle Noten.');
- tactile.update();redraw();
+ const lights={};
+ for(const id of ['trackpad','mouse']){
+   const appkit=id==='trackpad'&&driver==='window';
+   const why=appkit?(windowSeen?'ready':'waiting'):dev[id+'Reason']||'notFound';
+   lights[id]={ok:why==='ready',text:tr(!armed?diag.idle:diag[why]||diag.notFound)};
+ }
+ mini?.update({armed,lights});learnAngles();tactile.update();redraw();
 }
 function select(id,opts,value){
  if(id==='voice'){
@@ -256,6 +270,7 @@ function plot(id,device,full=false){
 function draw(){
  raf=0;
  if(profiles[view])plot('points',view,true);
+ if(view==='map')mini.draw();
  if(view==='midi'){
    for(const [device,tag] of [['trackpad','pad'],['mouse','mouse']]){
      plot(tag+'Mini',device);
@@ -285,6 +300,7 @@ function updateBar(){
    b.style.setProperty('--y',touch?.y===undefined?'50%':touch.y*100+'%');
  });
  strip?.paint(keys);
+ if(view==='map')redraw();
 }
 function barEvent(owner,next){
  const prev=usedBar.get(owner);
@@ -322,7 +338,8 @@ function page(which){
  if(!Object.hasOwn(views,which))return;
  if(view==='dictation'&&which!==view)window.dispatchEvent(new Event('tihulu:leave-dictation'));
  if(which==='dictation')player.release('trackpad',true);
- if(view==='touchbar'&&which!==view)strip.clear();
+ if(view==='touchbar'&&which!==view&&!$('alsoSurfaces').checked)strip.clear();
+ if(which!=='map')mini?.expand();
  view=which;guardSurfaces();
  for(const b of buttons)b.setAttribute('aria-current',b.dataset.page===view?'page':'false');
  for(const panel of optionsFor('main>.sheet'))panel.hidden=panel.id!==views[view];
@@ -336,7 +353,7 @@ function render(){
  for(const [k,choices] of Object.entries(options))select(k,choices,s[k]);
  listPorts();
  for(const n of nodes){if(n.type==='checkbox')n.checked=s[n.id];else n.value=s[n.id];}
- strip.render();barLabels();page(view);
+ strip.render();mini.render();barLabels();page(view);
 }
 function halt(){
  armed=false;pending=false;player.panic();clearTouches();dev={};update();
@@ -347,7 +364,6 @@ function apply(){
  store();update();
 }
 function changeMap(){
- if(view==='trackpad'){usedBar.clear();player.release('bar',true);}
  apply();layout();barLabels();
 }
 async function connect(){
@@ -358,6 +374,7 @@ async function connect(){
 api.onEvent(e=>{
  switch(e.type){
  case 'ready':linked=true;break;
+ case 'compact':case 'clickGuard':mini.event(e);break;
  case 'page':page(e.section);break;
  case 'language':lang=e.code;render();break;
  case 'surfaceRoute':
@@ -365,6 +382,7 @@ api.onEvent(e=>{
    driver=e.via;windowRoute=e.available??windowRoute;update();break;
  case 'devices':
    dev=e;s.musicalHaptics=!!e.musicalHaptics;
+   for(const id of ['trackpad','mouse'])if(e[id]===false&&!(id==='trackpad'&&driver==='window'))fingers[id]=[];
    player.event({...e,trackpad:e.trackpad||driver==='window'});apply();break;
  case 'ports':
    ports=e;
@@ -393,12 +411,12 @@ api.onEvent(e=>{
  case 'inputReset':player.event(e);tactile.stop();clearTouches();break;
  case 'lid':
    if(!armed||!document.hasFocus())break;
-   angle=e.degrees;$('angle').textContent=angle+'°';player.event(e);
+   angle=e.degrees;$('angle').textContent=angle+'°';learnAngles();player.event(e);
    {const pos=clamp((angle-s.low)/(s.high-s.low),0,1);$('meter').value=s.invert?1-pos:pos;}
    redraw();break;
  case 'midiIn':
    if(!armed||e.port!==s.input)break;
-   ins++;monitor();player.event(e);
+   ins++;monitor();player.event(e);if(view==='map')redraw();
    if($('follow').checked&&(e.bytes[0]&240)===144&&e.bytes[2])window.dispatchEvent(new Event('tihulu:cue'));
    break;
  case 'touchbarPresence':
@@ -448,11 +466,11 @@ for(const n of maps)n.onchange=()=>{
    const lo=Number($('lower').value),hi=Number($('upper').value);
    if(!(lo<hi)){layout();return;}
    p.lower=lo;p.upper=hi;
- }else p[k]=n.type==='checkbox'?n.checked:typeof p[k]==='number'?Number(n.value):n.value;
+ }else MacCombos.assign(p,k,n.type==='checkbox'?n.checked:typeof p[k]==='number'?Number(n.value):n.value);
  changeMap();
 };
 for(const [button,id] of [['helpPad','trackpad'],['helpMouse','mouse']])$(button).onclick=()=>{
- profiles[id].role='helper';configure();page(id);
+ page(id);
 };
 for(const n of nodes)n.addEventListener(n.type==='range'?'input':'change',()=>{
  const k=n.id,v=n.type==='checkbox'?n.checked:typeof s[k]==='number'?Number(n.value):n.value;
@@ -465,7 +483,16 @@ $('refresh').onclick=()=>{if(linked)api.send({type:'status'});else void connect(
 $('background').onchange=()=>{send({type:'background',enabled:$('background').checked});update();};
 $('test').onclick=async()=>{await player.unlock();player.test();};
 $('pulse').onclick=()=>player.testHaptic();
-$('manual').oninput=e=>{const value=Number(e.target.value)/127,u=s.invert?1-value:value;$('meter').value=u;player.pedal(u);};
+function learnAngles(){
+ const valid=armed&&dev.lid&&Number.isInteger(angle);
+ $('learnLow').disabled=!valid||angle<5||angle>=s.high;
+ $('learnHigh').disabled=!valid||angle>175||angle<=s.low;
+}
+for(const [id,key] of [['learnLow','low'],['learnHigh','high']])$(id).onclick=()=>{
+ if($(id).disabled||angle===null)return;
+ $(key).value=angle;$(key).dispatchEvent(new Event('change'));
+};
+$('manual').oninput=e=>{const value=Number(e.target.value)/127,u=s.invert?1-value:value;$('meter').value=u;player.pedal(u);redraw();};
 $('follow').onchange=()=>{$('lyrics').open=true;};
 new MutationObserver(()=>{if(armed&&!tactile.active()&&$('feelWords').checked&&dev.haptics&&$('cue').textContent!=='—'&&$('lyrics').open)send({type:'haptic',pattern:'generic'});}).observe($('cue'),{childList:true});
 for(let i=0;i<8;i++){
@@ -477,6 +504,7 @@ for(let i=0;i<8;i++){
  b.onblur=()=>barEvent('screenKey'+i,null);$('keys').append(b);
 }
 strip=window.createStripUI({player,api,tr,labels,refresh:updateBar,releaseKeys,open:page,guardSurfaces});
+mini=window.createMacMap({api,profiles,s,roleLabels,cc,strip,player,note,drumLabels,open:page,tr,apply,redraw,plot,fingers});
 new ResizeObserver(redraw).observe($('pad'));
 render();void connect();
 })();

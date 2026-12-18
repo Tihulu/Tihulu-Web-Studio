@@ -16,6 +16,8 @@ function validCommand(c) {
   switch (c.type) {
     case 'start': case 'stop': case 'status': case 'panic': case 'rescan': case 'heartbeat':
       return only();
+    case 'clickGuard':
+      return only('enabled') && Object.hasOwn(c, 'enabled') && typeof c.enabled === 'boolean';
     case 'midiInput':
       return only('port') && (c.port === '' || c.port === 'tihulu-haptic-in' || endpoint(c.port));
     case 'midi': {

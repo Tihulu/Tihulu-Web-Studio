@@ -6,7 +6,7 @@ const text = {
     skip: 'Skip to instruments', language: 'Language', instruments: 'Instruments', tools: 'Studio tools',
     stageInfo: 'Play Pocket, Hand, Gamepad and Scale Piano together on one stage.', launchStage: 'Open stage', focusStage: 'Show stage',
     windows: 'Open windows', empty: 'Open an instrument to manage its window here.', tile: 'Tile windows', save: 'Save layout', restore: 'Restore layout',
-    mac: 'Mac instruments', macInfo: 'Trackpad, Magic Mouse, Touch Bar, lid pedal, MIDI and haptics.',
+    mac: 'Mac instruments', macInfo: 'Mini Map · Play Trackpad, Magic Mouse, Touch Bar and lid pedal together.',
     dictation: 'Dictation', dictationInfo: 'Record speech and work with the transcript.',
     connect: 'Device setup', connectInfo: 'Connect a phone or set up controller vibration.',
     pianoInfo: 'Play makams and microtonal scales with a MIDI keyboard.',
@@ -23,7 +23,7 @@ const text = {
     skip: 'Çalgılara geç', language: 'Dil', instruments: 'Çalgılar', tools: 'Stüdyo araçları',
     stageInfo: 'Pocket, Hand, Gamepad ve Scale Piano ile aynı sahnede çal.', launchStage: 'Sahneyi aç', focusStage: 'Sahneyi göster',
     windows: 'Açık pencereler', empty: 'Bir çalgı açtığında penceresini buradan yönetebilirsin.', tile: 'Pencereleri döşe', save: 'Düzeni kaydet', restore: 'Düzeni geri yükle',
-    mac: 'Mac çalgıları', macInfo: 'Trackpad, Magic Mouse, Touch Bar, kapak pedalı, MIDI ve titreşim.',
+    mac: 'Mac çalgıları', macInfo: 'Mini Map · Trackpad, Magic Mouse, Touch Bar ve kapak pedalını birlikte çal.',
     dictation: 'Dikte', dictationInfo: 'Konuşmanı kaydedip metne dönüştür.',
     connect: 'Aygıt kurulumu', connectInfo: 'Telefon bağla veya oyun kolu titreşimini ayarla.',
     pianoInfo: 'MIDI klavyeyle makamları ve mikrotonal dizileri çal.',
@@ -40,7 +40,7 @@ const text = {
     skip: 'Zu den Instrumenten', language: 'Sprache', instruments: 'Instrumente', tools: 'Studiowerkzeuge',
     stageInfo: 'Spiele Pocket, Hand, Gamepad und Scale Piano gemeinsam auf einer Bühne.', launchStage: 'Bühne öffnen', focusStage: 'Bühne anzeigen',
     windows: 'Offene Fenster', empty: 'Öffne ein Instrument, um sein Fenster hier zu verwalten.', tile: 'Fenster anordnen', save: 'Layout speichern', restore: 'Layout laden',
-    mac: 'Mac-Instrumente', macInfo: 'Trackpad, Magic Mouse, Touch Bar, Deckelpedal, MIDI und Haptik.',
+    mac: 'Mac-Instrumente', macInfo: 'Mini Map · Trackpad, Magic Mouse, Touch Bar und Deckelpedal kombinieren.',
     dictation: 'Diktat', dictationInfo: 'Sprache aufnehmen und als Text bearbeiten.',
     connect: 'Geräte einrichten', connectInfo: 'Telefon verbinden oder Controller-Vibration einstellen.',
     pianoInfo: 'Spiele Makams und mikrotonale Tonleitern mit einem MIDI-Keyboard.',
@@ -226,7 +226,7 @@ async function perform(node) {
   try {
     let result;
     if(action==='activate' && id==='knobs' && state.platform==='darwin') result=await api.open('mac','knobs');
-    else if (action === 'activate' && state.platform === 'darwin' && id === 'mac') result = await api.open('mac','trackpad');
+    else if (action === 'activate' && state.platform === 'darwin' && id === 'mac') result = await api.open('mac','map');
     else if (action === 'activate') result = await (toolState(id)?.open ? api.focus(id) : api.open(id));
     else if (action === 'pin') result = await api.pin(id, !toolState(id)?.pinned);
     else if (action === 'focus') result = await api.focus(id);

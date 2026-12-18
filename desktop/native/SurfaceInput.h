@@ -6,6 +6,18 @@
 #include <math.h>
 #include <string.h>
 
+// Only suppress an up or transform a drag if we already suppressed its down.
+// In particular, do not strand a button that was pressed before activation.
+typedef enum { TI_BUTTON_DOWN, TI_BUTTON_DRAG, TI_BUTTON_UP } TIButtonPhase;
+typedef enum { TI_PASS, TI_SUPPRESS, TI_MOVE } TIButtonAction;
+static inline TIButtonAction TIButtonFilter(bool *owned, TIButtonPhase phase) {
+    if (phase==TI_BUTTON_DOWN) { *owned=true; return TI_SUPPRESS; }
+    if (!*owned) return TI_PASS;
+    if (phase==TI_BUTTON_DRAG) return TI_MOVE;
+    if (phase==TI_BUTTON_UP) { *owned=false; return TI_SUPPRESS; }
+    return TI_PASS;
+}
+
 enum { TI_UNKNOWN, TI_INTERNAL, TI_EXTERNAL };
 typedef struct {
     int location;

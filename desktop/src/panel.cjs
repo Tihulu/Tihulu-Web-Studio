@@ -1,8 +1,8 @@
 'use strict';
 const {createSurfaceHost}=require('./surface-host.cjs');
 const {mountSurface}=require('./window-surface.cjs');
-const pages=['trackpad','mouse','lid','touchbar','midi','dictation','knobs','helper'];
-function registerPanel({app,ipcMain,TouchBar,trusted,windowFor}) {
+const pages=['map','trackpad','mouse','lid','touchbar','midi','dictation','knobs','helper'];
+function registerPanel({app,ipcMain,TouchBar,trusted,windowFor,screen,makeHost=createSurfaceHost,mount=mountSurface}) {
   let armed=false, background=false, awaitingStart=false, strip, source='auto', mt=false, usingWindow=false;
   function route(){
     const next=!!strip && (source==='window'||source==='auto'&&!mt);
@@ -29,7 +29,26 @@ function registerPanel({app,ipcMain,TouchBar,trusted,windowFor}) {
     if(event.type==='midiIn'&&!armed)return;
     win.webContents.send('surface:event',event);
   }
-  const host=createSurfaceHost({app,emit});
+  const host=makeHost({app,emit});
+  let normal;
+  function compact(win,enabled){
+    if(enabled && !normal && !win.isFullScreen() && !win.isMaximized()){
+      normal={bounds:win.getBounds(),pinned:win.isAlwaysOnTop()};
+      const area=screen.getDisplayMatching(normal.bounds).workArea;
+      const width=Math.min(area.width,610),height=Math.min(area.height,395);
+      const x=Math.min(normal.bounds.x,area.x+area.width-width);
+      const y=Math.min(normal.bounds.y,area.y+area.height-height);
+      win.setBounds({width,height,x:Math.max(area.x,x),y:Math.max(area.y,y)});
+      win.setAlwaysOnTop(true);
+    }else if(!enabled && normal){
+      const {bounds,pinned}=normal;
+      normal=undefined;
+      if(!win.isFullScreen())win.setBounds(bounds);
+      win.setAlwaysOnTop(pinned);
+    }
+    emit({type:'compact',enabled:!!normal,blocked:enabled&&!normal});
+  }
+  const restoreClicks=()=>host.send({type:'clickGuard',enabled:false});
   function stop() {
     armed=false;background=false;awaitingStart=false;route();
     host.send({type:'stop'});
@@ -47,6 +66,16 @@ function registerPanel({app,ipcMain,TouchBar,trusted,windowFor}) {
   ipcMain.on('surface:command',(e,cmd)=>{
     if(!trusted('mac',e)||!cmd||typeof cmd.type!=='string')return;
     if(cmd.type==='stop'){stop();return;}
+    if(cmd.type==='compact'){
+      if(typeof cmd.enabled==='boolean' && (!cmd.enabled||windowFor().isFocused()))compact(windowFor(),cmd.enabled);
+      return;
+    }
+    if(cmd.type==='clickGuard'){
+      if(cmd.enabled===false){restoreClicks();return;}
+      if(cmd.enabled!==true||!armed||awaitingStart||!windowFor().isFocused()){
+        emit({type:'clickGuard',enabled:false,reason:'inactive'});return;
+      }
+    }
     if(cmd.type==='barState'){strip?.state(cmd);return;}
     if(cmd.type==='source'){
       if(['auto','native','window'].includes(cmd.source)){
@@ -70,16 +99,24 @@ function registerPanel({app,ipcMain,TouchBar,trusted,windowFor}) {
   });
   function page(section){if(pages.includes(section))emit({type:'page',section});}
   function bind(win){
-    win.on('blur',()=>{if(armed&&!background)stop();else {strip?.mode(false,false);emit({type:'releaseSurfaces'});}});
+    // Keep recovery keys independent of renderer focus and form controls.
+    win.webContents.on('before-input-event',(event,key)=>{
+      if(key.type!=='keyDown'||!win.isFocused()||!armed)return;
+      if(key.key==='Escape')stop();
+      if(key.meta&&key.shift&&key.code==='KeyL'){
+        event.preventDefault();restoreClicks();
+      }
+    });
+    win.on('blur',()=>{restoreClicks();if(armed&&!background)stop();else {strip?.mode(false,false);emit({type:'releaseSurfaces'});}});
     win.on('focus',()=>{route();strip?.report();});
     win.on('unresponsive',stop);
-    win.webContents.on('did-start-loading',stop);
+    win.webContents.on('did-start-loading',()=>{stop();if(normal)compact(win,false);});
     win.webContents.on('render-process-gone',stop);
     win.on('closed',()=>{
-      strip?.detach();strip=undefined;armed=false;awaitingStart=false;background=false;
+      normal=undefined;strip?.detach();strip=undefined;armed=false;awaitingStart=false;background=false;
       mt=false;source='auto';usingWindow=false;void host.close();
     });
-    try{strip=mountSurface(app,win,emit);return;}
+    try{strip=mount(app,win,emit);return;}
     catch(error){console.warn('Window surface unavailable',error.message);}
     if(!TouchBar||!win.setTouchBar)return;
     try{
