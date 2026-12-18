@@ -236,7 +236,7 @@ function plot(id,device,full=false){
  const p=profiles[device],pts=fingers[device],items=full?[...$('lanes').children]:[];
  const active=new Set(), tags=[];
  c.lineWidth=1;
- if(!full||p.role==='helper'){
+ if((!full && !['keys','glide','fretless','drums'].includes(p.role))||p.role==='helper'){
    c.strokeStyle='#ffffff55';c.beginPath();c.moveTo(w/2,0);c.lineTo(w/2,h);c.moveTo(0,h/2);c.lineTo(w,h/2);c.stroke();
  }
  for(const point of pts){
