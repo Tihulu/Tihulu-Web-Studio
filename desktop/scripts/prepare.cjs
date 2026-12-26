@@ -28,6 +28,15 @@ try {
     return !rel.startsWith('project-notes');
   }});
   fs.copyFileSync(path.join(source,'LICENSE'),path.join(dest,'LICENSE')); 
+  // Apply the same detector to the pinned player, paired workers and native shell.
+  const tracker=fs.readFileSync(path.join(__dirname,'hand-tracker.mjs'));
+  const digest=require('node:crypto').createHash('sha256').update(tracker).digest('hex');
+  for(const name of ['hand-tracker.mjs',manifest.versionedAssets['hand-tracker.mjs']]){
+    if(!Object.hasOwn(manifest.files,name))throw Error('Missing Hand tracker '+name);
+    fs.writeFileSync(path.join(dest,'camera',name),tracker);
+    manifest.files[name]=digest;
+  }
+  fs.writeFileSync(path.join(dest,'camera/source.json'),JSON.stringify(manifest,null,2)+'\n');
   require('./localize.cjs')(dest);
   // Reproducible provenance for the four performing studios. Never fetch an
   // unpinned live page into a release: validate the exact source checkout.

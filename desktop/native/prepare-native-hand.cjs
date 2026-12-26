@@ -8,6 +8,7 @@ const path = require('node:path');
 // Hand player and shared MIDI panel are one module; camera worker/model loading
 // stays on the native player's existing relative URLs.
 async function bundleHand(source, output) {
+  await fs.copyFile(path.join(source,'hand-tracker.mjs'),path.join(output,'hand-tracker.mjs'));
   const html = await fs.readFile(path.join(output,'index.html'),'utf8');
   if (!html.includes('src="./player.mjs"') || !html.includes('class="workspace"')) {
     throw new Error('The original native Hand player shell has changed.');
