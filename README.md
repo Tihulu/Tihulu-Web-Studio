@@ -1,15 +1,27 @@
 # Tihulu Web Studio
 
-**[Download Desktop Studio 0.1.25](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.25)** · [Setup guide](desktop/README.md)
-
-Desktop Studio is the main Tihulu app for Mac, with Windows and Linux builds too. On macOS, open **Mac instruments → Mini Map** to combine trackpad, Magic Mouse, lid pedal and Touch Bar. With **Background → Instruments + MIDI**, the native trackpad, mouse and lid pedal keep working when you switch to your DAW.
+[Open the web studios](https://tihulu.github.io/Tihulu-Web-Studio/) · [Download Desktop Studio](#desktop-downloads) · [Türkçe](README.tr.md)
 
 <details>
 <summary><strong>Türkçe</strong></summary>
 
 [English](#guide-english) · [Türkçe kılavuzun doğrudan bağlantısı](README.tr.md)
 
-**[Desktop Studio’yu indir](https://tihulu.github.io/Tihulu-Web-Studio/#desktop)** · Mac için ana Tihulu uygulaması. Windows ve Linux sürümleri de mevcut. **Mac çalgıları → Arka plan → Çalgılar + MIDI** ile DAW’a geçtiğinde trackpad (Multitouch), Magic Mouse ve kapak pedalı çalışmaya devam eder.
+## Desktop Studio 0.1.25
+
+[Mac · Apple Silicon](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Mac-AppleSilicon.zip) · [Mac · Intel](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Mac-Intel.zip) · [Windows x64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Windows-x64.exe) · [Linux x64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Linux-x64.AppImage) · [SHA-256](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/SHA256SUMS)
+
+Desktop Studio ile altı çalgıyı da çevrimdışı kullanabilirsin. [Sürüm notları](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.25) · [Kurulum ve derleme kılavuzu](desktop/README.md)
+
+**M2 Mac için Apple Silicon paketini indir.** M1, M3, M4 ve diğer M serisi çipler de aynı ZIP’i kullanır. İki Mac paketi de macOS 13 Ventura veya üzerini gerektirir. Paketler yerel imzalıdır ve Apple noter onayı yoktur.
+
+**Mac’te kur veya güncelle.** Desktop Studio açıksa **⌘Q** ile çık ve Terminal’de aşağıdaki komutu çalıştır. [Kurucu](https://github.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument/blob/main/install-studio.sh) uygun paketi seçer, SHA-256 değerini ve uygulama imzasını kontrol edip uygulamayı açar.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument/main/install-studio.sh | sh
+```
+
+**Logic Pro ile çalmak için** önce **Mac çalgıları → Mini Map** bölümünü aç. **Arka plan → Çalgılar + MIDI** seçiliyken **Donanımı başlat** düğmesine bas. **Çıkış** alanında **MIDI** veya **İkisi** seç. Logic’te **Tihulu Mac Studio** portundan MIDI al. Logic’e geçtiğinde trackpad (Multitouch), Magic Mouse ve uyumlu kapak sensörüyle çalmaya devam edebilirsin. Touch Bar ve AppKit için pencere önde olmalı. [Arka plan ayarları ve MIDI bağlantıları](https://github.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument/blob/main/README.tr.md#native-mac)
 
 [Tihulu stüdyo kataloğunu aç](https://tihulu.github.io/Tihulu-Web-Studio/)
 
@@ -25,8 +37,6 @@ Kamerana, oyun koluna, klavyene veya dokunmatik ekranına uygun stüdyoyu seç. 
 | [Scale Piano](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/scale-piano/) | Bir makam veya caz dizisi seç, karar sesini belirle ve ekrandaki tuşlarla çal. USB MIDI klavyeni bağladığında aynı akordu fiziksel tuşlarla da çalabilirsin. |
 | [Pocket Studio](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/mobile-studio/) | Telefonunda veya tabletinde aç. Akor ve davul padlerine dokun, bir döngü oluştur veya bilgisayarınla eşleştirerek DAW’a MIDI gönder. |
 | [Performance Studio](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/) | Pocket, Hand, Gamepad ve Scale Piano’yu bir arada çal. Pencere düzeninde ritim ve melodi için ayrı çalışma alanları açabilir ya da doğrudan [Stage görünümüne](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/?view=stage) geçebilirsin. |
-
-[Electron masaüstü uygulaması ve kurulum](desktop/README.md)
 
 ## Kataloğu bilgisayarında çalıştır
 
@@ -63,6 +73,23 @@ Arşivdeki prototip, [Mac Studio’nun yayımlanan sürümünden](https://github
 </details>
 
 <a name="guide-english"></a>
+<a name="desktop-downloads"></a>
+
+## Desktop Studio 0.1.25
+
+[Mac · Apple Silicon](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Mac-AppleSilicon.zip) · [Mac · Intel](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Mac-Intel.zip) · [Windows x64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Windows-x64.exe) · [Linux x64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Linux-x64.AppImage) · [SHA-256](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/SHA256SUMS)
+
+Desktop Studio bundles all six instruments for offline use. [Release notes](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.25) · [Installation and build instructions](desktop/README.md)
+
+**On an M2 Mac, choose Apple Silicon.** The same ZIP works for M1, M3, M4 and other M-series chips. Both Mac builds require macOS 13 Ventura or later. They are ad hoc signed and have no Apple notarization.
+
+**Install or update on Mac.** Quit Desktop Studio with **⌘Q**, then run this in Terminal. The [installer](https://github.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument/blob/main/install-studio.sh) picks the right Mac build, checks its SHA-256 digest and signature, and opens the app.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument/main/install-studio.sh | sh
+```
+
+**To play in Logic Pro**, open **Mac instruments → Mini Map**, keep **Background → Instruments + MIDI** selected and click **Start hardware**. Set **Output** to **MIDI** or **Both** and receive **Tihulu Mac Studio** in Logic. You can switch to Logic and keep playing with the native trackpad, Magic Mouse and a compatible lid sensor. Touch Bar and AppKit input need the panel in front. [Background modes and controls](desktop/README.md#playing-while-another-app-is-active)
 
 [Open the Tihulu Studios catalogue](https://tihulu.github.io/Tihulu-Web-Studio/)
 
@@ -78,8 +105,6 @@ Choose a studio for your camera, gamepad, keyboard or touch screen. Each card op
 | [Scale Piano](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/scale-piano/) | Choose a makam or jazz scale, set the tonic and play the on-screen keys. Connect a USB MIDI keyboard to play the same tuning from physical keys. |
 | [Pocket Studio](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/mobile-studio/) | Open it on a phone or tablet. Tap chord and drum pads, build a loop, or pair with a computer to send MIDI to your DAW. |
 | [Performance Studio](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/) | Play Pocket, Hand, Gamepad and Scale Piano together. Use the window layout to give a rhythm part and a melody part their own space, or open [Stage](https://tihulu.github.io/Tihulu-Trackpad-M-Mouse-Instrument/?view=stage) directly. |
-
-[Electron desktop application and build instructions](desktop/README.md)
 
 ## Run the catalogue locally
 

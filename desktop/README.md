@@ -4,7 +4,28 @@ Play the six Tihulu instruments together on macOS, Windows or Linux. Open Gamepa
 
 ## Stable download 0.1.25
 
-[Download a package and verify its SHA-256 digest](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.25). The Mac builds have an ad hoc signature and have not been notarized. Choose Apple Silicon or Intel according to your Mac. Windows uses an unsigned portable application. On Linux, make the AppImage executable before you open it.
+[Release notes](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.25) · [SHA-256 checksums](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/SHA256SUMS) · [Mac instruments and background playback](#playing-while-another-app-is-active) · [Türkçe](../README.tr.md)
+
+| Computer | Package | How to open it |
+| --- | --- | --- |
+| Mac with Apple Silicon, including M1, **M2**, M3 and M4 | [Apple Silicon ZIP · arm64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Mac-AppleSilicon.zip) | Extract the ZIP and move **Tihulu Desktop Studio.app** to your Applications folder. |
+| Mac with an Intel processor | [Intel ZIP · x64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Mac-Intel.zip) | Extract the ZIP and move the app to your Applications folder. |
+| Windows x64 | [Portable EXE](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Windows-x64.exe) | Run the unsigned executable. |
+| Linux x64 | [AppImage](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Linux-x64.AppImage) | Make the file executable and open it. |
+
+### Install or update on a Mac
+
+Both ZIPs require **macOS 13 Ventura or later**. In **Apple menu → About This Mac**, an Apple M-series chip means Apple Silicon. Both builds have an ad hoc signature and no Apple notarization.
+
+For automatic installation, quit Desktop Studio with **⌘Q** and run this in Terminal.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument/main/install-studio.sh | sh
+```
+
+The [Mac installer](https://github.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument/blob/main/install-studio.sh) selects the right package even if Terminal runs under Rosetta. It checks the SHA-256 digest and app signature before replacing the app in `~/Applications`. When updating, it prints the path to the previous copy. It then opens **Tihulu Desktop Studio**. You can also open the installed app later with `open "$HOME/Applications/Tihulu Desktop Studio.app"`.
+
+### First sound
 
 The local library includes recordings of piano, bağlama and percussion alongside playable instrument models. Start with **Built-in** or **Both**. On a first launch the Mac panel uses the grand piano. Stored instrument choices take precedence. The Studio setting uses the recordings where available. Switch to the original sounds to compare the same patch.
 
@@ -94,7 +115,9 @@ Choose **Mac instruments** to open **Mini Map**. Both surfaces, the lid and the 
 
 ### Playing while another app is active
 
-Open **Mac instruments**, choose **Background** above Mini Map and select **Start hardware**. The panel remembers your choice across launches. You start each session yourself.
+1. Open **Mac instruments → Mini Map**. Choose **Background → Instruments + MIDI** and click **Start hardware**. The panel remembers the setting. Start each session manually.
+2. To play a Logic Pro instrument, select **Output → MIDI** or **Both**, then **MIDI & haptics → MIDI Out → Tihulu Mac Studio**. Enable that input on all channels in your DAW. **Built-in** alone plays local sound.
+3. Hold a trackpad note, switch to Logic with **⌘Tab**, then lift your finger. With sustain off, the note should continue across the switch and end when you lift. Try a new note while Logic is still in front.
 
 | Background | When you switch to Logic or another window |
 | --- | --- |
@@ -102,7 +125,11 @@ Open **Mac instruments**, choose **Background** above Mini Map and select **Star
 | **MIDI In only** | Release physical inputs and keep receiving MIDI, for example to feel a DAW return. |
 | **Stop** | Stop hardware and release the notes. Start a new session when you return. |
 
-Touch Bar, on-screen controls and the AppKit trackpad fallback need the panel in front. For the trackpad, use **Automatic** with a detected native device or **Multitouch**. Click blocking always turns off on an app switch. Return to the panel and press **Esc** or **Stop** to end the session.
+**If the trackpad stops in Logic**, check **Trackpad → Range, tuning & touch → Touch input**. Select **Multitouch** or **Automatic** with a detected native trackpad. AppKit window input, Touch Bar and on-screen controls require the panel in front. Click blocking turns off on every app switch. Return to the panel and press **Esc** or **Stop** to end the session.
+
+**Hardware varies by Mac model.** Haptics require a compatible Force Touch trackpad. Select an assignment under **Lid pedal** to use a supported angle sensor. If no angle appears, use **Manual pedal** with the panel in front.
+
+**To feel notes from your DAW**, select **Tihulu Haptic In** as MIDI In, enable **Feel notes** for MIDI In and send notes to that port from your DAW.
 
 ### Mini Map
 
@@ -172,7 +199,7 @@ The Mac input/haptic path needs verification on a Mac with physical Trackpad/Mag
 
 ## 0.1.18 accompaniment part routing
 
-Gamepad and Hand Studio are bundled from a pinned, independently tested Instrument source commit. The accompaniment section can select independent arpeggio, bass and GM drum destinations, MIDI channels and built-in timbres; the main player, Pocket Studio, Scale Piano, Air Drums and Touch Bar controllers retain their previous routes. Dönence is already present in the shared song repertoire, so the existing Turkish/Anatolian score, 115 BPM metadata and original practice palette are preserved rather than duplicated. This branch remains a preview until physical Mac and DAW tests pass. Gamepad's independent backing parts also preserve their explicitly selected MIDI channel when the main player uses MPE; fractional pitches use per-voice tuning for that route. No automatic gh-pages publication.
+Gamepad and Hand Studio are bundled from a pinned, independently tested Instrument source commit. The accompaniment section can select independent arpeggio, bass and GM drum destinations, MIDI channels and built-in timbres; the main player, Pocket Studio, Scale Piano, Air Drums and Touch Bar controllers retain their previous routes. Dönence is already present in the shared song repertoire, so the existing Turkish/Anatolian score, 115 BPM metadata and original practice palette are preserved rather than duplicated. Gamepad's independent backing parts also preserve their explicitly selected MIDI channel when the main player uses MPE; fractional pitches use per-voice tuning for that route. No automatic gh-pages publication.
 
 ## 0.1.19 Furkan's Ney
 
@@ -186,7 +213,7 @@ Open **Assign any note or chord** and pick a finger or a height lane. Enter a ch
 
 Gamepad Studio in the desktop workspace and embedded Performance Stage share a pinned Instrument source revision with a new Custom · Hybrid controller profile. A/B/X/Y/LB/RB/LT/RT default to eight independent GM drum strikes, D-pad directions to four live chords, and the analog sticks to pitch bend, modulation, filter and expression. Existing mapping editor allows any button/axis reassignment. Loading factory/imported/personal song presets in Hybrid changes only the four directional chord pads; the drum mappings, stick CC controls, custom sounds, session tempo and MIDI destinations remain. Session save/import/reopen restores Custom.
 
-This is a non-production Electron preview. Mac trackpad/haptics, and DAW MIDI outputs still require physical testing; the source is composed on the Hand-free-assignments preview branch (PR #652), preserving its fixed-note and chord editors alongside the new Gamepad Custom profile. Both parts remain preview-only until verified.
+The 0.1.21 preview combined the Gamepad Custom profile with Hand Studio’s fixed-note and chord editors (PR #652). For the current packaged version, see [Stable download 0.1.25](#stable-download-0125).
 
 ## Built-in sounds
 
