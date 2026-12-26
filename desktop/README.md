@@ -2,9 +2,9 @@
 
 Play the six Tihulu instruments together on macOS, Windows or Linux. Open Gamepad Studio, Hand Studio, Air Drums, Scale Piano or Pocket Studio in separate windows, or use Performance Studio for an embedded stage. The application bundles the instruments, camera tracking model and synthesis code. The companion phone browser opens the public Pocket Studio.
 
-## Stable download 0.1.23
+## Stable download 0.1.24
 
-[Download a package and verify its SHA-256 digest](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.23). The Mac builds have an ad hoc signature and have not been notarized. Choose Apple Silicon or Intel according to your Mac. Windows uses an unsigned portable application. On Linux, make the AppImage executable before you open it.
+[Download a package and verify its SHA-256 digest](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.24). The Mac builds have an ad hoc signature and have not been notarized. Choose Apple Silicon or Intel according to your Mac. Windows uses an unsigned portable application. On Linux, make the AppImage executable before you open it.
 
 The local library includes recordings of piano, bağlama and percussion alongside playable instrument models. Start with **Built-in** or **Both**. On a first launch the Mac panel uses the grand piano. Stored instrument choices take precedence. The Studio setting uses the recordings where available. Switch to the original sounds to compare the same patch.
 
@@ -90,7 +90,7 @@ The paired phone player in the Mac hardware module uses the same Air Stick detec
 
 ## Mac hardware and dictation
 
-In the 0.1.24 preview, choose **Mac instruments** to open **Mini Map**. Both surfaces, the lid and the Touch Bar share one Electron window. No separate companion is required.
+Choose **Mac instruments** to open **Mini Map**. Both surfaces, the lid and the Touch Bar share one Electron window. No separate companion is required.
 
 ### Mini Map
 

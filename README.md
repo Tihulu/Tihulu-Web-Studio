@@ -1,9 +1,15 @@
 # Tihulu Web Studio
 
+**[Download Desktop Studio 0.1.24](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.24)** · [Setup guide](desktop/README.md)
+
+Desktop Studio is the main Tihulu app for Mac, with Windows and Linux builds too. On macOS, open **Mac instruments → Mini Map** to combine trackpad, Magic Mouse, lid pedal and Touch Bar.
+
 <details>
 <summary><strong>Türkçe</strong></summary>
 
 [English](#guide-english) · [Türkçe kılavuzun doğrudan bağlantısı](README.tr.md)
+
+**[Desktop Studio’yu indir](https://tihulu.github.io/Tihulu-Web-Studio/#desktop)** · Mac için ana Tihulu uygulaması. Windows ve Linux sürümleri de mevcut.
 
 [Tihulu stüdyo kataloğunu aç](https://tihulu.github.io/Tihulu-Web-Studio/)
 

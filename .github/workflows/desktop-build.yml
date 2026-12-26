@@ -15,7 +15,7 @@ on:
       - tools/mac-studio-bridge/**
       - .github/workflows/desktop-build.yml
   push:
-    branches: [main, 'release/desktop-0.1.23']
+    branches: [main, 'release/desktop-0.1.24']
     paths:
       - desktop/**
       - site/media/**
@@ -56,11 +56,11 @@ jobs:
           build=true
           publish=false
           tag=desktop-v$(node -p "require('./desktop/package.json').version")
-          if [[ "$GITHUB_REPOSITORY" == Tihulu/Tihulu-Web-Studio && "$tag" == desktop-v0.1.23 ]]; then
+          if [[ "$GITHUB_REPOSITORY" == Tihulu/Tihulu-Web-Studio && "$tag" == desktop-v0.1.24 ]]; then
             if gh release view "$tag" --json isDraft --jq '.isDraft' | grep -q '^false$'; then
               published="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .commit.tree.sha)"
               if [[ "$published" == "$(git rev-parse 'HEAD^{tree}')" && "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then build=false; fi
-            elif [[ "$GITHUB_EVENT_NAME" == push && ( "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/heads/release/desktop-0.1.23 ) ]]; then
+            elif [[ "$GITHUB_EVENT_NAME" == push && ( "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/heads/release/desktop-0.1.24 ) ]]; then
               publish=true
             fi
           fi
@@ -103,6 +103,9 @@ jobs:
       - name: Exercise simultaneous desktop instruments
         if: runner.os == 'Linux'
         run: xvfb-run -a ./node_modules/.bin/electron --no-sandbox --disable-gpu scripts/smoke-desktop.cjs
+      - name: Exercise Mini Map with simulated Mac devices
+        if: runner.os == 'Linux'
+        run: xvfb-run -a ./node_modules/.bin/electron --no-sandbox --disable-gpu scripts/smoke-map.cjs
       - name: Verify spring pitch gestures and presets in desktop views
         if: runner.os == 'Linux'
         run: xvfb-run -a ./node_modules/.bin/electron --no-sandbox --disable-gpu scripts/smoke-pitch-spring.cjs
@@ -194,27 +197,27 @@ jobs:
           shopt -s nullglob
           stage() {
             local dir="builds/Tihulu-Desktop-Studio-$1"
-            local files=("$dir/"*0.1.23*."$2")
+            local files=("$dir/"*0.1.24*."$2")
             test "${#files[@]}" = 1
             test -s "${files[0]}"
             if [[ "$2" == zip ]]; then unzip -tq "${files[0]}"; fi
-            cp "${files[0]}" "ready/Tihulu-Desktop-Studio-0.1.23-$3.$2"
+            cp "${files[0]}" "ready/Tihulu-Desktop-Studio-0.1.24-$3.$2"
           }
           stage macOS-arm64 zip Mac-AppleSilicon
           stage macOS-Intel zip Mac-Intel
           stage Windows-x64 exe Windows-x64
           stage Linux-x64 AppImage Linux-x64
           (cd ready && sha256sum Tihulu-* > SHA256SUMS && sha256sum -c SHA256SUMS)
-      - name: Publish Desktop Studio 0.1.23
+      - name: Publish Desktop Studio 0.1.24
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
-          tag=desktop-v0.1.23
+          tag=desktop-v0.1.24
           test "$(gh api "repos/$GH_REPO/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
-          test "$(gh api "repos/$GH_REPO/contents/desktop/package.json?ref=$GITHUB_SHA" --jq .content | base64 -d | jq -r .version)" = 0.1.23
+          test "$(gh api "repos/$GH_REPO/contents/desktop/package.json?ref=$GITHUB_SHA" --jq .content | base64 -d | jq -r .version)" = 0.1.24
           revision="$(gh api "repos/$GH_REPO/contents/desktop/scripts/prepare.cjs?ref=$GITHUB_SHA" --jq .content | base64 -d | sed -n "s/^const revision='\([a-f0-9]\{40\}\)';$/\1/p")"
           test "${#revision}" = 40
           if gh release view "$tag" >/dev/null 2>&1; then
@@ -222,7 +225,7 @@ jobs:
             exit 1
           fi
           cat > notes.md <<EOF
-          Desktop Studio 0.1.23 includes the local instrument recordings, the Studio synth voices and the original sounds. The four packages include the same [instrument source and recording credits](https://github.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument/tree/$revision/docs/shared).
+          Desktop Studio is now the main Tihulu app for Mac. All four builds include six offline studios, recordings and synth voices. On macOS, open Mac instruments → Mini Map for simultaneous trackpad and Magic Mouse roles, source-specific haptics, lid calibration and Touch Bar control. Optional click lock covers all pointing devices while focused. Press ⌘⇧L to unlock or Esc to stop. The four packages include the same [instrument source and recording credits](https://github.com/Tihulu/Tihulu-Trackpad-M-Mouse-Instrument/tree/$revision/docs/shared).
 
           - macOS · Select Apple Silicon or Intel. The app has an ad hoc signature and is not notarized.
           - Windows x64 · Portable executable, unsigned.
@@ -230,5 +233,5 @@ jobs:
 
           [Source and setup](https://github.com/$GH_REPO/blob/$GITHUB_SHA/desktop/README.md) · SHA256SUMS lists the SHA-256 digest of every download.
           EOF
-          gh release create "$tag" --target "$GITHUB_SHA" --title "Tihulu Desktop Studio 0.1.23" --notes-file notes.md --draft ready/*
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Tihulu Desktop Studio 0.1.24" --notes-file notes.md --draft ready/*
           gh release edit "$tag" --draft=false
