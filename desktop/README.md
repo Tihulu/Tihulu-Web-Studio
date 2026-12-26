@@ -2,9 +2,9 @@
 
 Play the six Tihulu instruments together on macOS, Windows or Linux. Open Gamepad Studio, Hand Studio, Air Drums, Scale Piano or Pocket Studio in separate windows, or use Performance Studio for an embedded stage. The application bundles the instruments, camera tracking model and synthesis code. The companion phone browser opens the public Pocket Studio.
 
-## Stable download 0.1.24
+## Stable download 0.1.25
 
-[Download a package and verify its SHA-256 digest](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.24). The Mac builds have an ad hoc signature and have not been notarized. Choose Apple Silicon or Intel according to your Mac. Windows uses an unsigned portable application. On Linux, make the AppImage executable before you open it.
+[Download a package and verify its SHA-256 digest](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.25). The Mac builds have an ad hoc signature and have not been notarized. Choose Apple Silicon or Intel according to your Mac. Windows uses an unsigned portable application. On Linux, make the AppImage executable before you open it.
 
 The local library includes recordings of piano, bağlama and percussion alongside playable instrument models. Start with **Built-in** or **Both**. On a first launch the Mac panel uses the grand piano. Stored instrument choices take precedence. The Studio setting uses the recordings where available. Switch to the original sounds to compare the same patch.
 
@@ -92,9 +92,21 @@ The paired phone player in the Mac hardware module uses the same Air Stick detec
 
 Choose **Mac instruments** to open **Mini Map**. Both surfaces, the lid and the Touch Bar share one Electron window. No separate companion is required.
 
+### Playing while another app is active
+
+Open **Mac instruments**, choose **Background** above Mini Map and select **Start hardware**. The panel remembers your choice across launches. You start each session yourself.
+
+| Background | When you switch to Logic or another window |
+| --- | --- |
+| **Instruments + MIDI** (default) | Keep playing with the native multitouch trackpad, Magic Mouse and lid sensor. Held notes, MIDI routing, built-in sound and enabled haptics continue. Normal touches in other apps can also play notes. |
+| **MIDI In only** | Release physical inputs and keep receiving MIDI, for example to feel a DAW return. |
+| **Stop** | Stop hardware and release the notes. Start a new session when you return. |
+
+Touch Bar, on-screen controls and the AppKit trackpad fallback need the panel in front. For the trackpad, use **Automatic** with a detected native device or **Multitouch**. Click blocking always turns off on an app switch. Return to the panel and press **Esc** or **Stop** to end the session.
+
 ### Mini Map
 
-Set each surface to an instrument, MIDI Helper, a single control, or Off. Click a device name to edit its range and tuning. The maps display the physical contacts, played pitches and control values. **Float on top** reduces the same window to a monitor. Keep it focused to play. **Expand** restores its size and pin state.
+Set each surface to an instrument, MIDI Helper, a single control, or Off. Click a device name to edit its range and tuning. The maps display the physical contacts, played pitches and control values. **Float on top** reduces the same window to a monitor. **Expand** restores its size and pin state.
 
 | Setup | Trackpad | Magic Mouse | Lid | Touch Bar |
 | --- | --- | --- | --- | --- |
@@ -109,16 +121,16 @@ Set each surface to an instrument, MIDI Helper, a single control, or Off. Click 
 
 **Feel notes** enables the compatible trackpad actuator. Under **MIDI & haptics**, choose any combination of Trackpad, Magic Mouse, Touch Bar and MIDI In as vibration sources. For example, leave only MIDI In selected to feel a DAW return without a second pulse from local notes. **Test vibration** checks the actuator independently. For a live lid sensor, use the two buttons to capture the minimum and maximum angles. Sustain has a small dead band to avoid toggling when the lid is still.
 
-**Block clicks** is off at every start. While hardware is live and the window is focused, it can pause left and right clicks on **all pointing devices**, including a separate mouse. Movement, scrolling, keyboard input and raw musical touches remain available. Enable Accessibility only if you want this option. If macOS asks, grant access in System Settings → Privacy & Security → Accessibility, return to the panel, start hardware again and retry. Press **⌘⇧L** to restore clicks while playing or **Esc** to stop. Changing windows restores clicks even with background MIDI on. The guard also releases on a rescan, lost heartbeat or shutdown.
+**Block clicks** is off at every start. While hardware is live and the window is focused, it can pause left and right clicks on **all pointing devices**, including a separate mouse. Movement, scrolling, keyboard input and raw musical touches remain available. Enable Accessibility only if you want this option. If macOS asks, grant access in System Settings → Privacy & Security → Accessibility, return to the panel, start hardware again and retry. Press **⌘⇧L** to restore clicks while playing or **Esc** to stop. Changing windows restores clicks in every background mode. The guard also releases on a rescan, lost heartbeat or shutdown.
 
 ### Instrument settings
 
 1. Select **Start hardware**. The trackpad and Magic Mouse display real contacts. Touch the physical surface without clicking. Each contact has its own note, position, size and upward vibrato gesture. Use **Rescan** after reconnecting a device. **Waiting for touch** means a route exists but has yet to deliver a finger. **Live** requires actual data. If the native trackpad never responds, try **Range, tuning & touch → Touch input → AppKit** with the pointer inside the focused window. AppKit reports coordinates only. It cannot enable a missing actuator.
 2. Each device has its own root, range, Pocket scale and per-degree cent adjustments. **Fretted** snaps to each tuned note. **Scale glide** moves continuously between those exact pitches. **Fretless** maps X across the full range. An upward slide controls vibrato from each finger’s own starting point. Contact area can set note velocity, expression or sustain. The 3×3, 4×4 and 5×5 kits have editable note assignments on MIDI channel 10.
-3. Use **MIDI & haptics** to choose MIDI In and Out. For a DAW, choose MIDI or Both and receive **Tihulu Mac Studio**. Enable all input channels. Match **MIDI Out bend range** to the DAW instrument on every receiving channel. The default is ±2 semitones. Choose ±12 in both places for long **Scale glide** or **Fretless** slides. If the pitch including vibrato moves beyond the available range, the player starts a new MIDI note on the same channel. The built-in sound and haptic voice continue. Changing the range releases active MIDI notes. MIDI In and the physical travel of the pitch helper remain at ±2 semitones. The player reserves the master channel and percussion and allocates independent channels for bends. To feel a DAW return, send to **Tihulu Haptic In**, select it here and enable **Feel notes**. Select background monitoring before changing windows. To control held notes, select a surface under **MIDI Helper** and assign X, Y and area. Incoming MIDI notes are played locally and never echoed back.
+3. Use **MIDI & haptics** to choose MIDI In and Out. For a DAW, choose MIDI or Both and receive **Tihulu Mac Studio**. Enable all input channels. Match **MIDI Out bend range** to the DAW instrument on every receiving channel. The default is ±2 semitones. Choose ±12 in both places for long **Scale glide** or **Fretless** slides. If the pitch including vibrato moves beyond the available range, the player starts a new MIDI note on the same channel. The built-in sound and haptic voice continue. Changing the range releases active MIDI notes. MIDI In and the physical travel of the pitch helper remain at ±2 semitones. The player reserves the master channel and percussion and allocates independent channels for bends. To feel a DAW return, send to **Tihulu Haptic In**, select it here and enable **Feel notes**. Select **MIDI In only** for background monitoring without local gestures. To control held notes, select a surface under **MIDI Helper** and assign X, Y and area. Incoming MIDI notes are played locally and never echoed back.
 4. Use **Lid pedal** to calibrate the physical hinge or use the manual slider. The Touch Bar follows the trackpad scale, including fractional steps. Hold or slide along the keys, use CC11 and toggle sustain. The onscreen keys also work without a physical strip.
 5. Under **Dictation**, type text, select an installed English, Turkish or German voice, then choose **Feel text**. Rest a finger on the Force Touch trackpad. The local Swift voice analyzer drives the actuator using timed weighted frequencies. Touch notes on that pad pause while the Dictation page is open. The microphone is an optional text source. Whisper.cpp still needs an external installation and model.
-6. Escape stops the session and releases notes, pedals and haptic playback. Physical inputs release when the window loses focus. The host is private to the Electron session and closes on EOF or a lost heartbeat.
+6. Escape stops the session and releases notes, pedals and haptic playback. The host is private to the Electron session and closes on EOF or a lost heartbeat.
 
 Mac hardware availability depends on the computer, OS, attached devices and installed voices. Contact size is a relative measurement. The bundled native editor is retained for compatibility checks and system Bluetooth MIDI configuration. The app uses the integrated Electron instrument interface, a headless hardware driver, an AppKit window adapter and the Swift voice engine.
 

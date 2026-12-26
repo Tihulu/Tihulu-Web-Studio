@@ -85,6 +85,7 @@ async function exercise() {
     const check=(ok,message)=>{if(!ok)throw Error(message);};
     const roles=()=>[...document.querySelectorAll('.map-role')].map(e=>e.value).join(',');
     check($('guard').disabled && !$('mapFeel').checked,'Unsafe defaults');
+    check($('background').value==='instruments','Default background mode');
     const pairs=['glide,helper','helper,fretless','drums,keys','keys,glide','helper,helper','off,off'];
     pairs.forEach((pair,i)=>{
       change($('combo'),'f'+i);
@@ -132,9 +133,17 @@ async function exercise() {
   const contact=(source,down)=>panel.emit({type:'contacts',source,contacts:down?[{id:7,x:.75,y:.25,size:.55}]:[]});
   const bar=down=>panel.emit({type:'touchbar',mode:'play',index:0,owner:'test',value:.2,y:.5,down});
   const tone=(owner,on)=>commands.some(c=>c.type==='hapticTone' && c.owner===owner && !!c.notes.length===on);
-  const cc=(key,n)=>commands.some(c=>c.type==='midi' && c.bytes[0]===176 && c.bytes[1]===key && c.bytes[2]===n);
+  const cc=(key,n,from=0)=>commands.slice(from).some(c=>c.type==='midi' && c.bytes[0]===176 && c.bytes[1]===key && c.bytes[2]===n);
   const readouts=()=>run(()=>[...document.querySelectorAll('.map-readout')].map(n=>n.textContent));
   await until(async()=>(await readouts()).every(Boolean),'initial readouts');
+  const click=()=>run(()=>document.querySelector('#guard').click());
+  await click();
+  await until(()=>run(()=>!document.querySelector('#guardInfo').hidden &&
+    document.querySelector('#guard').getAttribute('aria-pressed')==='false'), 'accessibility refusal');
+  assert.equal(guarded,false);
+  denyClicks=false;
+  await click();
+  await until(()=>guarded && run(()=>document.querySelector('#guard').getAttribute('aria-pressed')==='true'),'explicit click lock');
   const idle=await readouts();
   contact('trackpad',true);
   contact('mouse',true);
@@ -144,10 +153,45 @@ async function exercise() {
   await until(async()=>(await readouts()).every((v,i)=>v && v!==idle[i]),'both live readouts');
   assert(await run(()=>document.querySelector('#mapDegrees').textContent.includes('95')));
   assert(commands.some(c=>c.type==='midi' && c.bytes[0]===224 && c.bytes[2]>64),'No helper pitch');
+
+  // Headless Electron can report a focused BrowserWindow even after the
+  // renderer has blurred. Simulate the app switch at both ends of IPC.
+  const beforeBlur=commands.length;
+  const noteEvents=()=>commands.slice(beforeBlur).filter(c=>c.type==='midi' &&
+    [128,144].includes(c.bytes[0]&240)).map(c=>c.bytes[0]&240);
+  const focused=win.isFocused;
+  win.isFocused=()=>false;
+  win.emit('blur');
+  await run(()=>{
+    document.hasFocus=()=>false;
+    window.dispatchEvent(new Event('blur'));
+  });
+  await until(()=>!guarded && tone('bar:1',false),'click lock and Touch Bar release');
+  assert(active && !tone('trackpad:7',false),'Switching apps cut the held trackpad note');
+  contact('trackpad',true); // same finger, no second attack
+  bar(true); // window-only input
+  panel.emit({type:'lid',degrees:110});
+  contact('mouse',false);
+  await until(()=>cc(11,102,beforeBlur) && cc(1,0,beforeBlur),'background lid and helper');
+  assert.deepEqual(noteEvents(),[128],'Only the Touch Bar should release on blur');
+  contact('trackpad',false);
+  await until(()=>tone('trackpad:7',false),'background trackpad release');
+  contact('mouse',true);
+  contact('trackpad',true);
+  await until(()=>cc(1,95,beforeBlur) && noteEvents().length>=3,'background helper and new note');
+  win.isFocused=focused;
+  win.emit('focus');
+  await run(()=>{
+    delete document.hasFocus;
+    window.dispatchEvent(new Event('focus'));
+  });
+  contact('trackpad',true);
   contact('mouse',false);
   contact('trackpad',false);
-  bar(false);
-  await until(()=>tone('trackpad:7',false) && tone('bar:1',false) && cc(1,0),'independent release');
+  await until(()=>noteEvents().length>=4,'release after returning');
+  assert.deepEqual(noteEvents(),[128,128,144,128],'Focus changes cut or retriggered notes');
+  assert.equal(commands.filter(c=>c.type==='start').length,1);
+  assert(!guarded,'Returning to the app relocked clicks');
 
   await run(()=>{
     const combo=document.getElementById('combo');
@@ -169,20 +213,14 @@ async function exercise() {
   contact('trackpad',false);
   contact('mouse',false);
   await until(()=>tone('mouse:7',false),'mouse haptic stop');
-  const click=()=>run(()=>document.querySelector('#guard').click());
   await click();
-  await until(()=>run(()=>!document.querySelector('#guardInfo').hidden &&
-    document.querySelector('#guard').getAttribute('aria-pressed')==='false'), 'accessibility refusal');
-  assert.equal(guarded,false);
-  denyClicks=false;
-  await click();
-  await until(()=>guarded && run(()=>document.querySelector('#guard').getAttribute('aria-pressed')==='true'),'explicit click lock');
+  await until(()=>guarded,'click lock after returning');
   win.webContents.sendInputEvent({type:'keyDown',keyCode:'Escape'});
   win.webContents.sendInputEvent({type:'keyUp',keyCode:'Escape'});
   await until(()=>!active && !guarded && run(()=>document.querySelector('#guard').disabled &&
     document.querySelector('#arm').getAttribute('aria-pressed')==='false'),'Escape and disarm');
   assert.deepEqual(errors,[]);
-  console.log('Mini Map presets, simultaneous sensor events, MIDI, haptic commands and click recovery passed in Electron with simulated Mac hardware.');
+  console.log('Mini Map presets, simultaneous sensor events, background playback, MIDI, haptic commands and click recovery passed in Electron with simulated Mac hardware.');
   win.destroy();
 }
 setTimeout(()=>{console.error('Mini Map smoke test timeout');app.exit(1);},45000).unref();

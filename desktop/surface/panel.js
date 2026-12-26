@@ -18,6 +18,7 @@ const voiceLabel=name=>[name.en,name.tr||name.en,name.de||name.en].join('|');
 const voiceNames={triangle:'Warm|Sıcak|Warm',sine:'Pure|Saf|Klar',sawtooth:'Bright|Parlak|Hell'};
 for(const tone of MacVoices.handTones)if(tone.kind!=='wave')voiceNames[tone.id]=voiceLabel(tone.name);
 const options={
+ background:{instruments:'Instruments + MIDI|Çalgılar + MIDI|Instrumente + MIDI',midi:'MIDI In only|Yalnızca MIDI girişi|Nur MIDI-Eingang',stop:'Stop|Durdur|Stoppen'},
  route:{audio:'Built-in|Dahili|Intern',midi:'MIDI',both:'Both|İkisi|Beides'},
  outputBendRange:{2:'±2 semitones|±2 yarım ses|±2 Halbtöne',12:'±12 semitones|±12 yarım ses|±12 Halbtöne'},
  voice:voiceNames,
@@ -35,7 +36,7 @@ let strip,mini;
 let view='map',armed=false,linked=false,pending=false,dev={},ports={inputs:[],outputs:[]},timers=[],ins=0,outs=0;
 let source='auto',driver='native',windowRoute=true,windowSeen=false,barReady=false,barDriver='',angle=null,raf=0;
 const fingers={trackpad:[],mouse:[]}, usedBar=new Map(), labels=()=>[...$('keys').children].map(n=>n.textContent);
-const s={voice:'grand-piano',route:'audio',volume:.5,lid:'off',low:70,high:120,invert:false,input:'',output:'tihulu-virtual-source',channel:1,outputBendRange:2,haptic:false,gain:.35,musicalHaptics:false};
+const s={background:'instruments',voice:'grand-piano',route:'audio',volume:.5,lid:'off',low:70,high:120,invert:false,input:'',output:'tihulu-virtual-source',channel:1,outputBendRange:2,haptic:false,gain:.35,musicalHaptics:false};
 let saved={};
 try{saved=JSON.parse(localStorage.getItem(prefs)||'{}')||{};}catch{}
 if(Object.hasOwn(views,saved.view))view=saved.view;
@@ -125,7 +126,10 @@ function update(){
  if(!linked&&!pending)notice('Hardware offline. Start to retry.|Donanım çevrimdışı. Tekrar başlatabilirsin.|Hardware offline. Erneut starten.');
  else if(!armed)notice('Start hardware and touch anywhere on the device. No click needed.|Donanımı başlat ve aygıtın herhangi bir yerine dokun. Tıklamana gerek yok.|Hardware starten und Fläche berühren. Kein Klick nötig.');
  else if(s.route!=='audio'&&!ports.outputs.some(p=>p.id===s.output))notice('Choose a connected MIDI output.|Bağlı bir MIDI çıkışı seç.|Einen verfügbaren MIDI-Ausgang wählen.');
- else notice($('background').checked?'Live · MIDI stays active in the background.|Etkin · MIDI girişi arka planda açık.|Aktiv · MIDI-Eingang bleibt aktiv.':'Live · Switching windows stops capture. Esc stops all notes.|Etkin · Pencere değiştirince algılama durur. Esc tüm notaları keser.|Aktiv · Fensterwechsel stoppt Aufnahme. Esc beendet alle Noten.');
+ else if(s.background==='instruments')notice(driver==='window'?
+   'Live · AppKit trackpad and Touch Bar need this window. Other inputs stay active.|Etkin · AppKit trackpad ve Touch Bar için bu pencere önde olmalı. Diğer girişler açık kalır.|Aktiv · AppKit-Trackpad und Touch Bar brauchen dieses Fenster. Andere Eingänge bleiben aktiv.':
+   'Live · Trackpad, Magic Mouse, lid and MIDI stay active in other apps.|Etkin · Trackpad, Magic Mouse, kapak ve MIDI diğer uygulamalarda da çalışır.|Aktiv · Trackpad, Magic Mouse, Deckel und MIDI bleiben in anderen Apps aktiv.');
+ else notice(s.background==='midi'?'Live · Only MIDI In stays active in other apps.|Etkin · Diğer uygulamalarda yalnızca MIDI girişi açık kalır.|Aktiv · Nur der MIDI-Eingang bleibt in anderen Apps aktiv.':'Live · Switching windows stops capture. Esc stops all notes.|Etkin · Pencere değiştirince algılama durur. Esc tüm notaları keser.|Aktiv · Fensterwechsel stoppt Aufnahme. Esc beendet alle Noten.');
  const lights={};
  for(const id of ['trackpad','mouse']){
    const appkit=id==='trackpad'&&driver==='window';
@@ -331,6 +335,17 @@ function clearTouches(){
  strip?.clear();$('manual').value=0;
  redraw();
 }
+function releaseWindow(){
+ // AppKit and the strip cannot send finger-up after focus moves to another app.
+ // Native contacts and the lid sensor keep their own note and controller state.
+ strip.clear();
+ if(driver==='window'){
+   player.release('trackpad',true);fingers.trackpad=[];windowSeen=false;
+ }
+ if(player.manualPedal){player.release('lid');$('manual').value=0;}
+ player.release('test',true);
+ updateBar();redraw();
+}
 function page(which){
  if(which==='knobs'||which==='helper'){
    strip.mode(which);which='touchbar';
@@ -394,15 +409,16 @@ api.onEvent(e=>{
    if(!armed){
      pending=false;armed=true;
      send({type:'midiInput',port:s.input});send({type:'hapticGain',value:s.gain});
-     send({type:'background',enabled:$('background').checked});
    }
    update();break;
  case 'disconnected':case 'sendFailed':linked=false;halt();break;
  case 'disarmed':halt();break;
- case 'releaseSurfaces':case 'windowReset':player.releaseSurfaces();clearTouches();break;
+ case 'releaseSurfaces':player.releaseSurfaces();clearTouches();break;
+ case 'releaseWindow':case 'windowReset':releaseWindow();break;
  case 'status':notice(e.message);break;
  case 'contacts':
-   if(!armed||!document.hasFocus()||!Object.hasOwn(fingers,e.source))break;
+   if(!armed||!Object.hasOwn(fingers,e.source))break;
+   if(!document.hasFocus()&&(s.background!=='instruments'||e.via==='window'))break;
    if(e.via==='window'&&!windowSeen&&e.contacts.length){windowSeen=true;update();}
    if(view==='touchbar'&&!$('alsoSurfaces').checked)break;
    fingers[e.source]=e.contacts;
@@ -410,7 +426,7 @@ api.onEvent(e=>{
    redraw();break;
  case 'inputReset':player.event(e);tactile.stop();clearTouches();break;
  case 'lid':
-   if(!armed||!document.hasFocus())break;
+   if(!armed||(!document.hasFocus()&&s.background!=='instruments'))break;
    angle=e.degrees;$('angle').textContent=angle+'°';learnAngles();player.event(e);
    {const pos=clamp((angle-s.low)/(s.high-s.low),0,1);$('meter').value=s.invert?1-pos:pos;}
    redraw();break;
@@ -444,7 +460,7 @@ $('arm').onclick=async()=>{
  if(!linked&&!await connect()){pending=false;update();return;}
  if(!pending||!document.hasFocus()){halt();return;}
  player.panic();clearTouches();
- api.send({type:'start'});
+ api.send({type:'start',background:s.background});
  setTimeout(()=>{if(pending){panic();notice('Start timed out|Başlatma zaman aşımına uğradı|Zeitüberschreitung');}},5000);
 };
 setInterval(()=>{if(armed)send({type:'heartbeat'});},1000);
@@ -453,7 +469,11 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Escape'){e.preventDefault();window.dispatchEvent(new Event('tihulu:leave-dictation'));panic();}
  else if(e.code==='Space'&&!e.repeat&&!e.defaultPrevented&&!e.target.closest('button,summary,textarea,input,select,[role=slider]')){e.preventDefault();$('arm').click();}
 });
-window.addEventListener('blur',()=>{if(!armed||!$('background').checked)panic();else{player.releaseSurfaces();clearTouches();}});
+window.addEventListener('blur',()=>{
+ if((!armed&&!pending)||s.background==='stop')panic();
+ else if(s.background==='instruments')releaseWindow();
+ else {player.releaseSurfaces();clearTouches();}
+});
 window.addEventListener('pagehide',panic);
 $('role').onchange=e=>{profiles[view].role=e.target.value;changeMap();};
 $('source').onchange=e=>{source=e.target.value;api.send({type:'source',source});store();};
@@ -478,9 +498,9 @@ for(const n of nodes)n.addEventListener(n.type==='range'?'input':'change',()=>{
  if(s[k]!==v&&['channel','route','input','output','outputBendRange'].includes(k))strip.clear();
  s[k]=v;apply();
  if(k==='input')send({type:'midiInput',port:s.input});
+ if(k==='background'&&(armed||pending))api.send({type:'background',mode:s.background});
 });
 $('refresh').onclick=()=>{if(linked)api.send({type:'status'});else void connect();};
-$('background').onchange=()=>{send({type:'background',enabled:$('background').checked});update();};
 $('test').onclick=async()=>{await player.unlock();player.test();};
 $('pulse').onclick=()=>player.testHaptic();
 function learnAngles(){

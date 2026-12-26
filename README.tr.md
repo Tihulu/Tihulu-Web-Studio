@@ -2,13 +2,13 @@
 
 [English](README.md#guide-english) | **Türkçe**
 
-**[Desktop Studio’yu indir](https://tihulu.github.io/Tihulu-Web-Studio/#desktop)** · Mac için ana Tihulu uygulaması. Windows ve Linux sürümleri de mevcut.
+**[Desktop Studio’yu indir](https://tihulu.github.io/Tihulu-Web-Studio/#desktop)** · Mac için ana Tihulu uygulaması. Windows ve Linux sürümleri de mevcut. **Mac çalgıları → Arka plan → Çalgılar + MIDI** ile DAW’a geçtiğinde trackpad (Multitouch), Magic Mouse ve kapak pedalı çalışmaya devam eder.
 
 [Tihulu stüdyo kataloğunu aç](https://tihulu.github.io/Tihulu-Web-Studio/)
 
 Kamerana, oyun koluna, klavyene veya dokunmatik ekranına uygun stüdyoyu seç. Her kart çalgıyı kendi web adresinde açar. Katalog ilk ziyaretinde İngilizce açılır. Sağ üstteki **Türkçe** düğmesine tıkladığında dil değişir. Katalog seçimini aynı tarayıcıdaki sonraki ziyaretlerin için hatırlar.
 
-[Desktop Studio 0.1.24 sürümünü indir](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.24) · [Kurulum ve kullanım](desktop/README.md)
+[Desktop Studio 0.1.25 sürümünü indir](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.25) · [Kurulum ve kullanım](desktop/README.md)
 
 ## Bir stüdyo seç
 

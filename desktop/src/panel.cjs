@@ -2,8 +2,9 @@
 const {createSurfaceHost}=require('./surface-host.cjs');
 const {mountSurface}=require('./window-surface.cjs');
 const pages=['map','trackpad','mouse','lid','touchbar','midi','dictation','knobs','helper'];
+const backgroundMode=value=>['instruments','midi'].includes(value)?value:'stop';
 function registerPanel({app,ipcMain,TouchBar,trusted,windowFor,screen,makeHost=createSurfaceHost,mount=mountSurface}) {
-  let armed=false, background=false, awaitingStart=false, strip, source='auto', mt=false, usingWindow=false;
+  let armed=false, background='stop', awaitingStart=false, strip, source='auto', mt=false, usingWindow=false;
   function route(){
     const next=!!strip && (source==='window'||source==='auto'&&!mt);
     if(next!==usingWindow){
@@ -23,7 +24,11 @@ function registerPanel({app,ipcMain,TouchBar,trusted,windowFor,screen,makeHost=c
       if(!event.active)armed=false;
       awaitingStart=false; route();strip?.report();
     }
-    if(['contacts','lid','button','touchbar','bar','expression','sustain'].includes(event.type)&&(!armed||!win.isFocused()))return;
+    if(event.type==='contacts'||event.type==='lid'){
+      // Only the native device stream can deliver matching releases outside the window.
+      if(!armed||(!win.isFocused()&&(background!=='instruments'||event.via==='window')))return;
+    }
+    if(['button','touchbar','bar','expression','sustain'].includes(event.type)&&(!armed||!win.isFocused()))return;
     // One owner per finger. No duplicate notes from the AppKit fallback.
     if(event.type==='contacts'&&event.source==='trackpad'&&usingWindow!==(event.via==='window'))return;
     if(event.type==='midiIn'&&!armed)return;
@@ -50,7 +55,7 @@ function registerPanel({app,ipcMain,TouchBar,trusted,windowFor,screen,makeHost=c
   }
   const restoreClicks=()=>host.send({type:'clickGuard',enabled:false});
   function stop() {
-    armed=false;background=false;awaitingStart=false;route();
+    armed=false;background='stop';awaitingStart=false;route();
     host.send({type:'stop'});
     emit({type:'disarmed'});
   }
@@ -85,11 +90,13 @@ function registerPanel({app,ipcMain,TouchBar,trusted,windowFor,screen,makeHost=c
       return;
     }
     if(cmd.type==='background'){
-      if(windowFor().isFocused())background=cmd.enabled===true;
+      if(armed&&windowFor().isFocused())background=backgroundMode(cmd.mode);
       return;
     }
     if(cmd.type==='start'){
-      if(!windowFor().isFocused())return;
+      if(!windowFor().isFocused()){if(!armed)emit({type:'disarmed'});return;}
+      // Commit the policy before the asynchronous capture acknowledgement.
+      background=backgroundMode(cmd.background);
       armed=host.send({type:'start'});awaitingStart=armed;
       if(!armed)emit({type:'disconnected'});
       return;
@@ -107,13 +114,18 @@ function registerPanel({app,ipcMain,TouchBar,trusted,windowFor,screen,makeHost=c
         event.preventDefault();restoreClicks();
       }
     });
-    win.on('blur',()=>{restoreClicks();if(armed&&!background)stop();else {strip?.mode(false,false);emit({type:'releaseSurfaces'});}});
+    win.on('blur',()=>{
+      restoreClicks();
+      if(armed&&background==='stop'){stop();return;}
+      strip?.mode(false,false);
+      emit({type:armed&&background==='instruments'?'releaseWindow':'releaseSurfaces'});
+    });
     win.on('focus',()=>{route();strip?.report();});
     win.on('unresponsive',stop);
     win.webContents.on('did-start-loading',()=>{stop();if(normal)compact(win,false);});
     win.webContents.on('render-process-gone',stop);
     win.on('closed',()=>{
-      normal=undefined;strip?.detach();strip=undefined;armed=false;awaitingStart=false;background=false;
+      normal=undefined;strip?.detach();strip=undefined;armed=false;awaitingStart=false;background='stop';
       mt=false;source='auto';usingWindow=false;void host.close();
     });
     try{strip=mount(app,win,emit);return;}

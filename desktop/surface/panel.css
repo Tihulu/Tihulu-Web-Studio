@@ -15,7 +15,12 @@ kbd{color:var(--dim);font:12px ui-monospace,monospace}
 #pages button{background:none;border-color:transparent;color:#464e45;font-size:15px;padding:9px 13px}
 #pages button[aria-current=page]{color:white;background:var(--forest)}
 #pages button:hover:not([aria-current=page]){background:#e3e6da}
-#notice{font-size:14px;line-height:1.45;min-height:21px;color:var(--dim);margin:12px 2px}
+.session,.session label[for=background]{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.session{margin:12px 2px;column-gap:18px}
+.session label[for=background]{min-width:0;max-width:100%}
+#background{font-size:14px;min-height:34px;width:auto;padding:6px 9px}
+#notice{flex:1 1 290px;font-size:14px;line-height:1.45;min-height:21px;color:var(--dim)}
+body.compact .session{display:none}
 .sheet{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3.1vw,32px)}
 h1{font-size:clamp(25px,4vw,36px);letter-spacing:-.04em;line-height:1.15}h2{font-size:22px}
 .heading{margin-bottom:20px}.light{display:flex;align-items:center;gap:7px;font-size:14px}
