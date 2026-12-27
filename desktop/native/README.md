@@ -35,7 +35,7 @@ For Desktop Studio 0.1.25, [the preparation script](../scripts/prepare.cjs) pins
 
 | Source | Pinned commit |
 | --- | --- |
-| Public instrument snapshot | `6b5bf81ddffafc3de20f71ffa1c0faee02bd38ec` |
+| Public instrument snapshot | `ded85188e499f39d8457de4e410cbbf2bb25f62e` |
 | Hand Studio (`sourceRevision`) | `c058611285ea96603ebe72e82848943062c80216` |
 | Native song catalogue (`nativeSourceRevision`) | `33741e00779f7290767c12852936c378bb28a33d` |
 | Compiled SwiftUI World tuning catalogue | `1f845f9676e4beccd4f75648113b553509a0de6e` |
