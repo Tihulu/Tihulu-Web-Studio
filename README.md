@@ -7,11 +7,13 @@
 
 [English](#guide-english) · [Türkçe kılavuzun doğrudan bağlantısı](README.tr.md)
 
-## Desktop Studio 0.1.25
+## Desktop Studio 0.1.26
 
-[Mac · Apple Silicon](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Mac-AppleSilicon.zip) · [Mac · Intel](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Mac-Intel.zip) · [Windows x64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Windows-x64.exe) · [Linux x64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Linux-x64.AppImage) · [SHA-256](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/SHA256SUMS)
+[Mac · Apple Silicon](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.26/Tihulu-Desktop-Studio-0.1.26-Mac-AppleSilicon.zip) · [Mac · Intel](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.26/Tihulu-Desktop-Studio-0.1.26-Mac-Intel.zip) · [Windows x64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.26/Tihulu-Desktop-Studio-0.1.26-Windows-x64.exe) · [Linux x64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.26/Tihulu-Desktop-Studio-0.1.26-Linux-x64.AppImage) · [SHA-256](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.26/SHA256SUMS)
 
-Desktop Studio ile altı çalgıyı da çevrimdışı kullanabilirsin. [Sürüm notları](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.25) · [Kurulum ve derleme kılavuzu](desktop/README.md)
+Hand, Gamepad, Pocket ve Scale Piano’da 75 özgün rock ve metal paleti var. **The Unforgiven**, **AC/DC**, **Iron Maiden** veya **Cambaz** diye aratabilirsin. Her palette düzenlenebilir beş akor bulunur. Parça adları çalışmaya ilham veren kayıtları gösterir.
+
+Desktop Studio ile altı çalgıyı da çevrimdışı kullanabilirsin. [Sürüm notları](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.26) · [Kurulum ve derleme kılavuzu](desktop/README.md)
 
 **M2 Mac için Apple Silicon paketini indir.** M1, M3, M4 ve diğer M serisi çipler de aynı ZIP’i kullanır. İki Mac paketi de macOS 13 Ventura veya üzerini gerektirir. Paketler yerel imzalıdır ve Apple noter onayı yoktur.
 
@@ -75,11 +77,13 @@ Arşivdeki prototip, [Mac Studio’nun yayımlanan sürümünden](https://github
 <a name="guide-english"></a>
 <a name="desktop-downloads"></a>
 
-## Desktop Studio 0.1.25
+## Desktop Studio 0.1.26
 
-[Mac · Apple Silicon](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Mac-AppleSilicon.zip) · [Mac · Intel](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Mac-Intel.zip) · [Windows x64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Windows-x64.exe) · [Linux x64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Linux-x64.AppImage) · [SHA-256](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/SHA256SUMS)
+[Mac · Apple Silicon](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.26/Tihulu-Desktop-Studio-0.1.26-Mac-AppleSilicon.zip) · [Mac · Intel](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.26/Tihulu-Desktop-Studio-0.1.26-Mac-Intel.zip) · [Windows x64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.26/Tihulu-Desktop-Studio-0.1.26-Windows-x64.exe) · [Linux x64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.26/Tihulu-Desktop-Studio-0.1.26-Linux-x64.AppImage) · [SHA-256](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.26/SHA256SUMS)
 
-Desktop Studio bundles all six instruments for offline use. [Release notes](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.25) · [Installation and build instructions](desktop/README.md)
+Hand, Gamepad, Pocket and Scale Piano include 75 original rock and metal palettes. Search for **The Unforgiven**, **AC/DC**, **Iron Maiden** or **Cambaz**. Each palette contains five editable chords. Track names identify the inspiration for each exercise.
+
+Desktop Studio bundles all six instruments for offline use. [Release notes](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.26) · [Installation and build instructions](desktop/README.md)
 
 **On an M2 Mac, choose Apple Silicon.** The same ZIP works for M1, M3, M4 and other M-series chips. Both Mac builds require macOS 13 Ventura or later. They are ad hoc signed and have no Apple notarization.
 

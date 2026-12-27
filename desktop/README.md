@@ -2,16 +2,18 @@
 
 Play the six Tihulu instruments together on macOS, Windows or Linux. Open Gamepad Studio, Hand Studio, Air Drums, Scale Piano or Pocket Studio in separate windows, or use Performance Studio for an embedded stage. The application bundles the instruments, camera tracking model and synthesis code. The companion phone browser opens the public Pocket Studio.
 
-## Stable download 0.1.25
+## Stable download 0.1.26
 
-[Release notes](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.25) · [SHA-256 checksums](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/SHA256SUMS) · [Mac instruments and background playback](#playing-while-another-app-is-active) · [Türkçe](../README.tr.md)
+Hand, Gamepad, Pocket and Scale Piano include 75 original rock and metal palettes. Search for **The Unforgiven**, **AC/DC**, **Iron Maiden** or **Cambaz**. Each palette contains five editable chords. Track names identify the inspiration for each exercise.
+
+[Release notes](https://github.com/Tihulu/Tihulu-Web-Studio/releases/tag/desktop-v0.1.26) · [SHA-256 checksums](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.26/SHA256SUMS) · [Mac instruments and background playback](#playing-while-another-app-is-active) · [Türkçe](../README.tr.md)
 
 | Computer | Package | How to open it |
 | --- | --- | --- |
-| Mac with Apple Silicon, including M1, **M2**, M3 and M4 | [Apple Silicon ZIP · arm64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Mac-AppleSilicon.zip) | Extract the ZIP and move **Tihulu Desktop Studio.app** to your Applications folder. |
-| Mac with an Intel processor | [Intel ZIP · x64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Mac-Intel.zip) | Extract the ZIP and move the app to your Applications folder. |
-| Windows x64 | [Portable EXE](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Windows-x64.exe) | Run the unsigned executable. |
-| Linux x64 | [AppImage](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.25/Tihulu-Desktop-Studio-0.1.25-Linux-x64.AppImage) | Make the file executable and open it. |
+| Mac with Apple Silicon, including M1, **M2**, M3 and M4 | [Apple Silicon ZIP · arm64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.26/Tihulu-Desktop-Studio-0.1.26-Mac-AppleSilicon.zip) | Extract the ZIP and move **Tihulu Desktop Studio.app** to your Applications folder. |
+| Mac with an Intel processor | [Intel ZIP · x64](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.26/Tihulu-Desktop-Studio-0.1.26-Mac-Intel.zip) | Extract the ZIP and move the app to your Applications folder. |
+| Windows x64 | [Portable EXE](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.26/Tihulu-Desktop-Studio-0.1.26-Windows-x64.exe) | Run the unsigned executable. |
+| Linux x64 | [AppImage](https://github.com/Tihulu/Tihulu-Web-Studio/releases/download/desktop-v0.1.26/Tihulu-Desktop-Studio-0.1.26-Linux-x64.AppImage) | Make the file executable and open it. |
 
 ### Install or update on a Mac
 
@@ -213,7 +215,7 @@ Open **Assign any note or chord** and pick a finger or a height lane. Enter a ch
 
 Gamepad Studio in the desktop workspace and embedded Performance Stage share a pinned Instrument source revision with a new Custom · Hybrid controller profile. A/B/X/Y/LB/RB/LT/RT default to eight independent GM drum strikes, D-pad directions to four live chords, and the analog sticks to pitch bend, modulation, filter and expression. Existing mapping editor allows any button/axis reassignment. Loading factory/imported/personal song presets in Hybrid changes only the four directional chord pads; the drum mappings, stick CC controls, custom sounds, session tempo and MIDI destinations remain. Session save/import/reopen restores Custom.
 
-The 0.1.21 preview combined the Gamepad Custom profile with Hand Studio’s fixed-note and chord editors (PR #652). For the current packaged version, see [Stable download 0.1.25](#stable-download-0125).
+The 0.1.21 preview combined the Gamepad Custom profile with Hand Studio’s fixed-note and chord editors (PR #652). For the current packaged version, see [Stable download 0.1.26](#stable-download-0126).
 
 ## Built-in sounds
 
