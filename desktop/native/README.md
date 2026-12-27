@@ -35,7 +35,7 @@ For the next Desktop Studio build, [the preparation script](../scripts/prepare.c
 
 | Source | Pinned commit |
 | --- | --- |
-| Public instrument snapshot | `cb67726df4797144a2cc33e0c0008c7889caff3a` |
+| Public instrument snapshot | `ac13cc5a7aa0a65fda0e8a39f1c10d30c8dc96c2` |
 | Hand Studio (`sourceRevision`) | `c058611285ea96603ebe72e82848943062c80216` |
 | Native song catalogue (`nativeSourceRevision`) | `33741e00779f7290767c12852936c378bb28a33d` |
 | Compiled SwiftUI World tuning catalogue | `1f845f9676e4beccd4f75648113b553509a0de6e` |

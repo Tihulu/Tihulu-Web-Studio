@@ -225,7 +225,7 @@ jobs:
             exit 1
           fi
           cat > notes.md <<EOF
-          Play 51 original rock jam presets across Hand, Gamepad, Pocket and Scale Piano. Search for **rock jam**, **party jam**, **blues rock**, **RHCP** or **mor ve ötesi**. Each bank offers five editable pads, a practice tempo and English and Turkish playing tips. Artist and track names are search tags for original studies.
+          Play 75 original rock and metal chord palettes across Hand, Gamepad, Pocket and Scale Piano. Search for **rock jam**, **party jam**, **blues rock**, **RHCP** or **mor ve ötesi**. Each bank offers five editable pads, a practice tempo and English and Turkish playing tips. Track titles identify the inspiration for individual palettes.
 
           The Mac instruments keep playing when you switch to your DAW. Choose **Background → Instruments + MIDI** (default), then **Start hardware**. Native trackpad and Magic Mouse contacts, lid pedal, sound, MIDI and haptics continue across window changes. The panel also remembers **MIDI In only** or **Stop**.
 
